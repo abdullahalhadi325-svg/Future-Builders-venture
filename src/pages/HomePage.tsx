@@ -230,14 +230,7 @@ export function HomePage() {
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-[#050505]/25 to-transparent" />
                 <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="font-mono text-xs text-zinc-200">
-                      {t('Founded by Abdullah Al Hadi', 'প্রতিষ্ঠাতা: আব্দুল্লাহ আল হাদী')}
-                    </p>
-                    <p className="mt-0.5 text-xs text-zinc-400">
-                      {t('Cohort 01 — Active Lab · Dhaka', 'কোহর্ট ০১ — সক্রিয় ল্যাব · ঢাকা')}
-                    </p>
-                  </div>
+
                   <Link
                     to="/founder/abdullah-al-hadi"
                     className="btn-liquid-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#C6FF00]"
