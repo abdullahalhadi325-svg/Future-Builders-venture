@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
+import { compressAndUploadAvatar } from '../../utils/imageUpload';
 import type { SiteSettings } from '../../types/studio';
 
 interface AdminSiteTabProps {
@@ -14,6 +16,27 @@ const inputCls =
 export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
+  const [heroUploadMsg, setHeroUploadMsg] = useState<string | null>(null);
+  const heroFileRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleHeroPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingHero(true);
+    setHeroUploadMsg(null);
+    try {
+      const res = await compressAndUploadAvatar(file, "studio-hero-card", "headquarters");
+      setForm((prev) => ({ ...prev, hero_image_url: res.publicUrl }));
+      setHeroUploadMsg(`${res.fileName} (${Math.max(1, Math.round(res.bytes / 1024))} KB WebP)`);
+      onNotify("Hero card image updated.");
+    } catch {
+      onNotify("Image upload failed. Try a JPG or PNG.");
+    } finally {
+      setUploadingHero(false);
+      if (heroFileRef.current) heroFileRef.current.value = "";
+    }
+  };
 
   useEffect(() => {
     setForm(settings);
@@ -353,6 +376,62 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
               className={inputCls}
             />
+          </div>
+        </div>
+
+        
+        <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 space-y-4">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <div className="h-20 w-32 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#09090B]">
+              {form.hero_image_url ? (
+                <img src={form.hero_image_url} alt="Hero card preview" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-600">No Image</div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-zinc-200">Hero Card Photo & Captions (EN / BN)</p>
+              <p className="mt-0.5 text-[11px] text-zinc-500">Upload directly from gallery (auto WebP) or edit caption & alt text.</p>
+              {heroUploadMsg && <p className="mt-1 font-mono text-[11px] text-[#C6FF00]">{heroUploadMsg}</p>}
+              <div className="mt-2">
+                <input ref={heroFileRef} type="file" accept="image/*" onChange={handleHeroPhotoUpload} className="hidden" />
+                <button
+                  type="button"
+                  disabled={uploadingHero}
+                  onClick={() => heroFileRef.current?.click()}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
+                >
+                  <ImageUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>{uploadingHero ? "Uploading..." : "Upload Hero Card Photo"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs text-zinc-400">Card Caption (EN)</label>
+              <input type="text" value={form.hero_card_caption_en ?? ""} onChange={(e) => setForm({ ...form, hero_card_caption_en: e.target.value })} placeholder="Founded by Abdullah Al Hadi" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Card Caption (BN)</label>
+              <input type="text" value={form.hero_card_caption_bn ?? ""} onChange={(e) => setForm({ ...form, hero_card_caption_bn: e.target.value })} placeholder="প্রতিষ্ঠাতা: আব্দুল্লাহ আল হাদী" className={`${inputCls} font-bangla`} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Card Subtitle / Location (EN)</label>
+              <input type="text" value={form.hero_card_sub_en ?? ""} onChange={(e) => setForm({ ...form, hero_card_sub_en: e.target.value })} placeholder="Cohort 01 — Active Lab · Sylhet" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Card Subtitle / Location (BN)</label>
+              <input type="text" value={form.hero_card_sub_bn ?? ""} onChange={(e) => setForm({ ...form, hero_card_sub_bn: e.target.value })} placeholder="কোহর্ট ০১ — সক্রিয় ল্যাব · সিলেট" className={`${inputCls} font-bangla`} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Image SEO Alt Text (EN)</label>
+              <input type="text" value={form.hero_image_alt_en ?? ""} onChange={(e) => setForm({ ...form, hero_image_alt_en: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Image SEO Alt Text (BN)</label>
+              <input type="text" value={form.hero_image_alt_bn ?? ""} onChange={(e) => setForm({ ...form, hero_image_alt_bn: e.target.value })} className={`${inputCls} font-bangla`} />
+            </div>
           </div>
         </div>
 

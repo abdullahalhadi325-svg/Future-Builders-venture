@@ -22,6 +22,12 @@ export interface SiteSettings {
   secondary_cta_type?: 'modal' | 'scroll' | 'external';
   secondary_cta_href: string;
   hero_image_url: string;
+  hero_image_alt_en?: string;
+  hero_image_alt_bn?: string;
+  hero_card_caption_en?: string;
+  hero_card_caption_bn?: string;
+  hero_card_sub_en?: string;
+  hero_card_sub_bn?: string;
   contact_email: string;
   location_en: string;
   location_bn: string;
