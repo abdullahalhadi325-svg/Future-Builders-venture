@@ -1,5 +1,4 @@
 export type Language = 'en' | 'bn';
-
 export type DataSourceMode = 'supabase' | 'local';
 
 export interface SiteSettings {
@@ -106,6 +105,12 @@ export interface TeamMember {
   linkedin_url?: string;
   x_url?: string;
   github_url?: string;
+  facebook_url?: string;
+  whatsapp_url?: string;
+  instagram_url?: string;
+  telegram_url?: string;
+  portfolio_url?: string;
+  email?: string;
   is_founder?: boolean;
   sort_order: number;
 }
