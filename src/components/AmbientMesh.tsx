@@ -1,23 +1,25 @@
 import React from 'react';
 
-export function AmbientMesh() {
+export const AmbientMesh: React.FC = () => {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050505]"
-    >
-      {/* Subtle 4% #C6FF00 GPU-composited liquid mesh orbs */}
-      <div className="ambient-orb-1 absolute -top-[18%] -left-[12%] h-[680px] w-[680px] rounded-full" />
-      <div className="ambient-orb-2 absolute -right-[14%] bottom-[-20%] h-[760px] w-[760px] rounded-full" />
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {/* Top-Left Electric Lime Light Source for Glass Refraction */}
+      <div 
+        className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full opacity-20 blur-[110px]"
+        style={{ background: 'radial-gradient(circle, #C6FF00 0%, transparent 70%)' }}
+      />
+      
+      {/* Center-Right Subtle Emerald/White Glow */}
+      <div 
+        className="absolute top-[35%] -right-32 w-[420px] h-[420px] rounded-full opacity-15 blur-[120px]"
+        style={{ background: 'radial-gradient(circle, #A3E635 0%, transparent 70%)' }}
+      />
 
-      {/* Ultra-subtle architectural radial vignette to preserve deep obsidian edge contrast */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.025) 0%, transparent 55%)',
-        }}
+      {/* Bottom Ambient Light for Footer & Form Glass */}
+      <div 
+        className="absolute -bottom-32 left-1/4 w-[500px] h-[500px] rounded-full opacity-15 blur-[130px]"
+        style={{ background: 'radial-gradient(circle, #C6FF00 0%, transparent 70%)' }}
       />
     </div>
   );
-}
+};
