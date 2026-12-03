@@ -1,29 +1,5 @@
-# Future Builders Venture — Crawler & AI Search Indexing Policy
-# Canonical Host: https://future-builders-venture.vercel.app
-
-User-agent: GPTBot
-Allow: /
-Disallow: /admin
-
-User-agent: OAI-SearchBot
-Allow: /
-Disallow: /admin
-
-User-agent: Google-Extended
-Allow: /
-Disallow: /admin
-
-User-agent: PerplexityBot
-Allow: /
-Disallow: /admin
-
-User-agent: ClaudeBot
-Allow: /
-Disallow: /admin
-
 User-agent: *
 Allow: /
 Disallow: /admin
 
 Sitemap: https://future-builders-venture.vercel.app/sitemap.xml
-Sitemap: https://future-builders-venture.vercel.app/image-sitemap.xml
