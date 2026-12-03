@@ -29,7 +29,7 @@ export const SEED_STUDIO_DATA: StudioDataset = {
     secondary_cta_label_bn: 'ইকোসিস্টেমে যুক্ত হোন',
     secondary_cta_href: '#ecosystem',
     hero_image_url: STUDIO_ASSETS.heroStudio,
-    contact_email: 'hello@futurebuildersventure.com',
+    contact_email: 'fbventure.contact@gmail.com',
     location_en: 'Dhaka, Bangladesh · Cohort 01 — Active Lab',
     location_bn: 'ঢাকা, বাংলাদেশ · কোহর্ট ০১ — সক্রিয় ল্যাব',
     founder_quote_en:
