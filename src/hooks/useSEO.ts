@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const CANONICAL_ORIGIN = 'https://future-builders-venture.vercel.app';
+const CANONICAL_ORIGIN = 'https://futurebuildersventure.vercel.app';
 
 interface SEOOptions {
   path?: string;

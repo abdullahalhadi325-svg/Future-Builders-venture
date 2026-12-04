@@ -114,7 +114,7 @@ export function Footer() {
             {t('All rights reserved.', 'সর্বস্বত্ব সংরক্ষিত।')}
           </p>
           <a
-            href="https://future-builders-venture.vercel.app"
+            href="https://futurebuildersventure.vercel.app"
             target="_blank"
             rel="noreferrer"
             className="font-mono transition-colors hover:text-[#C6FF00]"

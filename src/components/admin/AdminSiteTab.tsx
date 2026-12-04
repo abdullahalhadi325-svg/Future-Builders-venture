@@ -462,7 +462,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               type="url"
               value={form.footer_b2b_url ?? ''}
               onChange={(e) => setForm({ ...form, footer_b2b_url: e.target.value })}
-              placeholder="https://future-builders-venture.vercel.app/#apply-section"
+              placeholder="https://futurebuildersventure.vercel.app/#apply-section"
               className={inputCls}
             />
           </div>

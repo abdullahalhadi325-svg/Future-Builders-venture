@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://future-builders-venture.vercel.app/sitemap.xml
+Sitemap: https://futurebuildersventure.vercel.app/sitemap.xml

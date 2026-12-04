@@ -51,7 +51,7 @@ export const SEED_STUDIO_DATA: StudioDataset = {
     telegram_chat_id: '',
     footer_b2b_label_en: 'Request a 14-Day B2B MVP Pilot',
     footer_b2b_label_bn: '১৪-দিনের B2B MVP পাইলট অনুরোধ',
-    footer_b2b_url: 'https://future-builders-venture.vercel.app/#apply-section',
+    footer_b2b_url: 'https://futurebuildersventure.vercel.app/#apply-section',
   },
   studio_blocks: [
     {
@@ -449,7 +449,7 @@ export const SEED_STUDIO_DATA: StudioDataset = {
       distribution_channel_bn: 'ফ্রি মার্চেন্ট ইউটিলিটি টুল ও ফেসবুক অপারেটর গ্রুপ',
       launch_year: '2026',
       image_url: STUDIO_ASSETS.ventureDistribution,
-      website_url: 'https://future-builders-venture.vercel.app/#apply-section',
+      website_url: 'https://futurebuildersventure.vercel.app/#apply-section',
       featured: true,
       sort_order: 1,
     },
@@ -473,7 +473,7 @@ export const SEED_STUDIO_DATA: StudioDataset = {
       distribution_channel_bn: 'ফ্রি স্কিমা অডিটর ও ফাউন্ডার টিয়ারডাউন',
       launch_year: '2026',
       image_url: STUDIO_ASSETS.ventureEngine,
-      website_url: 'https://future-builders-venture.vercel.app/#apply-section',
+      website_url: 'https://futurebuildersventure.vercel.app/#apply-section',
       featured: true,
       sort_order: 2,
     },

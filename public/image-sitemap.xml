@@ -4,27 +4,27 @@
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
 >
   <url>
-    <loc>https://future-builders-venture.vercel.app/</loc>
+    <loc>https://futurebuildersventure.vercel.app/</loc>
     <image:image>
-      <image:loc>https://future-builders-venture.vercel.app/src/assets/images/studio_hero_obsidian_1796194571439.jpg</image:loc>
+      <image:loc>https://futurebuildersventure.vercel.app/src/assets/images/studio_hero_obsidian_1796194571439.jpg</image:loc>
       <image:title>Future Builders Venture — Distribution-First AI Venture Studio Headquarters</image:title>
       <image:caption>Obsidian glass architecture representing Future Builders Venture AI Startup Factory founded by Abdullah Al Hadi.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://future-builders-venture.vercel.app/src/assets/images/venture_distribution_ai_1796194573701.jpg</image:loc>
+      <image:loc>https://futurebuildersventure.vercel.app/src/assets/images/venture_distribution_ai_1796194573701.jpg</image:loc>
       <image:title>Future Builders Distribution Intelligence Prism</image:title>
       <image:caption>Visual identity for Future Builders Venture distribution-first AI ventures.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://future-builders-venture.vercel.app/src/assets/images/venture_factory_engine_1796194574294.jpg</image:loc>
+      <image:loc>https://futurebuildersventure.vercel.app/src/assets/images/venture_factory_engine_1796194574294.jpg</image:loc>
       <image:title>Future Builders Venture Factory Engine Architecture</image:title>
       <image:caption>Modular startup factory architecture engineered at Future Builders Venture.</image:caption>
     </image:image>
   </url>
   <url>
-    <loc>https://future-builders-venture.vercel.app/founder/abdullah-al-hadi</loc>
+    <loc>https://futurebuildersventure.vercel.app/founder/abdullah-al-hadi</loc>
     <image:image>
-      <image:loc>https://future-builders-venture.vercel.app/src/assets/images/founder_abdullah_al_hadi_1796194573293.jpg</image:loc>
+      <image:loc>https://futurebuildersventure.vercel.app/src/assets/images/founder_abdullah_al_hadi_1796194573293.jpg</image:loc>
       <image:title>Abdullah Al Hadi — Founder &amp; CEO of Future Builders Venture</image:title>
       <image:caption>Official portrait of Abdullah Al Hadi (Abdullah Al Hady, আব্দুল্লাহ আল হাদী), Founder and CEO of Future Builders Venture.</image:caption>
     </image:image>
