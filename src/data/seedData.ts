@@ -2,7 +2,7 @@ import type { StudioDataset } from '../types/studio';
 
 export const STUDIO_ASSETS = {
   heroStudio: '/src/assets/images/studio_hero_obsidian_1796194571439.jpg',
-  founderPortrait: '/src/assets/images/founder_abdullah_al_hadi_1796194573293.jpg',
+  founderPortrait: \"/abdullah-al-hadi.jpg\",
   ventureDistribution: '/src/assets/images/venture_distribution_ai_1796194573701.jpg',
   ventureEngine: '/src/assets/images/venture_factory_engine_1796194574294.jpg',
 } as const;
