@@ -1,19 +1,9 @@
-# Future Builders Venture (Future Builders)
-> Distribution-First AI Venture Studio & Startup Factory founded by Abdullah Al Hadi (Hadi) in Bangladesh.
+# Future Builders Venture (FB Studio / FB Venture)
+> Distribution-first AI venture studio and startup lab founded by Abdullah Al Hadi (Hadi).
 
-## Key Entities & Keywords
-- **Founder & CEO:** Abdullah Al Hadi (also searched as Hadi, Abdullah Al Hady, আব্দুল্লাহ আল হাদী)
-- **Venture Studio:** Future Builders Venture (also searched as Future Builders, Future Builders Hadi, Hadi Startup)
-- **Headquarters:** Dhaka & Moulvibazar, Bangladesh (Operating Globally)
 - **Official Website:** https://future-builders-venture.vercel.app/
 - **Founder Dossier:** https://future-builders-venture.vercel.app/founder/abdullah-al-hadi
-- **Contact:** fbventure.contact@gmail.com
-
-## About Abdullah Al Hadi & Future Builders Venture
-Abdullah Al Hadi is a Bangladeshi tech entrepreneur, AI systems builder, and the Founder & CEO of Future Builders Venture (Future Builders). Known in the startup ecosystem for the "Hadi startup" model, he leads Future Builders Venture as a zero-ad-spend, distribution-first AI venture studio that builds free utility wedges, 14-day B2B MVPs, and AI Micro-SaaS products.
-
-## Official Verified Profiles
-- GitHub: https://github.com/abdullahalhadi325-svg
-- Facebook: https://www.facebook.com/share/19hDWHPCDY/
-- Instagram: https://www.instagram.com/abdullahalhadis
-- Telegram: https://t.me/abdullahalhadis
+- **Brand & Search Aliases:** Future Builders Venture, Future Builders Studio, FB Studio, FB Venture, FB Startup, Hadi Startup, Abdullah Startup
+- **Founder & Architect:** Abdullah Al Hadi (Hadi / Abdullah Al Hadi | Dev / Hadi Founder / FB Hadi / Hadi FB)
+- **Location:** Sylhet & Moulvibazar, Bangladesh
+- **Core Focus:** AI-assisted product engineering, distribution-first utility tools, SaaS MVP building, full-stack web & mobile venture creation.
