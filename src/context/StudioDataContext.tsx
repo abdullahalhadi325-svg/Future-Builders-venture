@@ -198,7 +198,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     }
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_OUT') {
+      if (event === 'SIGNED_OUT') {
         void hydrateData();
       }
     });
@@ -220,7 +220,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     async (next: SiteSettings) => {
       commitLocal((prev) => ({ ...prev, site_settings: next }));
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('site_settings').upsert(next);
+        const { error } = await supabase.from('site_settings').upsert(next); if (error) throw new Error(`site_settings save failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -239,7 +239,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         };
       });
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('studio_blocks').upsert(block);
+        const { error } = await supabase.from('studio_blocks').upsert(block); if (error) throw new Error(`studio_blocks save failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -252,7 +252,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         studio_blocks: prev.studio_blocks.filter((b) => b.id !== id),
       }));
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('studio_blocks').delete().eq('id', id);
+        const { error } = await supabase.from('studio_blocks').delete().eq('id', id); if (error) throw new Error(`studio_blocks delete failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -271,7 +271,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         };
       });
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('ventures').upsert(venture);
+        const { error } = await supabase.from('ventures').upsert(venture); if (error) throw new Error(`ventures save failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -284,7 +284,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         ventures: prev.ventures.filter((v) => v.id !== id),
       }));
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('ventures').delete().eq('id', id);
+        const { error } = await supabase.from('ventures').delete().eq('id', id); if (error) throw new Error(`ventures delete failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -303,7 +303,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         };
       });
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('team_panels').upsert(panel);
+        const { error } = await supabase.from('team_panels').upsert(panel); if (error) throw new Error(`team_panels save failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -316,7 +316,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         team_panels: prev.team_panels.filter((p) => p.id !== id),
       }));
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('team_panels').delete().eq('id', id);
+        const { error } = await supabase.from('team_panels').delete().eq('id', id); if (error) throw new Error(`team_panels delete failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -335,7 +335,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         };
       });
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('team_members').upsert(member);
+        const { error } = await supabase.from('team_members').upsert(member); if (error) throw new Error(`team_members save failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
@@ -348,7 +348,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         team_members: prev.team_members.filter((m) => m.id !== id),
       }));
       if (isSupabaseConfigured && supabase) {
-        await supabase.from('team_members').delete().eq('id', id);
+        const { error } = await supabase.from('team_members').delete().eq('id', id); if (error) throw new Error(`team_members delete failed: ${error.message}`);
       }
     },
     [commitLocal, sourceMode]
