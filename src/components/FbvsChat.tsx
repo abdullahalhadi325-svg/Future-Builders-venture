@@ -471,7 +471,11 @@ export function FbvsChat() {
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-label={lang === 'bn' ? 'FBVS AI চ্যাট' : 'FBVS AI chat'}
-            className="obsidian-glass obsidian-glass-rim pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] flex max-h-[min(78dvh,620px)] flex-col overflow-hidden rounded-3xl shadow-2xl shadow-black/60 sm:inset-x-auto sm:right-6 sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:h-[560px] sm:w-[380px]"
+            // NOTE: `absolute!` (important) is required — the unlayered
+            // .obsidian-glass { position: relative } in index.css beats
+            // Tailwind v4's layered .absolute utility, which left the
+            // panel in-flow at the top-left, clipped off-screen.
+            className="obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] flex max-h-[min(78dvh,620px)] flex-col overflow-hidden rounded-3xl shadow-2xl shadow-black/60 sm:inset-x-auto sm:right-6 sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:h-[560px] sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:max-w-[calc(100vw-3rem)]"
             style={{
               marginLeft: 'env(safe-area-inset-left)',
               marginRight: 'env(safe-area-inset-right)',
