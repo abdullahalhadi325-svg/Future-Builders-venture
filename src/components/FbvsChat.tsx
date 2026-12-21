@@ -138,6 +138,25 @@ const FAQ_ENTRIES: FaqEntry[] = [
     },
   },
   {
+    id: 'smalltalk',
+    keywords: [
+      'how are you', 'how r u', 'how is it going', "what's up", 'what s up', 'whats up', 'what up',
+      'kemon acho', 'kemon achen', 'kemon aso', 'kemon asen', 'ki khobor', 'ki obostha',
+      'কেমন আছো', 'কেমন আছেন', 'কেমন আছ', 'কী খবর', 'কি খবর', 'কী অবস্থা', 'কি অবস্থা',
+      'ভালো আছো', 'ভালো আছেন',
+    ],
+    shortOnly: true,
+    answer: () => {
+      const variants: Array<Record<Language, string>> = [
+        { en: 'Alhamdulillah, doing well — ready to help. What would you like to know about FBVS?', bn: 'আলহামদুলিল্লাহ, ভালো আছি — সাহায্যের জন্য তৈরি। FBVS সম্পর্কে কী জানতে চান?' },
+        { en: 'All good here, thank you. Partner, client work, or the base — where shall we start?', bn: 'এখানে সব ভালো, ধন্যবাদ। পার্টনার, ক্লায়েন্ট কাজ, নাকি বেস — কোথা থেকে শুরু করব?' },
+        { en: 'Doing great. Ask me anything about FBVS, or tap a question below.', bn: 'খুব ভালো আছি। FBVS নিয়ে যেকোনো প্রশ্ন করুন, অথবা নিচের প্রশ্নগুলো থেকে বেছে নিন।' },
+      ];
+      greetingVariant += 1;
+      return variants[greetingVariant % variants.length];
+    },
+  },
+  {
     id: 'bye',
     keywords: ['bye', 'goodbye', 'allah hafez', 'আল্লাহ হাফেজ', 'বিদায়', 'tata', 'টাটা', 'পরে কথা', 'pore kotha', 'see you'],
     shortOnly: true,
@@ -148,7 +167,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
   },
   {
     id: 'thanks',
-    keywords: ['thank', 'thanks', 'dhonnobad', 'ধন্যবাদ', 'শুকরিয়া'],
+    keywords: ['thank', 'thanks', 'dhonnobad', 'ধন্যবাদ', 'শুকরিয়া', 'ok', 'okay', 'good', 'great', 'nice', 'bhalo', 'ভালো', 'ঠিক আছে', 'thik ache', 'accha', 'আচ্ছা'],
     shortOnly: true,
     answer: () => {
       const variants: Array<Record<Language, string>> = [
