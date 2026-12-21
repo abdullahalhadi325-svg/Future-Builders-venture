@@ -25,30 +25,36 @@ var FORMS = {
     label: 'Join the base',
     // name + who, and at least one of whatsapp/email (checked below).
     required: ['name', 'who'],
-    fields: ['name', 'whatsapp', 'email', 'who', 'biggestProblem', 'testInvite'],
+    fields: ['name', 'whatsapp', 'email', 'who', 'whoOther', 'monthlyOrders', 'problemCategory', 'problemCategoryOther', 'biggestProblem', 'preferredContact', 'testInvite'],
   },
   client: {
     sheet: 'Client Work',
     label: 'Client work inquiry',
     required: ['name', 'businessName', 'whatsapp', 'workNeeded', 'businessType', 'budgetRange'],
-    fields: ['name', 'businessName', 'whatsapp', 'email', 'workNeeded', 'businessType', 'budgetRange', 'timeline', 'link'],
+    fields: ['name', 'businessName', 'whatsapp', 'email', 'workNeeded', 'workNeededOther', 'workDetails', 'businessType', 'businessTypeOther', 'budgetRange', 'timeline', 'hasWebsite', 'link'],
   },
   partner: {
     sheet: 'Founding Partner',
     label: 'Founding partner application',
     required: ['name', 'whatsapp', 'email', 'area', 'dailyTime', 'currentWork', 'whyFbvs'],
-    fields: ['name', 'whatsapp', 'email', 'area', 'dailyTime', 'currentWork', 'workLink', 'whyFbvs', 'termsAccepted'],
+    fields: ['name', 'whatsapp', 'email', 'area', 'areaOther', 'dailyTime', 'experience', 'currentWork', 'workLink', 'whyFbvs', 'termsAccepted'],
   },
 };
 
-// Whitelists for the select fields. Values must match DoorForms.tsx
-// option values exactly. (dailyTime and businessType are free text in
-// DoorForms, and there is no testWillingness field, so nothing to
-// whitelist for those.)
+// Whitelists for the select/radio fields. Values must match DoorForms.tsx option values exactly.
 var ENUMS = {
   who: ['business-owner', 'seller', 'founder', 'student', 'job', 'other'],
+  monthlyOrders: ['not-started', '1-50', '51-200', '201-1000', '1000-plus'],
+  problemCategory: ['order-confirm', 'delivery-return', 'customer-reply', 'accounts-commission', 'website-tool', 'other'],
+  preferredContact: ['whatsapp', 'email', 'call'],
+  workNeeded: ['website', 'online-shop', 'automation-tool', 'landing-page', 'other'],
+  businessType: ['f-commerce', 'ecommerce', 'retail-shop', 'restaurant', 'agency-service', 'other'],
   budgetRange: ['small', 'medium', 'large', 'discuss'],
+  timeline: ['asap', '1-month', '2-3-months', 'discuss'],
+  hasWebsite: ['yes', 'no'],
   area: ['growth-sales', 'development', 'design-content', 'operations', 'other'],
+  dailyTime: ['30-min', '1-hour', '2-hours', '3-plus-hours'],
+  experience: ['new', 'some', 'experienced'],
 };
 
 function doPost(e) {
@@ -141,10 +147,16 @@ var FORM_SHORT = { base: 'Base', client: 'Client', partner: 'Partner' };
 
 var FIELD_LABELS = {
   name: 'নাম', whatsapp: 'WhatsApp', email: 'Email', who: 'তিনি কে',
-  biggestProblem: 'সবচেয়ে বড় সমস্যা', testInvite: 'Test-এ আগে ডাকবেন',
-  businessName: 'ব্যবসা', workNeeded: 'কী কাজ', businessType: 'ব্যবসার ধরন',
-  budgetRange: 'বাজেট', timeline: 'সময়', link: 'Link',
-  area: 'কোন দিকে', dailyTime: 'প্রতিদিন সময়', currentWork: 'এখন কী করেন',
+  whoOther: 'তিনি কে (অন্যান্য)', monthlyOrders: 'মাসে order',
+  problemCategory: 'মূল সমস্যা কোন দিকে', problemCategoryOther: 'সমস্যা (অন্যান্য)',
+  biggestProblem: 'সবচেয়ে বড় সমস্যা', preferredContact: 'যোগাযোগের মাধ্যম',
+  testInvite: 'Test-এ আগে ডাকবেন',
+  businessName: 'ব্যবসা', workNeeded: 'কী কাজ', workNeededOther: 'কাজ (অন্যান্য)',
+  workDetails: 'কাজের বিস্তারিত', businessType: 'ব্যবসার ধরন',
+  businessTypeOther: 'ব্যবসার ধরন (অন্যান্য)', budgetRange: 'বাজেট',
+  timeline: 'কত দিনে লাগবে', hasWebsite: 'Website আছে কিনা', link: 'Link',
+  area: 'কোন দিকে', areaOther: 'দিক (অন্যান্য)', dailyTime: 'প্রতিদিন সময়',
+  experience: 'অভিজ্ঞতা', currentWork: 'এখন কী করেন',
   workLink: 'কাজের link', whyFbvs: 'কেন FBVS', termsAccepted: 'শর্ত মেনেছেন',
 };
 
@@ -152,7 +164,7 @@ var ENUM_LABELS = {
   who: {
     'business-owner': 'Business owner', seller: 'Seller / F-commerce',
     founder: 'Startup founder', student: 'Student', job: 'Job holder',
-    other: 'Other',
+    other: 'অন্যান্য',
   },
   budgetRange: {
     small: 'ছোট কাজ', medium: 'মাঝারি কাজ', large: 'বড় কাজ',
@@ -161,8 +173,40 @@ var ENUM_LABELS = {
   area: {
     'growth-sales': 'Growth / Sales', development: 'Development',
     'design-content': 'Design / Content', operations: 'Operations',
-    other: 'Other',
+    other: 'অন্যান্য',
   },
+  monthlyOrders: {
+    'not-started': 'এখনো শুরু করেননি', '1-50': 'মাসে ১–৫০',
+    '51-200': 'মাসে ৫১–২০০', '201-1000': 'মাসে ২০১–১০০০',
+    '1000-plus': 'মাসে ১০০০+',
+  },
+  problemCategory: {
+    'order-confirm': 'Order confirm / fake order',
+    'delivery-return': 'Delivery / return',
+    'customer-reply': 'Customer reply', 'accounts-commission': 'হিসাব / commission',
+    'website-tool': 'Website / tool', other: 'অন্যান্য',
+  },
+  preferredContact: { whatsapp: 'WhatsApp', email: 'Email', call: 'Phone call' },
+  workNeeded: {
+    website: 'Website', 'online-shop': 'Online shop',
+    'automation-tool': 'Automation / tool', 'landing-page': 'Landing page',
+    other: 'অন্যান্য',
+  },
+  businessType: {
+    'f-commerce': 'F-commerce / Facebook page', ecommerce: 'E-commerce',
+    'retail-shop': 'দোকান / retail', restaurant: 'Restaurant',
+    'agency-service': 'Agency / service', other: 'অন্যান্য',
+  },
+  timeline: {
+    asap: 'যত তাড়াতাড়ি সম্ভব', '1-month': '১ মাসের মধ্যে',
+    '2-3-months': '২–৩ মাস', discuss: 'আলোচনা করে ঠিক করবেন',
+  },
+  hasWebsite: { yes: 'আছে', no: 'নেই' },
+  dailyTime: {
+    '30-min': '৩০ মিনিট', '1-hour': '১ ঘণ্টা', '2-hours': '২ ঘণ্টা',
+    '3-plus-hours': '৩+ ঘণ্টা',
+  },
+  experience: { new: 'একদম নতুন', some: 'কিছু কাজ করেছেন', experienced: 'অভিজ্ঞ' },
 };
 
 function clean_(value, max) {
@@ -185,6 +229,13 @@ function esc_(text) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+function labelWithOther_(field, answers) {
+  if (answers[field] === 'other' && answers[field + 'Other']) {
+    return clean_(answers[field + 'Other'], 60);
+  }
+  return displayValue_(field, answers[field]);
+}
+
 function buildMail_(formType, form, answers) {
   var person = clean_(answers.name, 60) || 'নতুন submission';
   var short = FORM_SHORT[formType] || 'Form';
@@ -194,29 +245,32 @@ function buildMail_(formType, form, answers) {
   } else if (formType === 'client') {
     subject = '[FBVS Client] ' + (clean_(answers.businessName, 60) || person) + ' — কাজের অনুরোধ';
   } else {
-    subject = '[FBVS Partner] ' + person + ' — ' + displayValue_('area', answers.area);
+    subject = '[FBVS Partner] ' + person + ' — ' + labelWithOther_('area', answers);
   }
 
   // One-line inbox preview summary.
   var summaryParts = [person];
   if (formType === 'base') {
-    summaryParts.push(displayValue_('who', answers.who));
+    summaryParts.push(labelWithOther_('who', answers));
     if (answers.whatsapp) summaryParts.push('WhatsApp ' + clean_(answers.whatsapp, 30));
-    if (answers.biggestProblem) summaryParts.push('সমস্যা: ' + clean_(answers.biggestProblem, 90));
+    if (answers.problemCategory) summaryParts.push('সমস্যা: ' + labelWithOther_('problemCategory', answers));
+    else if (answers.biggestProblem) summaryParts.push('সমস্যা: ' + clean_(answers.biggestProblem, 90));
   } else if (formType === 'client') {
     if (answers.businessName) summaryParts.push(clean_(answers.businessName, 60));
-    summaryParts.push(clean_(answers.workNeeded, 60));
+    summaryParts.push(labelWithOther_('workNeeded', answers));
     if (answers.whatsapp) summaryParts.push('WhatsApp ' + clean_(answers.whatsapp, 30));
   } else {
-    summaryParts.push(displayValue_('area', answers.area));
-    if (answers.dailyTime) summaryParts.push('প্রতিদিন ' + clean_(answers.dailyTime, 40));
+    summaryParts.push(labelWithOther_('area', answers));
+    if (answers.dailyTime) summaryParts.push('প্রতিদিন ' + displayValue_('dailyTime', answers.dailyTime));
     if (answers.whatsapp) summaryParts.push('WhatsApp ' + clean_(answers.whatsapp, 30));
   }
   var summary = summaryParts.filter(Boolean).join(' · ');
 
-  var rows = form.fields.map(function (field) {
-    return { label: FIELD_LABELS[field] || field, value: displayValue_(field, answers[field]) };
-  });
+  var rows = form.fields
+    .map(function (field) {
+      return { label: FIELD_LABELS[field] || field, value: displayValue_(field, answers[field]) };
+    })
+    .filter(function (r) { return r.value !== '—'; });
 
   var replyTo = String(answers.email || '').trim();
   var hasReply = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo);
@@ -227,25 +281,33 @@ function buildMail_(formType, form, answers) {
     rows.map(function (r) { return r.label + ': ' + r.value; }).join('\n') +
     '\n\n' + footer;
 
+  // Mobile-first single column: Gmail on phones must never cut this
+  // half. No 2-column table, no nowrap, everything wraps.
   var htmlRows = rows.map(function (r) {
-    return '<tr>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #232323;color:#9ca3af;' +
-      'font-size:13px;white-space:nowrap;vertical-align:top">' + esc_(r.label) + '</td>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #232323;color:#f5f5f7;' +
-      'font-size:14px;line-height:1.55">' + esc_(r.value).replace(/\n/g, '<br>') + '</td></tr>';
+    return '<div style="box-sizing:border-box;max-width:100%;padding:12px 18px;' +
+      'border-bottom:1px solid #e5e5e0;word-break:break-word;overflow-wrap:anywhere">' +
+      '<div style="color:#6b7280;font-size:11px;font-weight:bold;letter-spacing:1px;' +
+      'text-transform:uppercase;margin-bottom:4px">' + esc_(r.label) + '</div>' +
+      '<div style="color:#18181b;font-size:15px;line-height:1.6;word-break:break-word;' +
+      'overflow-wrap:anywhere">' + esc_(r.value).replace(/\n/g, '<br>') + '</div></div>';
   }).join('');
 
   var htmlBody =
-    '<div style="background:#0a0a0a;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">' +
-    '<div style="max-width:560px;margin:0 auto;background:#111111;border:1px solid #232323;border-radius:16px;overflow:hidden">' +
-    '<div style="background:#0a0a0a;padding:20px 22px;border-bottom:3px solid #c6ff00">' +
+    '<div style="box-sizing:border-box;max-width:100%;background:#f4f4f0;padding:16px 8px;' +
+    'font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="box-sizing:border-box;max-width:560px;width:100%;margin:0 auto;background:#ffffff;' +
+    'border:1px solid #e5e5e0;border-radius:16px;overflow:hidden">' +
+    '<div style="box-sizing:border-box;max-width:100%;background:#0a0a0a;padding:20px 18px;' +
+    'border-bottom:3px solid #c6ff00;word-break:break-word;overflow-wrap:anywhere">' +
     '<div style="color:#c6ff00;font-size:12px;font-weight:bold;letter-spacing:2px">FBVS ' +
     esc_(short.toUpperCase()) + '</div>' +
-    '<div style="color:#f5f5f7;font-size:20px;font-weight:bold;margin-top:6px">' +
-    esc_(person) + '</div>' +
-    '<div style="color:#9ca3af;font-size:13px;margin-top:4px">' + esc_(summary) + '</div></div>' +
-    '<table style="width:100%;border-collapse:collapse">' + htmlRows + '</table>' +
-    '<div style="padding:16px 22px;color:#9ca3af;font-size:13px;line-height:1.6">' +
+    '<div style="color:#f5f5f7;font-size:20px;font-weight:bold;margin-top:6px;' +
+    'word-break:break-word;overflow-wrap:anywhere">' + esc_(person) + '</div>' +
+    '<div style="color:#a1a1aa;font-size:13px;line-height:1.6;margin-top:4px;' +
+    'word-break:break-word;overflow-wrap:anywhere">' + esc_(summary) + '</div></div>' +
+    htmlRows +
+    '<div style="box-sizing:border-box;max-width:100%;padding:16px 18px;color:#52525b;' +
+    'font-size:13px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere">' +
     esc_(footer) + '</div></div></div>';
 
   var mail = {

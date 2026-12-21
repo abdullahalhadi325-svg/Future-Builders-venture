@@ -38,7 +38,8 @@ interface FieldDef {
   id: string;
   labelEn: string;
   labelBn: string;
-  type: 'text' | 'tel' | 'email' | 'url' | 'textarea' | 'select' | 'checkbox';
+  type: 'text' | 'tel' | 'email' | 'url' | 'textarea' | 'select' | 'radio' | 'checkbox';
+  otherWriteIn?: boolean;
   required?: boolean;
   options?: FieldOption[];
   placeholderEn?: string;
@@ -69,6 +70,74 @@ const AREA_OPTIONS: FieldOption[] = [
   { value: 'design-content', labelEn: 'Design / Content', labelBn: 'Design / Content' },
   { value: 'operations', labelEn: 'Operations', labelBn: 'Operations' },
   { value: 'other', labelEn: 'Other', labelBn: 'অন্য কিছু' },
+];
+
+const opt = (value: string, labelEn: string, labelBn: string): FieldOption => ({ value, labelEn, labelBn });
+const OTHER = opt('other', 'Other (write below)', 'অন্যান্য (নিচে লিখুন)');
+
+const MONTHLY_ORDERS_OPTIONS: FieldOption[] = [
+  opt('not-started', 'Not started yet', 'এখনো শুরু করিনি'),
+  opt('1-50', '1–50 orders / month', 'মাসে ১–৫০ order'),
+  opt('51-200', '51–200 orders / month', 'মাসে ৫১–২০০ order'),
+  opt('201-1000', '201–1000 orders / month', 'মাসে ২০১–১০০০ order'),
+  opt('1000-plus', '1000+ orders / month', 'মাসে ১০০০+ order'),
+];
+
+const PROBLEM_CATEGORY_OPTIONS: FieldOption[] = [
+  opt('order-confirm', 'Order confirm / fake orders', 'Order confirm / fake order'),
+  opt('delivery-return', 'Delivery / returns', 'Delivery / return'),
+  opt('customer-reply', 'Replying to customers', 'Customer-কে reply দেওয়া'),
+  opt('accounts-commission', 'Accounts / commission', 'হিসাব / commission'),
+  opt('website-tool', 'Website / tool needed', 'Website / tool লাগবে'),
+  OTHER,
+];
+
+const PREFERRED_CONTACT_OPTIONS: FieldOption[] = [
+  opt('whatsapp', 'WhatsApp', 'WhatsApp'),
+  opt('email', 'Email', 'Email'),
+  opt('call', 'Phone call', 'Phone call'),
+];
+
+const WORK_NEEDED_OPTIONS: FieldOption[] = [
+  opt('website', 'Website', 'Website'),
+  opt('online-shop', 'Online shop', 'Online shop'),
+  opt('automation-tool', 'Automation / tool', 'Automation / tool'),
+  opt('landing-page', 'Landing page', 'Landing page'),
+  OTHER,
+];
+
+const BUSINESS_TYPE_OPTIONS: FieldOption[] = [
+  opt('f-commerce', 'F-commerce / Facebook page', 'F-commerce / Facebook page'),
+  opt('ecommerce', 'E-commerce website', 'E-commerce website'),
+  opt('retail-shop', 'Retail shop', 'দোকান / retail'),
+  opt('restaurant', 'Restaurant / food', 'Restaurant / খাবার'),
+  opt('agency-service', 'Agency / service', 'Agency / service'),
+  OTHER,
+];
+
+const TIMELINE_OPTIONS: FieldOption[] = [
+  opt('asap', 'As soon as possible', 'যত তাড়াতাড়ি সম্ভব'),
+  opt('1-month', 'Within 1 month', '১ মাসের মধ্যে'),
+  opt('2-3-months', '2–3 months', '২–৩ মাস'),
+  opt('discuss', 'Discuss first', 'আলোচনা করে ঠিক করব'),
+];
+
+const HAS_WEBSITE_OPTIONS: FieldOption[] = [
+  opt('yes', 'Yes, I have one', 'আছে'),
+  opt('no', 'No, not yet', 'নেই'),
+];
+
+const DAILY_TIME_OPTIONS: FieldOption[] = [
+  opt('30-min', '30 minutes', '৩০ মিনিট'),
+  opt('1-hour', '1 hour', '১ ঘণ্টা'),
+  opt('2-hours', '2 hours', '২ ঘণ্টা'),
+  opt('3-plus-hours', '3+ hours', '৩+ ঘণ্টা'),
+];
+
+const EXPERIENCE_OPTIONS: FieldOption[] = [
+  opt('new', 'New to this', 'একদম নতুন'),
+  opt('some', 'Done some work', 'কিছু কাজ করেছি'),
+  opt('experienced', 'Experienced', 'অভিজ্ঞ'),
 ];
 
 const NAME_FIELD: FieldDef = {
@@ -120,6 +189,22 @@ const FIELDS: Record<Door, FieldDef[]> = {
       type: 'select',
       required: true,
       options: WHO_OPTIONS,
+      otherWriteIn: true,
+    },
+    {
+      id: 'monthlyOrders',
+      labelEn: 'How many orders do you get a month? (optional)',
+      labelBn: 'মাসে কতগুলো order আসে? (না দিলেও চলবে)',
+      type: 'select',
+      options: MONTHLY_ORDERS_OPTIONS,
+    },
+    {
+      id: 'problemCategory',
+      labelEn: 'Your main problem is about… (optional)',
+      labelBn: 'আপনার মূল সমস্যাটা কোন দিকে? (না দিলেও চলবে)',
+      type: 'select',
+      options: PROBLEM_CATEGORY_OPTIONS,
+      otherWriteIn: true,
     },
     {
       id: 'biggestProblem',
@@ -129,6 +214,13 @@ const FIELDS: Record<Door, FieldDef[]> = {
       rows: 3,
       placeholderEn: 'In your own words — this is what decides what we build.',
       placeholderBn: 'নিজের ভাষায় লিখুন — এটাই ঠিক করবে আমরা কী বানাব।',
+    },
+    {
+      id: 'preferredContact',
+      labelEn: 'How should we contact you? (optional)',
+      labelBn: 'কীভাবে যোগাযোগ করব? (না দিলেও চলবে)',
+      type: 'radio',
+      options: PREFERRED_CONTACT_OPTIONS,
     },
     {
       id: 'testInvite',
@@ -153,20 +245,28 @@ const FIELDS: Record<Door, FieldDef[]> = {
       id: 'workNeeded',
       labelEn: 'What work do you need?',
       labelBn: 'কী কাজ লাগবে?',
-      type: 'textarea',
+      type: 'select',
       required: true,
-      rows: 4,
-      placeholderEn: 'A website, a tool, automation — tell us plainly what you need.',
-      placeholderBn: 'Website, tool, automation — কী লাগবে সোজা করে লিখুন।',
+      options: WORK_NEEDED_OPTIONS,
+      otherWriteIn: true,
+    },
+    {
+      id: 'workDetails',
+      labelEn: 'Anything else about the work? (optional)',
+      labelBn: 'কাজটা নিয়ে আর কিছু বলার আছে? (না লিখলেও চলবে)',
+      type: 'textarea',
+      rows: 3,
+      placeholderEn: 'Tell us plainly what you need.',
+      placeholderBn: 'কী লাগবে সোজা করে লিখুন।',
     },
     {
       id: 'businessType',
       labelEn: 'Business type',
       labelBn: 'ব্যবসার ধরন',
-      type: 'text',
+      type: 'select',
       required: true,
-      placeholderEn: 'e.g. clothing page, restaurant, agency',
-      placeholderBn: 'যেমন: পোশাকের page, restaurant, agency',
+      options: BUSINESS_TYPE_OPTIONS,
+      otherWriteIn: true,
     },
     {
       id: 'budgetRange',
@@ -178,11 +278,17 @@ const FIELDS: Record<Door, FieldDef[]> = {
     },
     {
       id: 'timeline',
-      labelEn: 'Timeline (optional)',
-      labelBn: 'কত দিনে লাগবে (না লিখলেও চলবে)',
-      type: 'text',
-      placeholderEn: 'e.g. within 2 weeks',
-      placeholderBn: 'যেমন: ২ সপ্তাহের মধ্যে',
+      labelEn: 'When do you need it? (optional)',
+      labelBn: 'কত দিনে লাগবে? (না দিলেও চলবে)',
+      type: 'select',
+      options: TIMELINE_OPTIONS,
+    },
+    {
+      id: 'hasWebsite',
+      labelEn: 'Do you already have a website? (optional)',
+      labelBn: 'আপনার কি website আছে? (না দিলেও চলবে)',
+      type: 'radio',
+      options: HAS_WEBSITE_OPTIONS,
     },
     {
       id: 'link',
@@ -204,15 +310,22 @@ const FIELDS: Record<Door, FieldDef[]> = {
       type: 'select',
       required: true,
       options: AREA_OPTIONS,
+      otherWriteIn: true,
     },
     {
       id: 'dailyTime',
       labelEn: 'How much time can you honestly give daily?',
       labelBn: 'প্রতিদিন সত্যি কতটা সময় দিতে পারবেন?',
-      type: 'text',
+      type: 'select',
       required: true,
-      placeholderEn: 'e.g. 2–3 hours',
-      placeholderBn: 'যেমন: ২–৩ ঘণ্টা',
+      options: DAILY_TIME_OPTIONS,
+    },
+    {
+      id: 'experience',
+      labelEn: 'Your experience (optional)',
+      labelBn: 'আপনার অভিজ্ঞতা (না দিলেও চলবে)',
+      type: 'select',
+      options: EXPERIENCE_OPTIONS,
     },
     {
       id: 'currentWork',
@@ -326,7 +439,7 @@ interface DoorFormsProps {
 }
 
 export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
-  const { lang, t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const [door, setDoor] = useState<Door>(initialDoor);
   const [values, setValues] = useState<Record<Door, Values>>({ base: {}, client: {}, partner: {} });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -387,6 +500,10 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         found[field.id] = t('This is needed.', 'এটা লাগবেই।');
         continue;
       }
+      if (field.otherWriteIn && text === 'other') {
+        const otherText = typeof current[`${field.id}Other`] === 'string' ? (current[`${field.id}Other`] as string).trim() : '';
+        if (!otherText) found[field.id] = t('Please write it below.', 'নিচে লিখে দিন।');
+      }
       if (!text) continue;
       if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
         found[field.id] = t('That email does not look right.', 'Email-টা ঠিক মনে হচ্ছে না।');
@@ -424,6 +541,12 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         answers[field.id] = raw === true;
       } else if (typeof raw === 'string' && raw.trim()) {
         answers[field.id] = raw.trim();
+        if (field.otherWriteIn && raw.trim() === 'other') {
+          const otherRaw = values[targetDoor][`${field.id}Other`];
+          if (typeof otherRaw === 'string' && otherRaw.trim()) {
+            answers[`${field.id}Other`] = otherRaw.trim();
+          }
+        }
       }
     }
     return answers;
@@ -529,7 +652,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
   const nativeHref = getFormHref(settings, door);
   const hasNativeForm = isExternalHref(nativeHref);
   const inputClass =
-    'liquid-input min-h-[48px] w-full rounded-xl px-4 py-3 text-base text-[#F5F5F7] placeholder:text-zinc-500';
+    'min-h-[48px] w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-900 shadow-sm outline-none transition placeholder:text-zinc-400 focus:border-lime-600 focus:ring-2 focus:ring-lime-500/40';
 
   return (
     <div id="join-form" className="anchor-offset">
@@ -557,12 +680,33 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         })}
       </div>
 
-      <div className="obsidian-glass obsidian-glass-rim mt-5 rounded-2xl p-6 sm:p-8">
-        <h3 className="font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
-          {t(meta.titleEn, meta.titleBn)}
-        </h3>
+      <div className="mt-5 min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-[#FAFAF7] p-5 text-zinc-900 shadow-xl sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h3 className="font-display text-2xl font-semibold tracking-tight text-zinc-900">
+            {t(meta.titleEn, meta.titleBn)}
+          </h3>
+          <div
+            role="group"
+            aria-label={t('Form language', 'Form-এর ভাষা')}
+            className="inline-flex shrink-0 rounded-full border border-zinc-300 bg-white p-1"
+          >
+            {(['bn', 'en'] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={lang === code}
+                onClick={() => setLang(code)}
+                className={`inline-flex min-h-[40px] items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+                  lang === code ? 'bg-[#C6FF00] text-zinc-950' : 'text-zinc-600 hover:text-zinc-900'
+                } ${code === 'bn' ? 'font-bangla' : ''}`}
+              >
+                {code === 'bn' ? 'বাংলা' : 'English'}
+              </button>
+            ))}
+          </div>
+        </div>
         <p
-          className={`mt-2 max-w-2xl text-sm text-zinc-400 ${
+          className={`mt-2 max-w-2xl text-sm text-zinc-600 ${
             lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
           }`}
         >
@@ -570,13 +714,13 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         </p>
 
         {status === 'success' ? (
-          <div role="status" className="mt-8 rounded-2xl border border-[#C6FF00]/35 bg-[#C6FF00]/[0.06] p-6">
-            <CheckCircle2 className="h-8 w-8 text-[#C6FF00]" strokeWidth={1.5} aria-hidden="true" />
-            <p className="mt-3 font-display text-lg font-semibold text-[#F5F5F7]">
+          <div role="status" className="mt-8 rounded-2xl border border-lime-300 bg-lime-50 p-6">
+            <CheckCircle2 className="h-8 w-8 text-lime-700" strokeWidth={1.5} aria-hidden="true" />
+            <p className="mt-3 font-display text-lg font-semibold text-zinc-900">
               {t('Sent. Thank you.', 'পাঠানো হয়েছে। ধন্যবাদ।')}
             </p>
             <p
-              className={`mt-1.5 text-sm text-zinc-300 ${
+              className={`mt-1.5 text-sm text-zinc-700 ${
                 lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
               }`}
             >
@@ -589,7 +733,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                 setStatus('idle');
                 shownAtRef.current = Date.now();
               }}
-              className="btn-liquid-glass mt-5 inline-flex min-h-[44px] items-center rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+              className="mt-5 inline-flex min-h-[44px] items-center rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 hover:border-lime-600"
             >
               {t('Send another', 'আরেকটা পাঠান')}
             </button>
@@ -616,7 +760,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                 const fieldId = `door-${door}-${field.id}`;
                 const errorId = `${fieldId}-error`;
                 const value = values[door][field.id];
-                const wide = field.type === 'textarea' || field.type === 'checkbox';
+                const wide = field.type === 'textarea' || field.type === 'checkbox' || field.type === 'radio';
                 const label = t(field.labelEn, field.labelBn);
                 const placeholder = t(field.placeholderEn ?? '', field.placeholderBn ?? '');
                 const requiredMark =
@@ -628,7 +772,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                     <div key={field.id} className="sm:col-span-2">
                       <label
                         htmlFor={fieldId}
-                        className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border border-white/[0.09] bg-white/[0.02] p-4"
+                        className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border border-zinc-300 bg-white p-4"
                       >
                         <input
                           id={fieldId}
@@ -638,19 +782,19 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           aria-required={field.required || undefined}
                           aria-invalid={errors[field.id] ? true : undefined}
                           aria-describedby={errors[field.id] ? errorId : undefined}
-                          className="mt-0.5 h-5 w-5 shrink-0 accent-[#C6FF00]"
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-lime-600"
                         />
                         <span
-                          className={`text-sm text-zinc-200 ${
+                          className={`text-sm text-zinc-800 ${
                             lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
                           }`}
                         >
                           {label}
-                          {requiredMark && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                          {requiredMark && <span aria-hidden="true" className="text-red-600"> *</span>}
                         </span>
                       </label>
                       {errors[field.id] && (
-                        <p id={errorId} role="alert" className="mt-2 text-sm text-red-300">
+                        <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-red-700">
                           {errors[field.id]}
                         </p>
                       )}
@@ -662,12 +806,12 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                   <div key={field.id} className={wide ? 'sm:col-span-2' : ''}>
                     <label
                       htmlFor={fieldId}
-                      className={`mb-2 block text-sm font-medium text-zinc-200 ${
+                      className={`mb-2 block text-sm font-semibold text-zinc-800 ${
                         lang === 'bn' ? 'font-bangla' : ''
                       }`}
                     >
                       {label}
-                      {requiredMark && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                      {requiredMark && <span aria-hidden="true" className="text-red-600"> *</span>}
                     </label>
                     {field.type === 'textarea' ? (
                       <textarea
@@ -691,7 +835,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           aria-required={field.required || undefined}
                           aria-invalid={errors[field.id] ? true : undefined}
                           aria-describedby={errors[field.id] ? errorId : undefined}
-                          className={`${inputClass} appearance-none bg-[#0A0A0D] pr-11`}
+                          className={`${inputClass} appearance-none pr-11`}
                         >
                           <option value="">{t('Choose one', 'একটা বেছে নিন')}</option>
                           {field.options?.map((option) => (
@@ -701,10 +845,36 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           ))}
                         </select>
                         <ChevronDown
-                          className="pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-zinc-400"
+                          className="pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-zinc-500"
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
+                      </div>
+                    ) : field.type === 'radio' ? (
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+                        {field.options?.map((option) => {
+                          const checked = value === option.value;
+                          return (
+                            <label
+                              key={option.value}
+                              className={`inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors ${
+                                checked
+                                  ? 'border-lime-600 bg-lime-100 text-zinc-950'
+                                  : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400'
+                              } ${lang === 'bn' ? 'font-bangla' : ''}`}
+                            >
+                              <input
+                                type="radio"
+                                name={fieldId}
+                                value={option.value}
+                                checked={checked}
+                                onChange={() => setValue(field.id, option.value)}
+                                className="h-4 w-4 shrink-0 accent-lime-600"
+                              />
+                              {t(option.labelEn, option.labelBn)}
+                            </label>
+                          );
+                        })}
                       </div>
                     ) : (
                       <input
@@ -722,8 +892,20 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                         className={inputClass}
                       />
                     )}
+                    {field.otherWriteIn && value === 'other' && (
+                      <input
+                        id={`${fieldId}-other`}
+                        type="text"
+                        maxLength={200}
+                        value={typeof values[door][`${field.id}Other`] === 'string' ? (values[door][`${field.id}Other`] as string) : ''}
+                        onChange={(e) => setValue(`${field.id}Other`, e.target.value)}
+                        placeholder={t('Write it here', 'এখানে লিখুন')}
+                        aria-label={t(`${field.labelEn} — other`, `${field.labelBn} — অন্যান্য`)}
+                        className={`${inputClass} mt-3`}
+                      />
+                    )}
                     {errors[field.id] && (
-                      <p id={errorId} role="alert" className="mt-2 text-sm text-red-300">
+                      <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-red-700">
                         {errors[field.id]}
                       </p>
                     )}
@@ -735,18 +917,18 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
             {(status === 'error' || status === 'ambiguous') && (
               <div
                 role="alert"
-                className="mt-6 rounded-2xl border border-red-400/35 bg-red-400/[0.06] p-5"
+                className="mt-6 rounded-2xl border border-red-300 bg-red-50 p-5"
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={1.5} aria-hidden="true" />
+                  <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" strokeWidth={1.5} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-base font-semibold text-[#F5F5F7]">
+                    <p className="font-display text-base font-semibold text-zinc-900">
                       {status === 'ambiguous'
                         ? t('We could not confirm that sent.', 'এটা পৌঁছেছে কিনা নিশ্চিত হতে পারিনি।')
                         : t('That did not send. Sorry.', 'এটা পাঠানো যায়নি। দুঃখিত।')}
                     </p>
                     <p
-                      className={`mt-1 text-sm text-zinc-300 ${
+                      className={`mt-1 text-sm text-zinc-700 ${
                         lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
                       }`}
                     >
@@ -763,7 +945,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                     <div className="mt-4 flex flex-wrap gap-3">
                       <a
                         href={mailtoFallback()}
-                        className="btn-liquid-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                        className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 hover:border-lime-600"
                       >
                         <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         <span className="min-w-0 break-all">{OFFICIAL_EMAIL}</span>
@@ -773,7 +955,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           href={nativeHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="btn-liquid-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                          className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 hover:border-lime-600"
                         >
                           <span>{t('Open the Google Form instead', 'এর বদলে Google Form খুলুন')}</span>
                           <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -789,7 +971,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
               <button
                 type="submit"
                 disabled={status === 'submitting'}
-                className="btn-lime-sheen group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-7 py-3 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00] disabled:cursor-wait disabled:opacity-70"
+                className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-[#C6FF00] px-7 py-3 text-sm font-bold text-zinc-950 shadow-sm transition hover:bg-lime-300 disabled:cursor-wait disabled:opacity-70"
               >
                 {status === 'submitting' ? (
                   <>
@@ -809,7 +991,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                 )}
               </button>
               <p
-                className={`max-w-md text-xs text-zinc-500 ${
+                className={`max-w-md text-xs text-zinc-600 ${
                   lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-5'
                 }`}
               >
@@ -818,13 +1000,13 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
             </div>
 
             {hasNativeForm && (
-              <p className="mt-5 border-t border-white/[0.07] pt-4 text-sm text-zinc-500">
+              <p className="mt-5 border-t border-zinc-200 pt-4 text-sm text-zinc-600">
                 {t('Prefer the Google Form? ', 'Google Form-ই পছন্দ? ')}
                 <a
                   href={nativeHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1 text-[#C6FF00] hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1 font-medium text-lime-800 hover:underline"
                 >
                   <span>{t('Open it here', 'এখানে খুলুন')}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
