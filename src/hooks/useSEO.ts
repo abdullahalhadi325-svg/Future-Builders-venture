@@ -5,9 +5,9 @@ import { SITE_ORIGIN } from '../seo/routes';
 import type { Language } from '../types/studio';
 
 const CANONICAL_ORIGIN = SITE_ORIGIN;
-const DEFAULT_OG_IMAGE = '/og-image.png';
+const DEFAULT_OG_IMAGE = '/og-share-20261221.png';
 const DEFAULT_OG_IMAGE_ALT =
-  'Future Builders Venture Studio (FBVS) — We’re building the team before the product.';
+  'Future Builders Venture Studio (FBVS) — 513+ users building what is next. Join FBVS.';
 
 interface SEOOptions {
   path?: string;

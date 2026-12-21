@@ -54,7 +54,7 @@ export default async function handler(req, res) {
   <url>
     <loc>${ORIGIN}/</loc>
 ${imageEntry(`${ORIGIN}/logo.png`, `${ORG_NAME} logo`, `Logo of ${ORG_NAME}, a venture studio in Bangladesh founded by Abdullah Al Hadi.`)}
-${imageEntry(`${ORIGIN}/og-image.png`, `${ORG_NAME}`, `${ORG_NAME} — building the founding team before the product, in Bangladesh.`)}${founderEntries}
+${imageEntry(`${ORIGIN}/og-share-20261221.png`, `${ORG_NAME}`, `${ORG_NAME} — 513+ users building what's next, in Bangladesh.`)}${founderEntries}
   </url>
   <url>
     <loc>${ORIGIN}/founder/abdullah-al-hadi</loc>${founderEntries}

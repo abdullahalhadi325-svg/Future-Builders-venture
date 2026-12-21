@@ -190,7 +190,7 @@ export function teamGraph(panels, members) {
       alternateName: 'FBVS',
       url: `${ORIGIN}/`,
       logo: `${ORIGIN}/icon-512.png`,
-      image: `${ORIGIN}/og-image.png`,
+      image: `${ORIGIN}/og-share-20261221.png`,
       description:
         'Future Builders Venture Studio (FBVS) is a venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone, whose real problems decide what we build, test in closed/beta with that base, and launch through it. Client work is our revenue model, not our main purpose.',
       email: 'fbventure.contact@gmail.com',

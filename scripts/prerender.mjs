@@ -20,7 +20,7 @@ const orgGraph = [
     alternateName: 'FBVS',
     url: `${ORIGIN}/`,
     logo: `${ORIGIN}/icon-512.png`,
-    image: `${ORIGIN}/og-image.png`,
+    image: `${ORIGIN}/og-share-20261221.png`,
     description: DEFINITION,
     email: 'fbventure.contact@gmail.com',
     founder: { '@id': `${ORIGIN}/founder/abdullah-al-hadi#person` },
@@ -185,11 +185,11 @@ function render(route) {
   }
   html = html.replace(
     /<meta property="og:image" content="[^"]*" \/>/,
-    () => `<meta property="og:image" content="${ORIGIN}/og-image.png" />`
+    () => `<meta property="og:image" content="${ORIGIN}/og-share-20261221.png" />`
   );
   html = html.replace(
     /<meta name="twitter:image" content="[^"]*" \/>/,
-    () => `<meta name="twitter:image" content="${ORIGIN}/og-image.png" />`
+    () => `<meta name="twitter:image" content="${ORIGIN}/og-share-20261221.png" />`
   );
   html = html.replace(
     /<meta property="og:type" content="[^"]*" \/>/,
@@ -257,7 +257,7 @@ function render(route) {
     `<meta property="og:type" content="${route.ogType}" />`,
     `<meta property="og:title" content="${esc(route.title)}" />`,
     `<meta property="og:description" content="${esc(route.description)}" />`,
-    `<meta property="og:image" content="${ORIGIN}/og-image.png" />`,
+    `<meta property="og:image" content="${ORIGIN}/og-share-20261221.png" />`,
     `<meta name="twitter:title" content="${esc(route.title)}" />`,
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     '<!--SEO_JSONLD_START-->',
