@@ -472,7 +472,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
       return;
     }
 
-    const endpoint = (settings.apps_script_form_endpoint ?? '').trim();
+    const endpoint = (settings.apps_script_form_endpoint ?? '').trim() || 'https://script.google.com/macros/s/AKfycbxnAjca2x--JmxQDx09hcMnboZ0RTGdKzLKRx2T9FW6QCv3CTVJgGPmlmZkPW35y-krdw/exec';
     if (!APPS_SCRIPT_ENDPOINT_RE.test(endpoint)) {
       setStatus('error');
       return;
