@@ -1,50 +1,62 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Googlebot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Bingbot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Claude-User
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 
 Sitemap: https://future-builders-venture.vercel.app/sitemap.xml
 Sitemap: https://future-builders-venture.vercel.app/image-sitemap.xml

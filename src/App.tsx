@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { LanguageProvider } from './context/LanguageContext';
 import { StudioDataProvider } from './context/StudioDataContext';
@@ -8,18 +8,63 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { PageTransition, ScrollProgressBar } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
-import { TeamPage } from './pages/TeamPage';
-import { FounderPage } from './pages/FounderPage';
-import { Admin } from './pages/Admin';
-import { AboutPage, BnPage, JoinPage, NotFoundPage } from './pages/InfoPages';
+
+// Team, Founder, Info and Admin routes load only when visited, so
+// home visitors never download that code.
+const TeamPage = lazy(() =>
+  import('./pages/TeamPage').then((module) => ({ default: module.TeamPage }))
+);
+const FounderPage = lazy(() =>
+  import('./pages/FounderPage').then((module) => ({ default: module.FounderPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.AboutPage }))
+);
+const JoinPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.JoinPage }))
+);
+const BnPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.BnPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.NotFoundPage }))
+);
+const Admin = lazy(() =>
+  import('./pages/Admin').then((module) => ({ default: module.Admin }))
+);
 
 interface NavigationScrollState {
   scrollTo?: string;
 }
 
+// Fixed navbar height allowance so section headings are not hidden under it.
+const SCROLL_OFFSET_PX = 88;
+
+/** Malformed percent-encoding in a shared URL must never crash the app. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function findScrollTarget(target: string): HTMLElement | null {
+  const candidates =
+    target === 'apply' || target === 'apply-section'
+      ? ['apply-section', 'apply']
+      : [target];
+  for (const id of candidates) {
+    const el = document.getElementById(id);
+    if (el) return el;
+  }
+  return null;
+}
+
 function ScrollToTop() {
   const location = useLocation();
   const isFirstMount = useRef(true);
+  const previousPathname = useRef(location.pathname);
 
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
@@ -27,24 +72,79 @@ function ScrollToTop() {
     }
 
     const navState = location.state as NavigationScrollState | null;
-    const explicitScrollTarget = navState?.scrollTo;
+    const hashTarget = location.hash ? safeDecode(location.hash.slice(1)) : '';
+    const explicitScrollTarget = navState?.scrollTo || hashTarget || undefined;
+    const pathnameChanged = previousPathname.current !== location.pathname;
+    previousPathname.current = location.pathname;
 
     if (isFirstMount.current) {
       isFirstMount.current = false;
-      // Never auto-scroll to a hash section on fresh page load
-      if (window.location.hash) {
-        window.history.replaceState(null, '', location.pathname + location.search);
+      // Fresh load with no explicit target: start at the top. A hash
+      // target (e.g. /venture redirecting to /#ventures) or a scrollTo
+      // state is honored by the retry loop below.
+      if (!explicitScrollTarget) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        return;
       }
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      return;
     }
 
     if (!explicitScrollTarget) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      if (pathnameChanged) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+      return;
     }
-  }, [location.pathname, location.search, location.state]);
+
+    // Scroll to the requested section. Content may still be loading
+    // (CMS fetch / lazy route), so retry across frames for a few
+    // seconds before giving up and landing at the top.
+    let cancelled = false;
+    let frame = 0;
+    let attempts = 0;
+    const maxAttempts = 180; // ~3s at 60fps
+
+    const tryScroll = () => {
+      if (cancelled) return;
+      const el = findScrollTarget(explicitScrollTarget);
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET_PX;
+        window.scrollTo({ top: Math.max(0, top), left: 0, behavior: 'auto' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < maxAttempts) {
+        frame = window.requestAnimationFrame(tryScroll);
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+    };
+
+    frame = window.requestAnimationFrame(tryScroll);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [location.pathname, location.search, location.hash, location.state]);
 
   return null;
+}
+
+function RouteFallback({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+      className="relative z-10 mx-auto min-h-[60vh] max-w-6xl px-4 pt-32 pb-24 sm:px-6 lg:px-8"
+    >
+      <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-6">
+        <div aria-hidden="true" className="glass-skeleton h-4 w-40 rounded-full" />
+        <div aria-hidden="true" className="glass-skeleton mt-4 h-10 w-3/4 max-w-md rounded-xl" />
+        <div aria-hidden="true" className="glass-skeleton mt-4 h-4 w-2/3 max-w-sm rounded-full" />
+        <p className="mt-6 font-mono text-xs text-zinc-400">{label}</p>
+      </div>
+    </div>
+  );
 }
 
 function AnimatedRoutes() {
@@ -65,23 +165,75 @@ function AnimatedRoutes() {
           path="/team"
           element={
             <PageTransition>
-              <TeamPage />
+              <Suspense fallback={<RouteFallback />}>
+                <TeamPage />
+              </Suspense>
             </PageTransition>
           }
+        />
+        <Route path="/member" element={<Navigate to="/team" replace />} />
+        <Route
+          path="/venture"
+          element={<Navigate to="/" replace state={{ scrollTo: 'ventures' }} />}
         />
         <Route
           path="/founder/abdullah-al-hadi"
           element={
             <PageTransition>
-              <FounderPage />
+              <Suspense fallback={<RouteFallback />}>
+                <FounderPage />
+              </Suspense>
             </PageTransition>
           }
         />
-        <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
-        <Route path="/join" element={<PageTransition><JoinPage /></PageTransition>} />
-        <Route path="/bn" element={<PageTransition><BnPage /></PageTransition>} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
+        <Route
+          path="/about"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <AboutPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/join"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <JoinPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/bn"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback label="লোড হচ্ছে…" />}>
+                <BnPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<RouteFallback label="Loading Studio CMS…" />}>
+              <Admin />
+            </Suspense>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <NotFoundPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
       </Routes>
     </AnimatePresence>
   );

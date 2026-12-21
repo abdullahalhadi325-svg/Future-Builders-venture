@@ -1,8 +1,131 @@
-import React, { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ElementType } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, MessageCircle, Send, Users, X } from 'lucide-react';
+import { ArrowUpRight, Briefcase, Handshake, Users, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
+import { DoorForms } from './DoorForms';
+import type { FormKind } from '../lib/forms';
 import type { SiteSettings } from '../types/studio';
+
+interface Door {
+  kind: FormKind;
+  icon: ElementType;
+  titleEn: string;
+  titleBn: string;
+  bodyEn: string;
+  bodyBn: string;
+  ctaEn: string;
+  ctaBn: string;
+}
+
+const DOORS: Door[] = [
+  {
+    kind: 'base',
+    icon: Users,
+    titleEn: 'Join the base',
+    titleBn: 'Base-এ যোগ দিন',
+    bodyEn:
+      'Free, and open to everyone. Tell us who you are and what problem you face. When we test something, you hear it first.',
+    bodyBn:
+      'সবার জন্য খোলা, একদম free। আপনি কে, কোন সমস্যায় আছেন সেটা জানান। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
+    ctaEn: 'Join the base',
+    ctaBn: 'Base-এ যোগ দিন',
+  },
+  {
+    kind: 'client',
+    icon: Briefcase,
+    titleEn: 'Client work',
+    titleBn: 'Client-এর কাজ',
+    bodyEn:
+      'Need a website, a tool or automation for your business? This work will pay the bills while we build. Tell us what you need.',
+    bodyBn:
+      'আপনার ব্যবসার জন্য website, tool বা automation লাগবে? এই কাজ থেকেই আমাদের খরচ চলে, পাশাপাশি আমরা নিজেদের product গড়ি। কী লাগবে জানান।',
+    ctaEn: 'Tell us what you need',
+    ctaBn: 'কী লাগবে জানান',
+  },
+  {
+    kind: 'partner',
+    icon: Handshake,
+    titleEn: 'Founding partner',
+    titleBn: 'Founding partner',
+    bodyEn:
+      'No fixed salary at Day 0. You earn 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work. Apply only if that is honestly fine with you.',
+    bodyBn:
+      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+    ctaEn: 'Apply as founding partner',
+    ctaBn: 'Founding partner হিসেবে apply করুন',
+  },
+];
+
+interface JoinDoorsProps {
+  settings: SiteSettings;
+  /** Stacked link cards, used inside the modal. */
+  compact?: boolean;
+  initialDoor?: FormKind;
+}
+
+/**
+ * The three ways into FBVS. On pages this renders the custom on-site
+ * forms; in the modal it renders compact link cards as a shortcut.
+ */
+export function JoinDoors({ settings, compact = false, initialDoor }: JoinDoorsProps) {
+  const { lang, t } = useLanguage();
+
+  if (!compact) {
+    return <DoorForms settings={settings} initialDoor={initialDoor} />;
+  }
+
+  return (
+    <div>
+      <div className={compact ? 'space-y-3' : 'grid grid-cols-1 gap-4 md:grid-cols-3'}>
+        {DOORS.map((door) => {
+          const Icon = door.icon;
+          const href = getFormHref(settings, door.kind);
+          const external = isExternalHref(href);
+          return (
+            <article
+              key={door.kind}
+              className="obsidian-glass obsidian-glass-rim flex h-full flex-col rounded-2xl p-6"
+            >
+              <span className="glass-icon-box" aria-hidden="true">
+                <Icon className="h-4 w-4" strokeWidth={1.5} />
+              </span>
+              <h3 className="mt-5 font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
+                {t(door.titleEn, door.titleBn)}
+              </h3>
+              <p
+                className={`mt-2 flex-1 text-sm text-zinc-400 ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                }`}
+              >
+                {t(door.bodyEn, door.bodyBn)}
+              </p>
+              <a
+                href={href}
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noreferrer' : undefined}
+                className="btn-liquid-glass mt-6 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
+              >
+                <span>{t(door.ctaEn, door.ctaBn)}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            </article>
+          );
+        })}
+      </div>
+      <p className="mt-5 text-sm text-zinc-500">
+        {t('Prefer email? Write to ', 'Email-এ লিখতে চাইলে লিখুন ')}
+        <a
+          href={`mailto:${OFFICIAL_EMAIL}`}
+          className="inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline"
+        >
+          {OFFICIAL_EMAIL}
+        </a>
+      </p>
+    </div>
+  );
+}
 
 interface EcosystemModalProps {
   open: boolean;
@@ -10,18 +133,10 @@ interface EcosystemModalProps {
   settings: SiteSettings;
 }
 
-interface CommunityChannel {
-  id: string;
-  url: string;
-  nameEn: string;
-  nameBn: string;
-  descEn: string;
-  descBn: string;
-  icon: React.ElementType;
-}
-
+/** Modal version of the three doors. No placeholder community links. */
 export function EcosystemModal({ open, onClose, settings }: EcosystemModalProps) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -31,152 +146,63 @@ export function EcosystemModal({ open, onClose, settings }: EcosystemModalProps)
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open, onClose]);
-
-  const channels: CommunityChannel[] = [
-    {
-      id: 'facebook',
-      url: settings.facebook_group_url?.trim() ?? '',
-      nameEn: 'Facebook Group',
-      nameBn: 'ফেসবুক গ্রুপ',
-      descEn: 'Weekly AI teardowns, founder discussions, and build-in-public sprints.',
-      descBn: 'সাপ্তাহিক এআই বিশ্লেষণ, ফাউন্ডার আলোচনা এবং বিল্ড-ইন-পাবলিক স্প্রিন্ট।',
-      icon: Users,
-    },
-    {
-      id: 'whatsapp',
-      url: settings.whatsapp_community_url?.trim() ?? '',
-      nameEn: 'WhatsApp Community',
-      nameBn: 'হোয়াটসঅ্যাপ কমিউনিটি',
-      descEn: 'Fast builder alerts, beta cohort invites, and direct operator announcements.',
-      descBn: 'দ্রুত বিল্ডার আপডেট, বেটা কোহর্ট আমন্ত্রণ এবং সরাসরি অপারেটর ঘোষণা।',
-      icon: MessageCircle,
-    },
-    {
-      id: 'telegram',
-      url: settings.telegram_channel_url?.trim() ?? '',
-      nameEn: 'Telegram Channel',
-      nameBn: 'টেলিগ্রাম চ্যানেল',
-      descEn: 'Curated free utility drops, distribution playbooks, and studio dispatches.',
-      descBn: 'ফ্রি ইউটিলিটি টুল ড্রপ, ডিস্ট্রিবিউশন প্লেবুক এবং স্টুডিও বার্তা।',
-      icon: Send,
-    },
-  ].filter((ch) => ch.url.length > 0);
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          key="ecosystem-backdrop"
+          key="doors-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050505]/80 p-4 backdrop-blur-lg"
+          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#050505]/85 p-4 backdrop-blur-lg sm:items-center"
         >
           <motion.div
-            key="ecosystem-panel"
-            initial={{ opacity: 0, scale: 0.95, y: -16 }}
+            key="doors-panel"
+            initial={{ opacity: 0, scale: 0.97, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -10 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            exit={{ opacity: 0, scale: 0.98, y: 8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="ecosystem-modal-title"
-            className="obsidian-glass obsidian-glass-rim w-full max-w-lg rounded-2xl p-6 sm:p-7"
+            aria-labelledby="doors-modal-title"
+            className="obsidian-glass obsidian-glass-rim my-auto w-full max-w-lg rounded-2xl p-6 sm:p-7"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-xs text-[#C6FF00]">
-                  {t('Future Builders Network', 'ফিউচার বিল্ডার্স নেটওয়ার্ক')}
+                  {t('Future Builders Venture Studio (FBVS)', 'Future Builders Venture Studio (FBVS)')}
                 </p>
                 <h2
-                  id="ecosystem-modal-title"
+                  id="doors-modal-title"
                   className="mt-1.5 font-display text-xl font-semibold tracking-tight text-[#F5F5F7] sm:text-2xl"
                 >
-                  {t('Join Our Ecosystem', 'ইকোসিস্টেমে যুক্ত হোন')}
+                  {t('Three ways in', 'তিনভাবে যুক্ত হওয়া যায়')}
                 </h2>
               </div>
-              <motion.button
+              <button
+                ref={closeRef}
                 type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.94 }}
                 onClick={onClose}
-                aria-label="Close ecosystem modal"
-                className="glass-icon-box"
+                aria-label={t('Close', 'বন্ধ করুন')}
+                className="glass-icon-box shrink-0"
+                style={{ width: 44, height: 44 }}
               >
-                <X className="h-4 w-4" strokeWidth={1.5} />
-              </motion.button>
+                <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
             </div>
-
-            <p
-              className={`mt-4 text-sm text-zinc-400 ${
-                lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
-              }`}
-            >
-              {t(
-                'Connect directly with our builders, early adopters, and distribution partners across active studio channels.',
-                'আমাদের বিল্ডার, আর্লি অ্যাডপ্টার এবং ডিস্ট্রিবিউশন পার্টনারদের সাথে সরাসরি যুক্ত হোন।'
-              )}
-            </p>
-
-            {channels.length > 0 ? (
-              <div className="mt-5 space-y-3">
-                {channels.map((channel, index) => {
-                  const Icon = channel.icon;
-                  return (
-                    <motion.a
-                      key={channel.id}
-                      href={channel.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.3,
-                        delay: 0.06 + index * 0.05,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.97 }}
-                      className="group flex items-start justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.025] p-4 transition-colors duration-150 hover:border-[#C6FF00]/40 hover:bg-white/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <span className="glass-icon-box mt-0.5">
-                          <Icon className="h-4 w-4" strokeWidth={1.5} />
-                        </span>
-                        <div>
-                          <p className="font-display text-sm font-semibold text-[#F5F5F7]">
-                            {t(channel.nameEn, channel.nameBn)}
-                          </p>
-                          <p
-                            className={`mt-1 text-xs text-zinc-400 ${
-                              lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-5'
-                            }`}
-                          >
-                            {t(channel.descEn, channel.descBn)}
-                          </p>
-                        </div>
-                      </div>
-                      <ArrowUpRight
-                        className="mt-1 h-4 w-4 shrink-0 text-zinc-500 transition-colors group-hover:text-[#C6FF00]"
-                        strokeWidth={1.5}
-                      />
-                    </motion.a>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 text-center text-xs text-zinc-400">
-                {t(
-                  'Community links can be configured in the Studio CMS under Site Settings.',
-                  'স্টুডিও সিএমএস-এর সাইট সেটিংস থেকে কমিউনিটি লিংক যুক্ত করা যাবে।'
-                )}
-              </div>
-            )}
+            <JoinDoors settings={settings} compact />
           </motion.div>
         </motion.div>
       )}

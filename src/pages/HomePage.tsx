@@ -1,164 +1,375 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Cpu,
-  Minus,
-  Radar,
-  Rocket,
-  Sparkles,
-  UserPlus,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
 import { useSEO } from '../hooks/useSEO';
 import { GlassSkeleton } from '../components/GlassSkeleton';
-import { ResilientImage } from '../components/ResilientImage';
-import { LiveStartupPipeline } from '../components/LiveStartupPipeline';
-import { EcosystemModal } from '../components/EcosystemModal';
+import { JoinDoors } from '../components/EcosystemModal';
 import { PortraitMemberCard } from '../components/PortraitMemberCard';
-import { SprintEvaluationSection } from '../components/SprintEvaluationSection';
 import { StudioFAQ } from '../components/StudioFAQ';
 import { Reveal } from '../components/MotionPrimitives';
+import { selectDoor } from '../components/DoorForms';
+import type { FormKind } from '../lib/forms';
 import type { Venture, VentureStatus } from '../types/studio';
 
-const ENGINE_ICONS = [Radar, Cpu, Rocket, Sparkles];
+/**
+ * Guard against outdated CMS rows that still carry the old inflated
+ * wording. Until those rows are updated, plain fallback copy is shown.
+ * Updated CMS copy passes through untouched.
+ */
+const OUTDATED_WORDING =
+  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও|p[a]ys (our|the) bills|br[i]ngs? in revenue|e[a]rn revenue|comm[i]ssion on sales|হাদ[ী]|x[.]com|revenue আ[স]ে|revenue আ[স]ছে|খরচ চ[ল]ে/i;
 
+function plainText(value: string | undefined | null, fallback: string): string {
+  const text = (value ?? '').trim();
+  return text && !OUTDATED_WORDING.test(text) ? text : fallback;
+}
+
+const HERO_HEADLINE_EN = "We're building the team before the product.";
+const HERO_HEADLINE_BN = 'Product-এর আগে আমরা team বানাচ্ছি।';
+const HERO_SUB_EN =
+  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Client work will pay the bills, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.';
+const HERO_SUB_BN =
+  'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
+
+/** Ventures are ideas being explored or validated — none has launched. */
 const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
-  live: { en: 'Live', bn: 'লাইভ' },
-  building: { en: 'Building', bn: 'নির্মাণাধীন' },
-  stealth: { en: 'Validating', bn: 'ভ্যালিডেটিং' },
+  building: { en: 'Exploring', bn: 'খতিয়ে দেখা হচ্ছে' },
+  stealth: { en: 'In validation', bn: 'যাচাই চলছে' },
+  live: { en: 'Live', bn: 'Live (চালু)' },
 };
+
+const FACTS = [
+  { labelEn: 'Stage', labelBn: 'পর্যায়', valueEn: 'Day 0', valueBn: 'Day 0' },
+  {
+    labelEn: 'Team',
+    labelBn: 'Team',
+    valueEn: 'Founding team forming',
+    valueBn: 'Founding team তৈরি হচ্ছে',
+  },
+  {
+    labelEn: 'The base',
+    labelBn: 'Base',
+    valueEn: 'Open to everyone',
+    valueBn: 'সবার জন্য খোলা',
+  },
+  {
+    labelEn: 'Revenue',
+    labelBn: 'Revenue',
+    valueEn: 'Client work will pay the bills',
+    valueBn: 'Client-এর কাজে খরচ চলবে',
+  },
+];
+
+const THESIS_CARDS = [
+  {
+    kickerEn: 'Client work',
+    kickerBn: 'Client-এর কাজ',
+    titleEn: 'Revenue, not the purpose',
+    titleBn: 'Revenue আসবে, কিন্তু এটাই উদ্দেশ্য না',
+    bodyEn:
+      'We will build websites, tools and automation for businesses. That work will pay the bills while we build. FBVS exists to build its own products — client work is how we will fund getting there.',
+    bodyBn:
+      'ব্যবসার জন্য website, tool আর automation বানাব। সেই কাজেই আমাদের খরচ চলবে, পাশাপাশি নিজেদের product গড়ব। FBVS-এর উদ্দেশ্য নিজের product বানানো — client-এর কাজ সেখানে পৌঁছানোর খরচ জোগাবে।',
+  },
+  {
+    kickerEn: 'The base',
+    kickerBn: 'Base',
+    titleEn: 'Everyone, not only clients',
+    titleBn: 'শুধু client না, সবাই',
+    bodyEn:
+      'Business owners, e-commerce sellers, startup founders, our social community, free-utility users and ordinary people can all join the base. There is no client-only limit.',
+    bodyBn:
+      'Business owner, e-commerce seller, startup founder, social community-র মানুষ, free utility ব্যবহারকারী, সাধারণ মানুষ — সবাই base-এ যোগ দিতে পারবে। শুধু client-দের জন্য, এমন কোনো সীমা নেই।',
+  },
+  {
+    kickerEn: 'Our products',
+    kickerBn: 'নিজেদের product',
+    titleEn: 'Real problems decide',
+    titleBn: 'আসল সমস্যাই ঠিক করবে',
+    bodyEn:
+      'We will not guess a product in a room. The problems people in the base actually face decide what gets built, tested and launched.',
+    bodyBn:
+      'ঘরে বসে আন্দাজে product ঠিক করব না। Base-এর মানুষ সত্যি যে সমস্যায় আছে, সেটাই ঠিক করবে কী বানানো, test আর launch হবে।',
+  },
+];
+
+const STEPS = [
+  {
+    titleEn: 'Build the founding team',
+    titleBn: 'Founding team তৈরি',
+    bodyEn: 'A small team that can build, sell and run things — before any product.',
+    bodyBn: 'ছোট একটা team, যারা বানাতে, বিক্রি করতে আর সব সামলাতে পারে — কোনো product-এর আগেই।',
+  },
+  {
+    titleEn: 'Open the base to everyone',
+    titleBn: 'সবার জন্য base খোলা',
+    bodyEn:
+      'Clients, sellers, founders and ordinary people join free and tell us who they are.',
+    bodyBn: 'Client, seller, founder, সাধারণ মানুষ — সবাই free-তে যোগ দিয়ে জানায় তারা কে।',
+  },
+  {
+    titleEn: 'Listen to real problems',
+    titleBn: 'আসল সমস্যা শোনা',
+    bodyEn: 'We learn what people in the base struggle with, in their own words.',
+    bodyBn: 'Base-এর মানুষ কোন সমস্যায় ভুগছে, সেটা তাদের নিজের ভাষায়ই শুনি।',
+  },
+  {
+    titleEn: 'Build something small',
+    titleBn: 'ছোট করে বানানো',
+    bodyEn: 'One real problem, one small thing built for it. Nothing bigger than needed.',
+    bodyBn: 'একটা আসল সমস্যা, তার জন্য ছোট একটা জিনিস। প্রয়োজনের চেয়ে বড় কিছু না।',
+  },
+  {
+    titleEn: 'Test it in the base',
+    titleBn: 'Base-এর ভেতরে test',
+    bodyEn: 'Closed and beta testing with the people who asked for it, before anyone else.',
+    bodyBn: 'যারা চেয়েছিল, তাদের সাথেই closed আর beta test — সবার আগে।',
+  },
+  {
+    titleEn: 'Launch through the base',
+    titleBn: 'Base দিয়েই launch',
+    bodyEn:
+      'If it works, it launches to the base first — near-zero ad spend, feedback from real users.',
+    bodyBn:
+      'কাজ করলে আগে base-এর কাছেই launch — ads-এ খরচ প্রায় শূন্য, feedback আসল user-দের কাছ থেকে।',
+  },
+];
+
+const FALLBACK_ROLES = [
+  {
+    titleEn: 'Builder / Developer',
+    titleBn: 'Builder / Developer',
+    bodyEn:
+      'Build client work and, later, our own products. What matters is shipping things that work, not looking busy.',
+    bodyBn:
+      'Client-এর কাজ বানাবেন, পরে আমাদের নিজেদের product-ও। ব্যস্ত দেখানো নয়, কাজ করে এমন জিনিস বানানোই আসল।',
+  },
+  {
+    titleEn: 'Growth / Sales',
+    titleBn: 'Growth / Sales',
+    bodyEn:
+      'Bring in client work and grow the base by talking to real people, not by running ads we cannot afford.',
+    bodyBn:
+      'আসল মানুষের সাথে কথা বলে client-এর কাজ আনবেন আর base বড় করবেন — সামর্থ্যের বাইরে ads চালিয়ে নয়।',
+  },
+  {
+    titleEn: 'Designer / Content',
+    titleBn: 'Designer / Content',
+    bodyEn:
+      'Design and content that looks honest and clear — posts, pages and product screens people can trust.',
+    bodyBn:
+      'সৎ আর পরিষ্কার design ও content — post, page আর product screen, যেগুলো মানুষ বিশ্বাস করতে পারে।',
+  },
+  {
+    titleEn: 'Operations',
+    titleBn: 'Operations',
+    bodyEn:
+      'Keep things organised: follow-ups, records and schedules — the small work that stops everything falling apart.',
+    bodyBn:
+      'সব গুছিয়ে রাখা: follow-up, record আর schedule — ছোট ছোট কাজ, যেগুলো না হলে সব ভেঙে পড়ে।',
+  },
+];
+
+const OPEN_ROLES_STATEMENT_EN =
+  'Founding partner roles are open now. No fixed salary at Day 0: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
+const OPEN_ROLES_STATEMENT_BN =
+  'Founding partner role এখন খোলা আছে। Day 0-তে fixed salary নেই: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
+
+const CARD_GRADIENTS = [
+  'radial-gradient(circle at 18% 12%, rgba(198,255,0,0.16), transparent 55%), linear-gradient(150deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01))',
+  'radial-gradient(circle at 82% 10%, rgba(198,255,0,0.12), transparent 55%), linear-gradient(210deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01))',
+  'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.10), transparent 55%), linear-gradient(180deg, rgba(198,255,0,0.07), rgba(255,255,255,0.01))',
+];
 
 export function HomePage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
-  const location = useLocation();
-  const navigate = useNavigate();
 
-  const { site_settings: settings, studio_blocks: blocks, ventures } = data;
+  const settings = data.site_settings;
+  const ventures = data.ventures;
 
   useSEO(
     t(
-      'Future Builders Venture Studio (FBVS) | AI Venture Studio in Bangladesh',
-      'Future Builders Venture Studio (FBVS) | বাংলাদেশের AI Venture Studio'
+      'Future Builders Venture Studio (FBVS) | Day-0 Venture Studio in Bangladesh',
+      'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio'
     ),
     t(
-      'FBVS is a Day-0, audience-first AI venture studio in Bangladesh founded by Abdullah Al Hadi. Not an agency — building the founding team, then free utility to MVP.',
-      'FBVS বাংলাদেশের Day-0, audience-first AI venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। Agency নয় — আগে founding team, তারপর free utility থেকে MVP।'
+      'FBVS is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. Client work will bring in revenue while an open user base — clients, sellers, founders and ordinary people — decides what we build, test and launch.',
+      'FBVS বাংলাদেশে Day 0-তে, প্রতিষ্ঠাতা Abdullah Al Hadi। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base-এর আসল সমস্যাই ঠিক করে আমরা কী বানাব, test করব আর launch করব।'
     ),
-    { path: '/', ogImage: settings.hero_image_url }
+    { path: '/' }
   );
 
-  const heroMetrics = useMemo(
-    () =>
-      blocks
-        .filter((b) => b.section === 'hero_metric' && b.is_active !== false)
-        .sort((a, b) => a.sort_order - b.sort_order),
-    [blocks]
-  );
-
-  const thesisBlocks = useMemo(
-    () =>
-      blocks
-        .filter((b) => b.section === 'thesis' && b.is_active !== false)
-        .sort((a, b) => a.sort_order - b.sort_order),
-    [blocks]
-  );
-
-  const engineBlocks = useMemo(
-    () =>
-      blocks
-        .filter((b) => b.section === 'engine' && b.is_active !== false)
-        .sort((a, b) => a.sort_order - b.sort_order),
-    [blocks]
-  );
-
-  const executionTracks = useMemo(
-    () =>
-      blocks
-        .filter((b) => b.section === 'execution_track' && b.is_active !== false)
-        .sort((a, b) => a.sort_order - b.sort_order),
-    [blocks]
-  );
-
-  const [activeEngineIndex, setActiveEngineIndex] = useState(0);
   const [ventureFilter, setVentureFilter] = useState<'all' | VentureStatus>('all');
   const [selectedVenture, setSelectedVenture] = useState<Venture | null>(null);
-  const [ecosystemOpen, setEcosystemOpen] = useState(false);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
 
-  const chiefMembers = useMemo(
+  // Route-level scrolling (scrollTo state / hash) is owned solely by
+  // App's ScrollToTop; this page only scrolls on its own CTA clicks.
+
+  useEffect(() => {
+    if (!selectedVenture) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedVenture(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    modalCloseRef.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedVenture]);
+
+  const scrollToSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const goToDoor = (door: FormKind) => {
+    selectDoor(door);
+    scrollToSection('join');
+  };
+
+  const sortedVentures = useMemo(
+    () => [...ventures].sort((a, b) => a.sort_order - b.sort_order),
+    [ventures]
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts = new Map<VentureStatus, number>();
+    for (const venture of sortedVentures) {
+      counts.set(venture.status, (counts.get(venture.status) ?? 0) + 1);
+    }
+    return counts;
+  }, [sortedVentures]);
+
+  const anyLiveVenture = sortedVentures.some((v) => v.status === 'live');
+
+  const filteredVentures = useMemo(
     () =>
-      data.team_members
-        .filter((m) => m.tier === 1 || m.panel_id === 'panel-exec' || m.is_founder)
-        .sort((a, b) => a.sort_order - b.sort_order)
+      ventureFilter === 'all'
+        ? sortedVentures
+        : sortedVentures.filter((v) => v.status === ventureFilter),
+    [sortedVentures, ventureFilter]
+  );
+
+  const teamPreview = useMemo(
+    () =>
+      [...data.team_members]
+        .sort((a, b) => {
+          if (Boolean(a.is_founder) !== Boolean(b.is_founder)) return a.is_founder ? -1 : 1;
+          return a.sort_order - b.sort_order;
+        })
         .slice(0, 3),
     [data.team_members]
   );
 
-  // Only scroll to a section when explicitly navigated from a nav/CTA click (never on fresh load)
-  useEffect(() => {
-    const scrollTarget = (location.state as { scrollTo?: string } | null)?.scrollTo;
-    if (!loading && scrollTarget) {
-      const targetId = scrollTarget === 'apply' ? 'apply-section' : scrollTarget;
-      const timer = window.setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        navigate(location.pathname, { replace: true, state: null });
-      }, 90);
-      return () => window.clearTimeout(timer);
-    }
-  }, [loading, location.pathname, location.state, navigate]);
-
-  const scrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const filteredVentures = useMemo(() => {
-    const sorted = [...ventures].sort((a, b) => a.sort_order - b.sort_order);
-    if (ventureFilter === 'all') {
-      return sorted;
-    }
-    return sorted.filter((v) => v.status === ventureFilter);
-  }, [ventures, ventureFilter]);
-
-  const activeEngine = engineBlocks[activeEngineIndex] ?? engineBlocks[0];
-  const scarcityBadge = t(
-    settings.status_badge_en || 'Cohort 01 • 3 Founding Seats Open',
-    settings.status_badge_bn || 'কোহর্ট ০১ • ৩টি ফাউন্ডিং সিট খোলা'
-  );
-
-  const renderHeroHeadline = () => {
-    if (lang === 'bn') {
-      return settings.hero_headline_bn;
-    }
-    const raw = settings.hero_headline_en;
-    if (raw === 'Stop Building Products Nobody Wants.') {
-      return (
-        <>
-          Stop Building Products <em className="font-normal italic text-[#C6FF00]">Nobody Wants.</em>
-        </>
-      );
-    }
-    return raw;
-  };
+  const openRoles = useMemo(() => {
+    const blocks = data.studio_blocks
+      .filter((b) => b.section === 'execution_track' && b.is_active !== false)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((b, idx) => ({
+        titleEn: plainText(b.title_en, FALLBACK_ROLES[idx]?.titleEn ?? 'Founding partner'),
+        titleBn: plainText(b.title_bn, FALLBACK_ROLES[idx]?.titleBn ?? 'Founding partner'),
+        bodyEn: plainText(b.body_en, FALLBACK_ROLES[idx]?.bodyEn ?? ''),
+        bodyBn: plainText(b.body_bn, FALLBACK_ROLES[idx]?.bodyBn ?? ''),
+      }));
+    return blocks.length > 0 ? blocks : FALLBACK_ROLES;
+  }, [data.studio_blocks]);
 
   if (loading) {
     return <GlassSkeleton variant="home" />;
   }
 
+  const badge = t(
+    plainText(settings.status_badge_en, 'Day 0 · Founding team forming'),
+    plainText(settings.status_badge_bn, 'Day 0 · Founding team তৈরি হচ্ছে')
+  );
+  const heroHeadline = t(
+    plainText(settings.hero_headline_en, HERO_HEADLINE_EN),
+    plainText(settings.hero_headline_bn, HERO_HEADLINE_BN)
+  );
+  const heroSub = t(
+    plainText(settings.hero_subheadline_en, HERO_SUB_EN),
+    plainText(settings.hero_subheadline_bn, HERO_SUB_BN)
+  );
+  const founderQuote = t(
+    plainText(
+      settings.founder_quote_en,
+      'I would rather build the right team and listen to real people first than launch a product nobody asked for.'
+    ),
+    plainText(
+      settings.founder_quote_bn,
+      'কেউ চায়নি এমন product launch করার চেয়ে আমি আগে সঠিক team বানাতে আর আসল মানুষের কথা শুনতে চাই।'
+    )
+  );
+
+
+  const renderHeroHeadline = () => {
+    if (heroHeadline === HERO_HEADLINE_EN) {
+      return (
+        <>
+          We&rsquo;re building the team before the{' '}
+          <em className="italic-accent font-normal text-[#C6FF00] italic">product.</em>
+        </>
+      );
+    }
+    if (heroHeadline === HERO_HEADLINE_BN) {
+      return (
+        <>
+          Product-এর আগে আমরা{' '}
+          <em className="italic-accent font-normal text-[#C6FF00] italic">team</em> বানাচ্ছি।
+        </>
+      );
+    }
+    return heroHeadline;
+  };
+
+  const ventureText = (venture: Venture) => ({
+    name: t(venture.name_en, venture.name_bn),
+    oneLiner: t(
+      plainText(
+        venture.one_liner_en,
+        'An idea we are exploring with people in the base. Not launched yet.'
+      ),
+      plainText(venture.one_liner_bn, 'Base-এর মানুষের সাথে খতিয়ে দেখা একটা idea। এখনো launch হয়নি।')
+    ),
+    description: t(
+      plainText(
+        venture.description_en,
+        'This is an idea we are exploring and validating with people in the base. It has not launched. Join the base to hear when there is something real to test.'
+      ),
+      plainText(
+        venture.description_bn,
+        'এটা একটা idea, base-এর মানুষের সাথে খতিয়ে দেখা আর যাচাই করা হচ্ছে। এখনো launch হয়নি। সত্যি test করার মতো কিছু এলে base-এর মানুষই আগে জানবে।'
+      )
+    ),
+    category:
+      venture.status === 'live' &&
+      /validation|exploring|যাচাই|খতিয়ে/i.test(
+        `${venture.category_en ?? ''} ${venture.category_bn ?? ''}`
+      )
+        ? t('Live product', 'Live product')
+        : t(
+            plainText(
+              venture.category_en,
+              venture.status === 'live' ? 'Live product' : 'Idea in validation'
+            ),
+            plainText(
+              venture.category_bn,
+              venture.status === 'live' ? 'Live product' : 'যাচাই চলছে এমন idea'
+            )
+          ),
+    status: t(STATUS_LABELS[venture.status].en, STATUS_LABELS[venture.status].bn),
+  });
+
   return (
     <div className="relative z-10">
-      {/* HERO SECTION WITH SUBTLE RADIAL SPOTLIGHT */}
+      {/* Hero */}
       <section className="relative mx-auto max-w-6xl overflow-visible px-4 pt-28 pb-16 sm:px-6 sm:pt-36 lg:px-8">
         <div
           aria-hidden="true"
@@ -168,80 +379,94 @@ export function HomePage() {
         <div className="relative grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           <div className="flex flex-col justify-between lg:col-span-6">
             <div>
-              {/* Borderless Editorial Eyebrow: 16px #C6FF00 dash + clean uppercase mono */}
-              {scarcityBadge && (
-                <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                  <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                    {scarcityBadge}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
+                <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
+                  {badge}
+                </span>
+              </div>
 
-              <h1 className="mt-6 font-display text-[clamp(2.4rem,4.7vw,4.15rem)] leading-[1.06] font-semibold tracking-tight text-[#F5F5F7]">
+              <h1 className="mt-6 font-display text-[clamp(2.4rem,4.7vw,4.15rem)] leading-[1.12] font-semibold tracking-tight text-[#F5F5F7]">
                 {renderHeroHeadline()}
               </h1>
 
               <p
                 className={`mt-5 max-w-xl text-base text-zinc-300 sm:text-[17px] ${
-                  lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-7'
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
                 }`}
               >
-                {t(settings.hero_subheadline_en, settings.hero_subheadline_bn)}
-              </p>
-              <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-                Future Builders Venture Studio (FBVS) is a Day-0, audience-first AI venture
-                studio in Bangladesh, founded by Abdullah Al Hadi — building its founding team
-                first. Not an agency.
+                {heroSub}
               </p>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 pt-2">
-              <motion.button
-                type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => scrollToSection('apply-section')}
-                className="btn-lime-sheen group inline-flex min-h-[46px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
+              <a
+                href="#join"
+                onClick={(e) => { e.preventDefault(); goToDoor('base'); }}
+                className="btn-lime-sheen group inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
-                <span>{t(settings.cta_label_en, settings.cta_label_bn)}</span>
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2} />
-              </motion.button>
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
+                <span>{t('Join the base', 'Base-এ যোগ দিন')}</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </a>
 
-              <motion.button
+              <button
                 type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => setEcosystemOpen(true)}
-                className="btn-liquid-glass inline-flex min-h-[46px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                onClick={() => scrollToSection('how-it-works')}
+                className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
               >
-                <span>{t(settings.secondary_cta_label_en || 'Join Our Ecosystem', settings.secondary_cta_label_bn || 'ইকোসিস্টেমে যুক্ত হোন')}</span>
-                <ArrowRight className="h-4 w-4 text-zinc-400" strokeWidth={1.5} />
-              </motion.button>
+                <span>{t('How it works', 'কীভাবে কাজ করে')}</span>
+                <ArrowRight className="h-4 w-4 text-zinc-400" strokeWidth={1.5} aria-hidden="true" />
+              </button>
             </div>
-
-            <LiveStartupPipeline />
           </div>
 
           <Reveal delay={0.08} className="lg:col-span-6">
             <div className="obsidian-glass obsidian-glass-rim flex h-full flex-col overflow-hidden rounded-2xl p-2.5">
               <div className="relative flex-1 overflow-hidden rounded-xl">
-                <ResilientImage
-                  src={settings.hero_image_url}
-                  alt="Future Builders Venture Studio (FBVS) in Bangladesh, founded by Abdullah Al Hadi"
-                  fallbackTitle="Future Builders Venture Studio (FBVS)"
-                  className="aspect-[16/10] w-full lg:h-full lg:aspect-auto"
+                <img
+                  src={plainText(settings.hero_image_url, '/abdullah-al-hadi.jpg')}
+                  alt={t(
+                    plainText(
+                      settings.hero_image_alt_en,
+                      'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
+                    ),
+                    plainText(
+                      settings.hero_image_alt_bn,
+                      'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                    )
+                  )}
+                  className="aspect-[16/10] w-full object-cover object-top lg:aspect-auto lg:h-full"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-[#050505]/25 to-transparent" />
-                <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4">
-
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-[#050505]/25 to-transparent"
+                />
+                <div className="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="font-display text-base font-semibold text-[#F5F5F7]">
+                      {t(
+                        plainText(settings.hero_card_caption_en, 'Abdullah Al Hadi'),
+                        plainText(settings.hero_card_caption_bn, 'আব্দুল্লাহ আল হাদি')
+                      )}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-zinc-300">
+                      {t(
+                        plainText(settings.hero_card_sub_en, 'Founder, FBVS · Bangladesh'),
+                        plainText(settings.hero_card_sub_bn, 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')
+                      )}
+                    </p>
+                  </div>
                   <Link
                     to="/founder/abdullah-al-hadi"
-                    className="btn-liquid-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#C6FF00]"
+                    className="btn-liquid-glass inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-medium text-[#C6FF00]"
                   >
-                    <span>{t('Founder', 'প্রতিষ্ঠাতা')}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{t('Meet the founder', 'প্রতিষ্ঠাতাকে জানুন')}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -249,811 +474,504 @@ export function HomePage() {
           </Reveal>
         </div>
 
-        {/* CMS-Driven Operating Rules Strip (auto-hides if empty in Supabase) */}
-        {heroMetrics.length > 0 && (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {heroMetrics.map((metric, idx) => (
-              <Reveal key={metric.id} delay={idx * 0.06}>
-                <motion.div
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-5"
-                >
-                  <p className="font-mono text-[11px] tracking-wide text-zinc-400 uppercase">
-                    {t(metric.kicker_en, metric.kicker_bn)}
-                  </p>
-                  <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] tabular-nums sm:text-3xl">
-                    {metric.metric_value}
-                  </p>
-                  <p className="mt-1.5 text-xs text-zinc-400">
-                    {t(metric.metric_unit_en ?? metric.title_en, metric.metric_unit_bn ?? metric.title_bn)}
-                  </p>
-                </motion.div>
-              </Reveal>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* CMS-DRIVEN ANTI-AGENCY 3-COLUMN COMPARISON MATRIX (auto-hides if empty/disabled) */}
-      {thesisBlocks.length > 0 && (
-        <section
-          id="thesis"
-          className="mx-auto max-w-6xl scroll-mt-24 border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
-        >
-          <Reveal className="max-w-2xl">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-              <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                {t('The Anti-Agency Model', 'অ্যান্টি-এজেন্সি মডেল')}
-              </span>
-            </div>
-            <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
-              {lang === 'bn' ? (
-                'কেন প্রচলিত এজেন্সি বা একা কোডিং এখন আর কাজ করে না'
-              ) : (
-                <>
-                  Why <em className="font-normal italic text-[#C6FF00]">distribution-first</em> beats agencies & solo building
-                </>
-              )}
-            </h2>
-            <p
-              className={`mt-3 text-sm text-zinc-400 sm:text-base ${
-                lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-6'
-              }`}
-            >
-              {t(
-                'Compare how work, risk, and ownership actually compound.',
-                'কাজ, ঝুঁকি এবং মালিকানা কীভাবে আলাদাভাবে কাজ করে তা সরাসরি তুলনা করুন।'
-              )}
-            </p>
-          </Reveal>
-
-          <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {thesisBlocks.map((col, idx) => {
-              const isFeatured = idx === thesisBlocks.length - 1;
-              const isAgency = idx === 0 && !isFeatured;
-              const points =
-                lang === 'bn'
-                  ? col.deliverables_bn ?? col.deliverables_en ?? []
-                  : col.deliverables_en ?? [];
-
-              return (
-                <Reveal key={col.id} delay={idx * 0.08}>
-                  <motion.article
-                    whileHover={{ y: -2 }}
-                    transition={{ duration: 0.2 }}
-                    className={`obsidian-glass flex h-full flex-col justify-between rounded-2xl p-6 sm:p-7 ${
-                      isFeatured
-                        ? 'obsidian-glass-rim !border-[#C6FF00]/55 bg-[#C6FF00]/[0.03]'
-                        : 'opacity-90'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`font-mono text-[11px] uppercase ${
-                            isFeatured ? 'text-[#C6FF00]' : 'text-zinc-500'
-                          }`}
-                        >
-                          {t(col.kicker_en, col.kicker_bn)}
-                        </span>
-                        <span
-                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs ${
-                            isFeatured
-                              ? 'border-[#C6FF00]/50 bg-[#C6FF00]/15 text-[#C6FF00]'
-                              : isAgency
-                                ? 'border-white/10 bg-white/[0.03] text-zinc-500'
-                                : 'border-white/10 bg-white/[0.03] text-zinc-400'
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {isFeatured ? (
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                          ) : isAgency ? (
-                            <X className="h-3.5 w-3.5" strokeWidth={2} />
-                          ) : (
-                            <Minus className="h-3.5 w-3.5" strokeWidth={2} />
-                          )}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
-                        {t(col.title_en, col.title_bn)}
-                      </h3>
-                      <p className="mt-1 text-xs text-zinc-400">{t(col.body_en, col.body_bn)}</p>
-
-                      {points.length > 0 && (
-                        <ul className="mt-6 space-y-3 border-t border-white/[0.07] pt-5">
-                          {points.map((pt, ptIdx) => (
-                            <li key={ptIdx} className="flex items-start gap-2.5 text-sm">
-                              <span
-                                className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center ${
-                                  isFeatured
-                                    ? 'text-[#C6FF00]'
-                                    : isAgency
-                                      ? 'text-zinc-600'
-                                      : 'text-zinc-500'
-                                }`}
-                                aria-hidden="true"
-                              >
-                                {isFeatured ? (
-                                  <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                ) : isAgency ? (
-                                  <X className="h-3.5 w-3.5" strokeWidth={2} />
-                                ) : (
-                                  <Minus className="h-3.5 w-3.5" strokeWidth={2} />
-                                )}
-                              </span>
-                              <span
-                                className={`${
-                                  isFeatured ? 'text-zinc-200' : 'text-zinc-400'
-                                } ${lang === 'bn' ? 'leading-relaxed' : 'leading-snug'}`}
-                              >
-                                {pt}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    {isFeatured && (
-                      <div className="mt-6 border-t border-white/[0.08] pt-4">
-                        <motion.button
-                          type="button"
-                          whileHover={{ y: -2 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => scrollToSection('apply-section')}
-                          className="btn-lime-sheen group inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#F5F5F3] px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#C6FF00]"
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
-                          <span>{t('Claim a Cohort 01 Seat', 'কোহর্ট ০১ আসনে আবেদন করুন')}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2} />
-                        </motion.button>
-                      </div>
-                    )}
-                  </motion.article>
-                </Reveal>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* INTERACTIVE 4-STAGE ENGINE & EXECUTION TRACKS (auto-hides if both empty) */}
-      {(engineBlocks.length > 0 || executionTracks.length > 0) && (
-        <section
-          id="engine"
-          className="mx-auto max-w-6xl scroll-mt-24 border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
-        >
-          {engineBlocks.length > 0 && (
-            <>
-              <Reveal>
-                <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                  <div className="max-w-2xl">
-                    <div className="flex items-center gap-3">
-                      <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                      <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                        {t('Startup Factory Engine', 'স্টার্টআপ ফ্যাক্টরি ইঞ্জিন')}
-                      </span>
-                    </div>
-                    <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
-                      {lang === 'bn' ? (
-                        'ফ্রি টুল থেকে AI Micro-SaaS — ৪টি বাস্তব ধাপ'
-                      ) : (
-                        <>
-                          Four disciplined stages from <em className="font-normal italic text-[#C6FF00]">free utility</em> to Micro-SaaS
-                        </>
-                      )}
-                    </h2>
-                  </div>
-                  <p className="font-mono text-xs text-zinc-400">
-                    {t('Hover or tap any stage to inspect output', 'আউটপুট দেখতে যেকোনো ধাপে হোভার বা ট্যাপ করুন')}
-                  </p>
-                </div>
-              </Reveal>
-
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Interactive Stage Selector List (Hover + Tap) */}
-          <div className="flex flex-col gap-3 lg:col-span-5" role="tablist" aria-label="Startup Factory Stages">
-            {engineBlocks.map((stage, idx) => {
-              const Icon = ENGINE_ICONS[idx % ENGINE_ICONS.length];
-              const isActive = idx === activeEngineIndex;
-              return (
-                <Reveal key={stage.id} delay={idx * 0.06}>
-                  <motion.button
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.98 }}
-                    onMouseEnter={() => setActiveEngineIndex(idx)}
-                    onFocus={() => setActiveEngineIndex(idx)}
-                    onClick={() => setActiveEngineIndex(idx)}
-                    className={`group flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] ${
-                      isActive
-                        ? 'obsidian-glass obsidian-glass-rim !border-[#C6FF00]/45'
-                        : 'border-white/[0.08] bg-white/[0.02] hover:border-white/[0.16] hover:bg-white/[0.04]'
-                    }`}
-                  >
-                    <span
-                      className={`glass-icon-box mt-0.5 ${
-                        isActive ? '!border-[#C6FF00]/45 !text-[#C6FF00]' : ''
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={1.5} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                        <span className={isActive ? 'text-[#C6FF00]' : 'text-zinc-500'}>
-                          {stage.step_number} · {t(stage.kicker_en, stage.kicker_bn)}
-                        </span>
-                        <span className="text-zinc-500 tabular-nums">
-                          {t(stage.duration_en ?? '', stage.duration_bn ?? '')}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 font-display text-base font-semibold text-[#F5F5F7]">
-                        {t(stage.title_en, stage.title_bn)}
-                      </p>
-                    </div>
-                  </motion.button>
-                </Reveal>
-              );
-            })}
-          </div>
-
-          {/* Active Stage Detail Panel */}
-          <Reveal delay={0.1} className="lg:col-span-7">
-            {activeEngine && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeEngine.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="obsidian-glass obsidian-glass-rim flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-                      <span className="font-mono text-xs text-[#C6FF00]">
-                        {activeEngine.step_number} · {t(activeEngine.kicker_en, activeEngine.kicker_bn)}
-                      </span>
-                      <span className="font-mono text-xs text-zinc-400 tabular-nums">
-                        {t(activeEngine.duration_en ?? '', activeEngine.duration_bn ?? '')}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
-                      {t(activeEngine.title_en, activeEngine.title_bn)}
-                    </h3>
-
-                    <p
-                      className={`mt-3 text-sm text-zinc-300 sm:text-base ${
-                        lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-7'
-                      }`}
-                    >
-                      {t(activeEngine.body_en, activeEngine.body_bn)}
-                    </p>
-
-                    <div className="mt-7">
-                      <p className="font-mono text-xs text-zinc-500">
-                        {t('Exact Stage Output', 'এই ধাপের নির্ধারিত আউটপুট')}
-                      </p>
-                      <ul className="mt-3.5 space-y-2.5">
-                        {(lang === 'bn'
-                          ? activeEngine.deliverables_bn ?? activeEngine.deliverables_en ?? []
-                          : activeEngine.deliverables_en ?? []
-                        ).map((item, i) => (
-                          <li key={i} className="flex items-start gap-3 text-sm text-zinc-200">
-                            <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#C6FF00]/45 bg-[#C6FF00]/10 text-[#C6FF00]">
-                              <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
-                            </span>
-                            <span className={lang === 'bn' ? 'leading-relaxed' : ''}>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="mt-7 flex items-center justify-between border-t border-white/[0.07] pt-5 text-xs text-zinc-400">
-                    <span>
-                      {t(
-                        'Zero guesswork—each gate unlocks only after real proof.',
-                        'অনুমান নয়—বাস্তব প্রমাণ ছাড়া পরবর্তী ধাপ শুরু হয় না।'
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('apply-section')}
-                      className="ml-4 shrink-0 font-medium text-[#C6FF00] transition-opacity hover:opacity-80"
-                    >
-                      {t('Build with us', 'যুক্ত হোন')} →
-                    </button>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            )}
-          </Reveal>
-        </div>
-            </>
-          )}
-
-        {/* CRISP EXECUTION TRACK CARDS: "What You Own" & "7-Day Deliverable" */}
-        {executionTracks.length > 0 && (
-          <div className={engineBlocks.length > 0 ? 'mt-14 border-t border-white/[0.06] pt-12' : ''}>
-            <Reveal>
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                <div>
-                  <p className="font-mono text-xs text-[#C6FF00]">
-                    {t('Cohort 01 Execution Tracks', 'কোহর্ট ০১ এক্সিকিউশন ট্র্যাকসমূহ')}
-                  </p>
-                  <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
-                    {t('Pick your track. Ship in 7 days.', 'আপনার ট্র্যাক বেছে নিন। ৭ দিনে কাজ প্রমাণ করুন।')}
-                  </h3>
-                </div>
-                <span className="font-mono text-xs text-zinc-500">
-                  {t('Revenue-Share + Equity Path', 'রেভিনিউ-শেয়ার ও ইক্যুইটি পাথ')}
-                </span>
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FACTS.map((fact, idx) => (
+            <Reveal key={fact.labelEn} delay={idx * 0.06}>
+              <div className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-5">
+                <p className="font-mono text-[11px] tracking-wide text-zinc-400 uppercase">
+                  {t(fact.labelEn, fact.labelBn)}
+                </p>
+                <p className="mt-2 font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
+                  {t(fact.valueEn, fact.valueBn)}
+                </p>
               </div>
-            </Reveal>
-
-            <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2">
-              {executionTracks.map((track, idx) => {
-                const tags =
-                  lang === 'bn'
-                    ? track.deliverables_bn ?? track.deliverables_en ?? []
-                    : track.deliverables_en ?? [];
-
-                return (
-                  <Reveal key={track.id} delay={idx * 0.06}>
-                    <motion.div
-                      whileHover={{ y: -2 }}
-                      transition={{ duration: 0.2 }}
-                      className="obsidian-glass obsidian-glass-rim flex h-full flex-col justify-between rounded-2xl p-6"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                          <span className="text-[#C6FF00]">{track.step_number}</span>
-                          <span className="text-zinc-500">{t(track.kicker_en, track.kicker_bn)}</span>
-                        </div>
-                        <h4 className="mt-3 font-display text-lg font-semibold text-[#F5F5F7]">
-                          {t(track.title_en, track.title_bn)}
-                        </h4>
-                        <p className="mt-1.5 text-xs text-zinc-400 sm:text-sm">
-                          {t(track.body_en, track.body_bn)}
-                        </p>
-                      </div>
-
-                      {tags.length > 0 && (
-                        <div className="mt-5 space-y-2 border-t border-white/[0.07] pt-4">
-                          {tags.map((tagLine, tIdx) => {
-                            const [prefix, ...rest] = tagLine.split(':');
-                            const hasSplit = rest.length > 0;
-                            return (
-                              <div
-                                key={tIdx}
-                                className="flex items-start gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-xs"
-                              >
-                                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C6FF00]" />
-                                <p className="text-zinc-300">
-                                  {hasSplit ? (
-                                    <>
-                                      <span className="font-mono text-[11px] font-semibold text-[#F5F5F7]">
-                                        {prefix}:
-                                      </span>{' '}
-                                      {rest.join(':').trim()}
-                                    </>
-                                  ) : (
-                                    tagLine
-                                  )}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </motion.div>
-                  </Reveal>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        </section>
-      )}
-
-      {/* ACTIVE LAB VENTURES & FOUNDER LEADERSHIP (each sub-block auto-hides if empty in CMS) */}
-      {(ventures.length > 0 || chiefMembers.length > 0 || Boolean(settings.founder_quote_en || settings.founder_quote_bn)) && (
-        <section
-          id="ventures"
-          className="mx-auto max-w-6xl scroll-mt-24 border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
-        >
-          {ventures.length > 0 && (
-            <>
-              <Reveal>
-                <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                  <div className="max-w-xl">
-                    <div className="flex items-center gap-3">
-                      <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                      <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                        {t('Cohort 01 — Active Lab', 'কোহর্ট ০১ — সক্রিয় ল্যাব')}
-                      </span>
-                    </div>
-                    <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
-                      {lang === 'bn' ? (
-                        'ল্যাবে চলমান প্রোডাক্টসমূহ'
-                      ) : (
-                        <>
-                          What we’re <em className="font-normal italic text-[#C6FF00]">building now</em>
-                        </>
-                      )}
-                    </h2>
-                  </div>
-
-            <div
-              role="group"
-              aria-label="Filter ventures by lifecycle status"
-              className="btn-liquid-glass inline-flex flex-wrap items-center gap-1 rounded-full p-1"
-            >
-              {(['all', 'live', 'building', 'stealth'] as const).map((status) => {
-                const active = ventureFilter === status;
-                const label =
-                  status === 'all'
-                    ? t('All', 'সব')
-                    : t(STATUS_LABELS[status].en, STATUS_LABELS[status].bn);
-                return (
-                  <motion.button
-                    key={status}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => setVentureFilter(status)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
-                      active
-                        ? 'bg-[#C6FF00] text-[#050505]'
-                        : 'text-zinc-300 hover:text-[#F5F5F7]'
-                    }`}
-                  >
-                    {label}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-        </Reveal>
-
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filteredVentures.map((venture, idx) => (
-            <Reveal key={venture.id} delay={idx * 0.07}>
-              <motion.article
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => setSelectedVenture(venture)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedVenture(venture);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                className="group obsidian-glass obsidian-glass-rim flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl transition-colors duration-200 hover:border-[#C6FF00]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
-              >
-                {venture.image_url && (
-                  <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/[0.07]">
-                    <ResilientImage
-                      src={venture.image_url}
-                      alt={`${venture.name_en} showcase visual`}
-                      fallbackTitle={venture.name_en}
-                      className="h-full w-full"
-                      imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/75 via-transparent to-transparent" />
-                  </div>
-                )}
-
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <div className="flex items-center justify-between gap-3 text-xs text-zinc-400">
-                      <div className="flex flex-wrap items-center gap-2 font-mono">
-                        <span>{t(venture.category_en, venture.category_bn)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className={venture.status === 'live' ? 'text-[#C6FF00]' : 'text-zinc-200'}>
-                          {t(STATUS_LABELS[venture.status].en, STATUS_LABELS[venture.status].bn)}
-                        </span>
-                      </div>
-                      <ArrowUpRight
-                        className="h-4 w-4 shrink-0 text-zinc-500 transition-colors group-hover:text-[#C6FF00]"
-                        strokeWidth={1.5}
-                      />
-                    </div>
-
-                    <h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
-                      {t(venture.name_en, venture.name_bn)}
-                    </h3>
-
-                    <p className="mt-2 text-sm text-zinc-400">
-                      {t(venture.one_liner_en, venture.one_liner_bn)}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 border-t border-white/[0.07] pt-4">
-                    <p className="font-mono text-xs text-[#C6FF00]">
-                      {t(venture.traction_metric_en, venture.traction_metric_bn)}
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-500">
-                      {t('Wedge: ', 'ওয়েজ: ')}
-                      {t(venture.distribution_channel_en, venture.distribution_channel_bn)}
-                    </p>
-                  </div>
-                </div>
-              </motion.article>
             </Reveal>
           ))}
         </div>
-            </>
-          )}
+      </section>
 
-        {/* CHIEF / FOUNDER LEADERSHIP + OPEN COHORT 01 SEATS */}
-        {chiefMembers.length > 0 && (
-          <div className={ventures.length > 0 ? 'mt-20 border-t border-white/[0.06] pt-16' : ''}>
-            <Reveal>
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                    <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                      {t('Studio Leadership', 'স্টুডিও নেতৃত্ব')}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
-                    {t('Built in public. Zero fake roster.', 'স্বচ্ছ নেতৃত্ব। কোনো সাজানো টিম নয়।')}
-                  </h2>
-                </div>
-                <Link
-                  to="/team"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C6FF00] transition-opacity hover:opacity-80"
+      {/* What FBVS is */}
+      <section
+        id="thesis"
+        className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <Reveal>
+          <p className="font-mono text-xs text-[#C6FF00]">{t('What FBVS is', 'FBVS আসলে কী')}</p>
+          <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
+            {lang === 'bn' ? (
+              <>
+                Client-এর কাজে খরচ চলবে।{' '}
+                <em className="italic-accent font-normal text-[#C6FF00] italic">Base</em> ঠিক করে
+                product।
+              </>
+            ) : (
+              <>
+                Client work will pay the bills. The{' '}
+                <em className="italic-accent font-normal text-[#C6FF00] italic">base</em> decides
+                the product.
+              </>
+            )}
+          </h2>
+        </Reveal>
+
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {THESIS_CARDS.map((card, idx) => (
+            <Reveal key={card.kickerEn} delay={idx * 0.07}>
+              <article className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-6">
+                <p className="font-mono text-xs text-[#C6FF00]">{t(card.kickerEn, card.kickerBn)}</p>
+                <h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
+                  {t(card.titleEn, card.titleBn)}
+                </h3>
+                <p
+                  className={`mt-2 text-sm text-zinc-400 ${
+                    lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                  }`}
                 >
-                  <span>{t('View Cohort 01 Roster', 'কোহর্ট ০১ টিম দেখুন')}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </Link>
-              </div>
+                  {t(card.bodyEn, card.bodyBn)}
+                </p>
+              </article>
             </Reveal>
+          ))}
+        </div>
+      </section>
 
-            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {chiefMembers.map((member, idx) => (
-                <Reveal key={member.id} delay={idx * 0.08}>
-                  <PortraitMemberCard member={member} tierOverride={1} />
-                </Reveal>
-              ))}
+      {/* How it works */}
+      <section
+        id="how-it-works"
+        className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <span id="engine" aria-hidden="true" className="anchor-offset block" />
+        <Reveal>
+          <p className="font-mono text-xs text-[#C6FF00]">{t('How it works', 'কীভাবে কাজ করে')}</p>
+          <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
+            {t(
+              'Team first, then the base, then the product',
+              'আগে team, তারপর base, তারপর product'
+            )}
+          </h2>
+          <p
+            className={`mt-4 max-w-2xl text-sm text-zinc-400 sm:text-base ${
+              lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
+            }`}
+          >
+            {t(
+              'Client work will run alongside all of this — it is the revenue that will keep FBVS alive while the team and the base are built.',
+              'এর পাশাপাশি client-এর কাজ চলবে — সেই revenue দিয়েই team আর base গড়ার সময়টা FBVS চলবে।'
+            )}
+          </p>
+        </Reveal>
 
-              {/* Authentic Open Founding Seats Card */}
-              <Reveal delay={0.12} className="sm:col-span-1 lg:col-span-2">
-                <div className="obsidian-glass obsidian-glass-rim flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8">
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="glass-icon-box !border-[#C6FF00]/35 !text-[#C6FF00]">
-                        <UserPlus className="h-4 w-4" strokeWidth={1.5} />
-                      </span>
-                      <span className="font-mono text-xs text-white/60 uppercase tracking-[0.15em]">
-                        {scarcityBadge}
-                      </span>
-                    </div>
+        <ol className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {STEPS.map((step, idx) => (
+            <Reveal key={step.titleEn} delay={idx * 0.05}>
+              <li className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-6">
+                <p className="font-mono text-xs text-zinc-400 tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </p>
+                <h3 className="mt-3 font-display text-lg font-semibold tracking-tight text-[#F5F5F7]">
+                  {t(step.titleEn, step.titleBn)}
+                </h3>
+                <p
+                  className={`mt-2 text-sm text-zinc-400 ${
+                    lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                  }`}
+                >
+                  {t(step.bodyEn, step.bodyBn)}
+                </p>
+              </li>
+            </Reveal>
+          ))}
+        </ol>
+      </section>
 
-                    <h3 className="mt-6 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
-                      {lang === 'bn' ? (
-                        'কোহর্ট ০১-এর বাকি আসনগুলো আপনার জন্য খোলা'
-                      ) : (
-                        <>
-                          Founding Track Lead seats are <em className="font-normal italic text-[#C6FF00]">open right now.</em>
-                        </>
-                      )}
-                    </h3>
+      {/* Ideas being explored */}
+      <section
+        id="ventures"
+        className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs text-[#C6FF00]">
+                {t('Ideas we are exploring', 'যেসব idea খতিয়ে দেখছি')}
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
+                {anyLiveVenture
+                  ? t('Ideas, and what is live', 'Idea, আর যা live আছে')
+                  : t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+              </h2>
+              <p
+                className={`mt-4 text-sm text-zinc-400 sm:text-base ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
+                }`}
+              >
+                {anyLiveVenture
+                  ? t(
+                      'Each one is labelled honestly: exploring, in validation, or live. The base tests first and hears about launches before anyone else.',
+                      'প্রতিটাই সোজাসাপটা লেখা আছে: খতিয়ে দেখা হচ্ছে, যাচাই চলছে, অথবা live। Base-ই আগে test করে, launch-এর খবরও সবার আগে পায়।'
+                    )
+                  : t(
+                      'These are ideas being explored or validated with people in the base — not launched products. If one survives testing, the base hears about it first.',
+                      'এগুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা idea — launch হওয়া product না। কোনোটা test-এ টিকে গেলে base-এর মানুষই আগে জানবে।'
+                    )}
+              </p>
+            </div>
 
-                    <p
-                      className={`mt-3 max-w-xl text-sm text-zinc-400 sm:text-base ${
-                        lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-7'
+            {sortedVentures.length > 2 && statusCounts.size > 1 && (
+              <div
+                role="group"
+                aria-label={t('Filter ideas by stage', 'পর্যায় অনুযায়ী idea বাছুন')}
+                className="btn-liquid-glass inline-flex flex-wrap items-center gap-1 rounded-full p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setVentureFilter('all')}
+                  aria-pressed={ventureFilter === 'all'}
+                  className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-medium whitespace-nowrap transition-colors ${
+                    ventureFilter === 'all'
+                      ? 'bg-[#C6FF00] text-[#050505]'
+                      : 'text-zinc-300 hover:text-[#F5F5F7]'
+                  }`}
+                >
+                  {t(`All (${sortedVentures.length})`, `সব (${sortedVentures.length})`)}
+                </button>
+                {(Object.keys(STATUS_LABELS) as VentureStatus[])
+                  .filter((status) => (statusCounts.get(status) ?? 0) > 0)
+                  .map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setVentureFilter(status)}
+                      aria-pressed={ventureFilter === status}
+                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-medium whitespace-nowrap transition-colors ${
+                        ventureFilter === status
+                          ? 'bg-[#C6FF00] text-[#050505]'
+                          : 'text-zinc-300 hover:text-[#F5F5F7]'
                       }`}
                     >
                       {t(
-                        'We don’t pad our team page with stock photos. Every new portrait added here belongs to a builder who passed the 7-Day Proof-of-Work Sprint.',
-                        'আমরা ভুয়া ছবি দিয়ে টিম পেজ ভরি না। এখানে প্রতিটি নতুন প্রোফাইল কেবল তাদেরই যারা ৭-দিনের প্রুফ-অব-ওয়ার্ক স্প্রিন্টে নিজেদের প্রমাণ করেছেন।'
+                        `${STATUS_LABELS[status].en} (${statusCounts.get(status)})`,
+                        `${STATUS_LABELS[status].bn} (${statusCounts.get(status)})`
                       )}
-                    </p>
-                  </div>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => scrollToSection('apply-section')}
-                      className="btn-lime-sheen group inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2 text-xs font-semibold text-[#050505] hover:bg-[#C6FF00]"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
-                      <span>{t('Apply for 7-Day Sprint', '৭-দিনের স্প্রিন্টে আবেদন')}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2} />
-                    </motion.button>
-                    <Link
-                      to="/founder/abdullah-al-hadi"
-                      className="btn-liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 py-2 text-xs font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
-                    >
-                      <span>{t('Founder Dossier', 'প্রতিষ্ঠাতার প্রোফাইল')}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </Link>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
-          </div>
-        )}
-
-        {/* Founder Manifesto Quote Strip (auto-hides if quote cleared in CMS) */}
-        {Boolean(settings.founder_quote_en?.trim() || settings.founder_quote_bn?.trim()) && (
-          <Reveal delay={0.08}>
-            <div className="obsidian-glass obsidian-glass-rim mt-12 rounded-2xl p-6 sm:p-10">
-              <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-                <div className="max-w-3xl">
-                  <p className="font-mono text-xs text-zinc-500">
-                    {t('Founder Note · Abdullah Al Hadi', 'প্রতিষ্ঠাতার নোট · আব্দুল্লাহ আল হাদী')}
-                  </p>
-                  <blockquote className="font-editorial mt-3 text-xl font-medium tracking-tight text-[#F5F5F7] sm:text-2xl">
-                    “{t(settings.founder_quote_en, settings.founder_quote_bn)}”
-                  </blockquote>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}>
-                    <Link
-                      to="/founder/abdullah-al-hadi"
-                      className="btn-liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 py-2 text-xs font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
-                    >
-                      <span>{t('Read Founder Dossier', 'প্রতিষ্ঠাতার প্রোফাইল')}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </Link>
-                  </motion.div>
-                </div>
+                    </button>
+                  ))}
               </div>
+            )}
+          </div>
+        </Reveal>
+
+        {filteredVentures.length > 0 ? (
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {filteredVentures.map((venture, idx) => {
+              const text = ventureText(venture);
+              return (
+                <Reveal key={venture.id} delay={idx * 0.07}>
+                  <article
+                    className="obsidian-glass obsidian-glass-rim flex h-full flex-col overflow-hidden rounded-2xl"
+                    style={{ backgroundImage: CARD_GRADIENTS[idx % CARD_GRADIENTS.length] }}
+                  >
+                    <div className="flex flex-1 flex-col p-6 sm:p-7">
+                      <div className="flex items-start justify-between gap-4">
+                        <span
+                          aria-hidden="true"
+                          className="font-display text-5xl font-semibold tracking-tight text-white/[0.14]"
+                        >
+                          {text.name.slice(0, 1)}
+                        </span>
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-[#C6FF00]/35 bg-[#C6FF00]/[0.07] px-3 py-1 font-mono text-[11px] font-medium text-[#C6FF00]">
+                          {text.status}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
+                        {text.name}
+                      </h3>
+                      <p className="mt-1 font-mono text-xs text-zinc-400">{text.category}</p>
+                      <p
+                        className={`mt-3 flex-1 text-sm text-zinc-400 ${
+                          lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                        }`}
+                      >
+                        {text.oneLiner}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVenture(venture)}
+                        aria-haspopup="dialog"
+                        className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-full px-2 text-sm font-medium text-[#C6FF00] hover:underline"
+                      >
+                        <span>{t('Read more', 'আরও জানুন')}</span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                </Reveal>
+              );
+            })}
+          </div>
+        ) : (
+          <Reveal delay={0.06}>
+            <div className="obsidian-glass obsidian-glass-rim mt-10 rounded-2xl p-6 sm:p-7">
+              <p
+                className={`text-sm text-zinc-400 ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                }`}
+              >
+                {sortedVentures.length === 0
+                  ? t(
+                      'No ideas are listed yet. The team and the base come first — join the base and your problem could be where the first idea comes from.',
+                      'এখনো কোনো idea তালিকায় নেই। আগে team আর base — base-এ যোগ দিন, আপনার সমস্যা থেকেই হয়তো প্রথম idea আসবে।'
+                    )
+                  : t(
+                      'Nothing at this stage right now. Try another stage, or join the base to hear first when something is ready to test.',
+                      'এই পর্যায়ে এখন কিছু নেই। অন্য পর্যায় দেখুন, অথবা base-এ যোগ দিন — test করার মতো কিছু এলে সবার আগে জানবেন।'
+                    )}
+              </p>
+              <a
+                href="#join"
+                onClick={(e) => { e.preventDefault(); goToDoor('base'); }}
+                className="btn-liquid-glass mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
+              >
+                <span>{t('Join the base', 'Base-এ যোগ দিন')}</span>
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </a>
             </div>
           </Reveal>
         )}
-        </section>
-      )}
+      </section>
 
-      {/* 7-DAY SPRINT EVALUATION SECTION */}
-      <SprintEvaluationSection />
+      {/* Founding team + open roles */}
+      <section
+        id="team"
+        className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs text-[#C6FF00]">
+                {t('Founding team forming', 'Founding team তৈরি হচ্ছে')}
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
+                {t('The team comes before the product', 'Product-এর আগে team')}
+              </h2>
+              <p
+                className={`mt-4 text-sm text-zinc-400 sm:text-base ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
+                }`}
+              >
+                {t(OPEN_ROLES_STATEMENT_EN, OPEN_ROLES_STATEMENT_BN)}
+              </p>
+            </div>
+            <Link
+              to="/team"
+              className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
+            >
+              <span>{t('See the team page', 'Team page দেখুন')}</span>
+              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </div>
+        </Reveal>
 
-      {/* FACT-BASED STUDIO FAQ */}
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            {teamPreview.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {teamPreview.map((member, idx) => (
+                  <Reveal key={member.id} delay={idx * 0.07}>
+                    <PortraitMemberCard member={member} tierOverride={1} />
+                  </Reveal>
+                ))}
+              </div>
+            ) : (
+              <Reveal>
+                <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-6">
+                  <p className="text-sm leading-6 text-zinc-400">
+                    {t(
+                      'Abdullah Al Hadi is building the founding team now. Confirmed members will be listed here with their real roles — nobody is added before they actually join.',
+                      'Abdullah Al Hadi এখন founding team তৈরি করছেন। যারা সত্যি যোগ দেবে, তাদেরই আসল role সহ এখানে দেখানো হবে — আগে থেকে কাউকে যোগ করা হয় না।'
+                    )}
+                  </p>
+                </div>
+              </Reveal>
+            )}
+
+            <Reveal delay={0.08}>
+              <blockquote className="mt-6 border-l-2 border-[#C6FF00] pl-5">
+                <p className="font-editorial text-lg leading-relaxed font-medium text-[#F5F5F7]">
+                  &ldquo;{founderQuote}&rdquo;
+                </p>
+                <cite className="mt-2 block font-mono text-xs text-zinc-400 not-italic">
+                  Abdullah Al Hadi · {t('Founder, FBVS', 'প্রতিষ্ঠাতা, FBVS')}
+                </cite>
+              </blockquote>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-7">
+            <Reveal>
+              <h3 className="font-display text-xl font-semibold tracking-tight text-[#F5F5F7]">
+                {t('Open founding partner roles', 'খোলা founding partner role')}
+              </h3>
+            </Reveal>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {openRoles.map((role, idx) => (
+                <Reveal key={`${role.titleEn}-${idx}`} delay={idx * 0.05}>
+                  <article className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-5">
+                    <p className="font-mono text-[11px] tracking-wide text-[#C6FF00] uppercase">
+                      {t('Open role', 'Role খোলা আছে')}
+                    </p>
+                    <h4 className="mt-2 font-display text-base font-semibold text-[#F5F5F7]">
+                      {t(role.titleEn, role.titleBn)}
+                    </h4>
+                    <p
+                      className={`mt-1.5 text-sm text-zinc-400 ${
+                        lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                      }`}
+                    >
+                      {t(role.bodyEn, role.bodyBn)}
+                    </p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal delay={0.1}>
+              <a
+                href="#join"
+                onClick={(e) => { e.preventDefault(); goToDoor('partner'); }}
+                className="btn-lime-sheen group mt-6 inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
+                <span>{t('Apply as founding partner', 'Founding partner হিসেবে apply করুন')}</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </a>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Three doors */}
+      <section
+        id="join"
+        className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <span id="apply-section" aria-hidden="true" className="anchor-offset block" />
+        <span id="ecosystem" aria-hidden="true" className="anchor-offset block" />
+        <Reveal>
+          <p className="font-mono text-xs text-[#C6FF00]">{t('Join FBVS', 'FBVS-এ যোগ দিন')}</p>
+          <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
+            {t('Three ways in', 'তিনভাবে যুক্ত হওয়া যায়')}
+          </h2>
+          <p
+            className={`mt-4 max-w-2xl text-sm text-zinc-400 sm:text-base ${
+              lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
+            }`}
+          >
+            {t(
+              'Pick the door that fits you and fill the short form right here — no dead ends.',
+              'যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন — কোনোটাই বন্ধ গলি না।'
+            )}
+          </p>
+        </Reveal>
+        <Reveal delay={0.06} className="mt-10">
+          <JoinDoors settings={settings} />
+        </Reveal>
+      </section>
+
       <StudioFAQ />
 
-      {/* VENTURE DETAIL MODAL */}
+      {/* Venture detail modal, above the navbar */}
       <AnimatePresence>
         {selectedVenture && (
           <motion.div
+            key="venture-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.2 }}
             onClick={() => setSelectedVenture(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#050505]/80 p-4 backdrop-blur-lg"
+            className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#050505]/85 p-4 backdrop-blur-sm sm:items-center sm:backdrop-blur-lg"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -12 }}
+              key="venture-panel"
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: -8 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              exit={{ opacity: 0, scale: 0.98, y: 8 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
               aria-labelledby="venture-modal-title"
-              className="obsidian-glass obsidian-glass-rim max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6 sm:p-8"
+              className="obsidian-glass obsidian-glass-rim my-auto w-full max-w-lg rounded-2xl p-6 sm:p-7"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-400">
-                    <span>{t(selectedVenture.category_en, selectedVenture.category_bn)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#C6FF00]">
-                      {t(
-                        STATUS_LABELS[selectedVenture.status].en,
-                        STATUS_LABELS[selectedVenture.status].bn
-                      )}
-                    </span>
-                  </div>
-                  <h3
-                    id="venture-modal-title"
-                    className="mt-2 font-display text-2xl font-semibold text-[#F5F5F7]"
-                  >
-                    {t(selectedVenture.name_en, selectedVenture.name_bn)}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVenture(null)}
-                  aria-label="Close venture details"
-                  className="glass-icon-box"
-                >
-                  <X className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              </div>
-
-              {selectedVenture.image_url && (
-                <div className="mt-5 overflow-hidden rounded-xl border border-white/[0.08]">
-                  <ResilientImage
-                    src={selectedVenture.image_url}
-                    alt={selectedVenture.name_en}
-                    fallbackTitle={selectedVenture.name_en}
-                    className="aspect-[16/9] w-full"
-                  />
-                </div>
-              )}
-
-              <p
-                className={`mt-5 text-sm text-zinc-300 sm:text-base ${
-                  lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-7'
-                }`}
-              >
-                {t(selectedVenture.description_en, selectedVenture.description_bn)}
-              </p>
-
-              <div className="mt-6 grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-2">
-                <div>
-                  <p className="font-mono text-xs text-zinc-500">
-                    {t('Current Stage', 'বর্তমান পর্যায়')}
-                  </p>
-                  <p className="mt-1 font-mono text-sm text-[#C6FF00]">
-                    {t(selectedVenture.traction_metric_en, selectedVenture.traction_metric_bn)}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-xs text-zinc-500">
-                    {t('Distribution Wedge', 'ডিস্ট্রিবিউশন ওয়েজ')}
-                  </p>
-                  <p className="mt-1 text-sm text-zinc-300">
-                    {t(
-                      selectedVenture.distribution_channel_en,
-                      selectedVenture.distribution_channel_bn
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end gap-3 border-t border-white/[0.08] pt-5">
-                <motion.button
-                  type="button"
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => setSelectedVenture(null)}
-                  className="btn-liquid-glass rounded-full px-4 py-2 text-xs font-medium text-zinc-300 hover:text-[#F5F5F7]"
-                >
-                  {t('Close', 'বন্ধ করুন')}
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => {
-                    setSelectedVenture(null);
-                    scrollToSection('apply-section');
-                  }}
-                  className="btn-lime-sheen inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F3] px-5 py-2 text-xs font-semibold text-[#050505] hover:bg-[#C6FF00]"
-                >
-                  <span>{t('Build on this track', 'এই ট্র্যাকে যুক্ত হোন')}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-                </motion.button>
-              </div>
+              {(() => {
+                const text = ventureText(selectedVenture);
+                return (
+                  <>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <span className="inline-flex items-center rounded-full border border-[#C6FF00]/35 bg-[#C6FF00]/[0.07] px-3 py-1 font-mono text-[11px] font-medium text-[#C6FF00]">
+                          {text.status}
+                        </span>
+                        <h2
+                          id="venture-modal-title"
+                          className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]"
+                        >
+                          {text.name}
+                        </h2>
+                        <p className="mt-1 font-mono text-xs text-zinc-400">{text.category}</p>
+                      </div>
+                      <button
+                        ref={modalCloseRef}
+                        type="button"
+                        onClick={() => setSelectedVenture(null)}
+                        aria-label={t('Close', 'বন্ধ করুন')}
+                        className="glass-icon-box shrink-0"
+                        style={{ width: 44, height: 44 }}
+                      >
+                        <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p
+                      className={`mt-4 text-sm text-zinc-300 ${
+                        lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                      }`}
+                    >
+                      {text.oneLiner}
+                    </p>
+                    <p
+                      className={`mt-3 text-sm text-zinc-400 ${
+                        lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                      }`}
+                    >
+                      {text.description}
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-3 border-t border-white/[0.08] pt-5">
+                      <a
+                        href="#join"
+                        onClick={(e) => { e.preventDefault(); setSelectedVenture(null); window.setTimeout(() => goToDoor('base'), 60); }}
+                        className="btn-lime-sheen inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
+                      >
+                        <span>{t('Join the base to test it first', 'আগে test করতে base-এ যোগ দিন')}</span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVenture(null)}
+                        className="btn-liquid-glass inline-flex min-h-[44px] items-center rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                      >
+                        {t('Close', 'বন্ধ করুন')}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* SPRING-ANIMATED ECOSYSTEM MODAL */}
-      <EcosystemModal
-        open={ecosystemOpen}
-        onClose={() => setEcosystemOpen(false)}
-        settings={settings}
-      />
     </div>
   );
 }

@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Session } from '@supabase/supabase-js';
 import {
+  AlertTriangle,
   CheckCircle2,
-  Inbox,
   Layers,
   LayoutGrid,
   Lock,
@@ -24,14 +24,28 @@ import { AdminBlocksTab } from '../components/admin/AdminBlocksTab';
 import { AdminPanelsTab } from '../components/admin/AdminPanelsTab';
 import { AdminMembersTab } from '../components/admin/AdminMembersTab';
 import { AdminVenturesTab } from '../components/admin/AdminVenturesTab';
-import { AdminSprintInboxTab } from '../components/admin/AdminSprintInboxTab';
-import type { SprintApplication, TeamMember } from '../types/studio';
 
-type AdminTabId = 'site' | 'blocks' | 'panels' | 'members' | 'ventures' | 'inbox';
+// Only this account may use the CMS. This is a UI gate — the real
+// protection is Supabase RLS/auth on the server side.
+const ADMIN_EMAIL = 'abdullahalhadi325@gmail.com';
+
+type AdminTabId = 'site' | 'blocks' | 'panels' | 'members' | 'ventures';
+export type ToastKind = 'success' | 'error';
 
 interface PendingConfirm {
   label: string;
   action: () => Promise<void>;
+}
+
+interface ToastState {
+  message: string;
+  kind: ToastKind;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'Something went wrong. Nothing was saved.';
 }
 
 export function Admin() {
@@ -45,6 +59,9 @@ export function Admin() {
     loading,
     sourceMode,
     syncNotice,
+    blockedTables,
+    savesBlocked,
+    retryLoad,
     refreshData,
     updateSiteSettings,
     upsertStudioBlock,
@@ -55,8 +72,6 @@ export function Admin() {
     deleteTeamMember,
     upsertVenture,
     deleteVenture,
-    updateSprintApplicationStatus,
-    deleteSprintApplication,
     resetLocalData,
   } = useStudioData();
 
@@ -70,9 +85,9 @@ export function Admin() {
 
   // CMS UI State
   const [activeTab, setActiveTab] = useState<AdminTabId>('site');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingConfirm | null>(null);
-  const [promotedMemberDraft, setPromotedMemberDraft] = useState<TeamMember | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -81,16 +96,25 @@ export function Admin() {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data: sessionData }) => {
-      if (mounted) {
-        setSession(sessionData.session ?? null);
-        setAuthChecking(false);
-      }
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: sessionData }) => {
+        if (mounted) {
+          setSession(sessionData.session ?? null);
+          setAuthChecking(false);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setSession(null);
+          setAuthChecking(false);
+        }
+      });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (mounted) {
         setSession(nextSession ?? null);
+        setAuthChecking(false);
       }
     });
 
@@ -100,11 +124,17 @@ export function Admin() {
     };
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => {
-      setToast((current) => (current === message ? null : current));
-    }, 2800);
+  const showToast = useCallback((message: string, kind: ToastKind = 'success') => {
+    if (toastTimer.current !== null) {
+      window.clearTimeout(toastTimer.current);
+    }
+    setToast({ message, kind });
+    toastTimer.current = window.setTimeout(
+      () => {
+        setToast((current) => (current?.message === message ? null : current));
+      },
+      kind === 'error' ? 6000 : 2800
+    );
   }, []);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -113,19 +143,26 @@ export function Admin() {
     setAuthError(null);
     setSigningIn(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (error) {
         setAuthError(error.message);
-      } else {
-        setPassword('');
-        await refreshData();
-        showToast('Signed in to Future Builders CMS.');
+        return;
       }
-    } catch {
-      setAuthError('Authentication failed. Verify your credentials.');
+      setPassword('');
+      const signedInEmail = signInData.user?.email?.trim().toLowerCase();
+      if (signedInEmail !== ADMIN_EMAIL) {
+        // Signed in, but not the operator account — the not-authorized
+        // screen below takes over; do not claim CMS access.
+        setAuthError(null);
+        return;
+      }
+      await refreshData();
+      showToast('Signed in to Future Builders CMS.');
+    } catch (error) {
+      setAuthError(errorMessage(error));
     } finally {
       setSigningIn(false);
     }
@@ -133,9 +170,14 @@ export function Admin() {
 
   const handleSignOut = async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
-    setSession(null);
-    showToast('Signed out.');
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setSession(null);
+      showToast('Signed out.');
+    } catch (error) {
+      showToast(`Sign out failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
   const handleConfirmDelete = useCallback((label: string, action: () => Promise<void>) => {
@@ -146,61 +188,20 @@ export function Admin() {
     if (!pendingDelete) return;
     const { action } = pendingDelete;
     setPendingDelete(null);
-    await action();
+    try {
+      await action();
+    } catch (error) {
+      showToast(`Delete failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
-  const handlePromoteToTeam = async (application: SprintApplication) => {
-    await updateSprintApplicationStatus(application.id, 'Promoted');
-
-    const defaultPanel =
-      data.team_panels.find((p) => (p.hierarchy_tier ?? p.tier) === 3) ??
-      data.team_panels[data.team_panels.length - 1] ??
-      data.team_panels[0];
-
-    const initials =
-      application.full_name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || 'FB';
-
-    const linkedinUrl = application.portfolio_url.includes('linkedin.com')
-      ? application.portfolio_url
-      : '';
-    const githubUrl = application.portfolio_url.includes('github.com')
-      ? application.portfolio_url
-      : '';
-    const xUrl =
-      application.portfolio_url.includes('x.com') || application.portfolio_url.includes('twitter.com')
-        ? application.portfolio_url
-        : '';
-
-    const prefilled: TeamMember = {
-      id: `member-${Date.now()}`,
-      panel_id: defaultPanel?.id ?? 'panel-builders',
-      tier: defaultPanel?.hierarchy_tier ?? defaultPanel?.tier ?? 3,
-      name_en: application.full_name,
-      name_bn: application.full_name,
-      role_en: `${application.track_name.replace(/\s*Track$/i, '')} Builder`,
-      role_bn: `${application.track_name.replace(/\s*Track$/i, '')} বিল্ডার`,
-      stage_badge_en: 'Sprint Graduate',
-      stage_badge_bn: 'স্প্রিন্ট গ্র্যাজুয়েট',
-      focus_en: application.track_name,
-      focus_bn: application.track_name,
-      bio_en: application.proof_of_work,
-      bio_bn: application.proof_of_work,
-      avatar_url: '',
-      initials,
-      linkedin_url: linkedinUrl,
-      github_url: githubUrl,
-      x_url: xUrl,
-      sort_order: data.team_members.length + 1,
-    };
-
-    setPromotedMemberDraft(prefilled);
-    setActiveTab('members');
-    showToast(`Promoted ${application.full_name} — review and save in Team Members.`);
+  const handleResetSeed = () => {
+    try {
+      resetLocalData();
+      showToast('Local seed dataset restored.');
+    } catch (error) {
+      showToast(`Reset failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
   if (authChecking || loading) {
@@ -282,6 +283,41 @@ export function Admin() {
     );
   }
 
+  // Signed in, but not the operator account.
+  const sessionEmail = session?.user?.email?.trim().toLowerCase() ?? '';
+  if (isSupabaseConfigured && session && sessionEmail !== ADMIN_EMAIL) {
+    return (
+      <div className="relative z-10 mx-auto flex min-h-[82vh] max-w-md items-center px-4 pt-28 pb-16">
+        <div
+          role="alert"
+          className="obsidian-glass obsidian-glass-rim w-full rounded-2xl p-6 sm:p-8"
+        >
+          <div className="flex items-center gap-3">
+            <span className="glass-icon-box" aria-hidden="true">
+              <Lock className="h-4 w-4" strokeWidth={1.5} />
+            </span>
+            <h1 className="font-display text-base font-semibold text-[#F5F5F7]">
+              Not authorized
+            </h1>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+            This account ({session.user.email}) does not have access to the FBVS CMS. Sign out and
+            sign in with the operator account.
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#C6FF00] px-5 py-2.5 text-sm font-semibold text-[#050505] transition-opacity hover:opacity-90"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.75} />
+            <span>Sign Out</span>
+          </button>
+        </div>
+        {renderToast(toast)}
+      </div>
+    );
+  }
+
   const tabs: {
     id: AdminTabId;
     label: string;
@@ -293,7 +329,6 @@ export function Admin() {
     { id: 'panels', label: 'Team Panels', icon: LayoutGrid, count: data.team_panels.length },
     { id: 'members', label: 'Team Members', icon: Users, count: data.team_members.length },
     { id: 'ventures', label: 'Ventures', icon: Sparkles, count: data.ventures.length },
-    { id: 'inbox', label: 'Sprint Inbox', icon: Inbox, count: data.sprint_applications.length },
   ];
 
   return (
@@ -319,10 +354,7 @@ export function Admin() {
           {!isSupabaseConfigured && (
             <button
               type="button"
-              onClick={() => {
-                resetLocalData();
-                showToast('Local seed dataset restored.');
-              }}
+              onClick={handleResetSeed}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-[#F5F5F7]"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -346,6 +378,13 @@ export function Admin() {
       {syncNotice && (
         <div className="mt-4 rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-xs text-zinc-300">
           {syncNotice}
+        </div>
+      )}
+
+      {savesBlocked && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-xs text-amber-200" role="alert">
+          <span>Saves blocked for: {blockedTables.join(', ')} — live content didn't load, so seed data can't overwrite it.</span>
+          <button type="button" onClick={() => void retryLoad()} className="inline-flex min-h-[44px] items-center rounded-lg border border-amber-300/50 px-3 font-semibold text-amber-100">Retry load</button>
         </div>
       )}
 
@@ -447,8 +486,6 @@ export function Admin() {
             <AdminMembersTab
               members={data.team_members}
               panels={data.team_panels}
-              prefillDraft={promotedMemberDraft}
-              onClearPrefill={() => setPromotedMemberDraft(null)}
               onUpsert={upsertTeamMember}
               onDelete={deleteTeamMember}
               onConfirmDelete={handleConfirmDelete}
@@ -465,17 +502,6 @@ export function Admin() {
               onNotify={showToast}
             />
           )}
-
-          {activeTab === 'inbox' && (
-            <AdminSprintInboxTab
-              applications={data.sprint_applications}
-              onUpdateStatus={updateSprintApplicationStatus}
-              onDelete={deleteSprintApplication}
-              onConfirmDelete={handleConfirmDelete}
-              onPromoteToTeam={handlePromoteToTeam}
-              onNotify={showToast}
-            />
-          )}
         </section>
       </div>
 
@@ -489,24 +515,36 @@ export function Admin() {
         onCancel={() => setPendingDelete(null)}
       />
 
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            key="admin-toast"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.18 }}
-            role="status"
-            className="fixed right-4 bottom-5 left-4 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-xl border border-[#C6FF00]/40 bg-[#0B0B0D]/95 px-4 py-3 text-xs font-medium text-[#F5F5F7] backdrop-blur-md sm:right-6 sm:left-auto"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C6FF00]" strokeWidth={1.75} />
-            <span>{toast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {renderToast(toast)}
     </div>
+  );
+}
+
+function renderToast(toast: ToastState | null) {
+  const isError = toast?.kind === 'error';
+  return (
+    <AnimatePresence>
+      {toast && (
+        <motion.div
+          key="admin-toast"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.18 }}
+          role={isError ? 'alert' : 'status'}
+          className={`fixed right-4 bottom-5 left-4 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-xl border bg-[#0B0B0D]/95 px-4 py-3 text-xs font-medium text-[#F5F5F7] backdrop-blur-md sm:right-6 sm:left-auto ${
+            isError ? 'border-red-500/50' : 'border-[#C6FF00]/40'
+          }`}
+        >
+          {isError ? (
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" strokeWidth={1.75} />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C6FF00]" strokeWidth={1.75} />
+          )}
+          <span>{toast.message}</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

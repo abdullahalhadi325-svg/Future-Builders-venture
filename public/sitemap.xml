@@ -5,6 +5,7 @@
     <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://future-builders-venture.vercel.app/" />
     <xhtml:link rel="alternate" hreflang="bn" href="https://future-builders-venture.vercel.app/bn" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://future-builders-venture.vercel.app/" />
   </url>
   <url>
     <loc>https://future-builders-venture.vercel.app/about</loc>
@@ -27,5 +28,6 @@
     <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://future-builders-venture.vercel.app/" />
     <xhtml:link rel="alternate" hreflang="bn" href="https://future-builders-venture.vercel.app/bn" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://future-builders-venture.vercel.app/" />
   </url>
 </urlset>

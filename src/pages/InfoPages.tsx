@@ -1,7 +1,14 @@
-import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useSEO } from '../hooks/useSEO';
-import { ORG_DEFINITION, SEO_ROUTES } from '../seo/routes';
+import { useLanguage } from '../context/LanguageContext';
+import { useStudioData } from '../context/StudioDataContext';
+import { BrandMark } from '../components/BrandMark';
+import { JoinDoors } from '../components/EcosystemModal';
+import { OFFICIAL_EMAIL } from '../lib/forms';
+import type { FormKind } from '../lib/forms';
+import { selectDoor } from '../components/DoorForms';
 
 function Shell({
   eyebrow,
@@ -10,110 +17,237 @@ function Shell({
 }: {
   eyebrow: string;
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className="relative z-10 mx-auto max-w-3xl px-4 pt-32 pb-20 sm:px-6">
+    <div className="relative z-10 mx-auto max-w-5xl px-4 pt-32 pb-24 sm:px-6">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-        <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">{eyebrow}</span>
+        <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">{eyebrow}</span>
       </div>
-      <h1 className="mt-6 font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7] sm:text-5xl">
+      <h1 className="mt-6 max-w-3xl font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7] sm:text-5xl">
         {title}
       </h1>
-      <div className="mt-8 space-y-8 text-base leading-7 text-zinc-300">{children}</div>
+      <div className="mt-8 space-y-10 text-base leading-7 text-zinc-300">{children}</div>
     </div>
   );
 }
 
-function Section({ heading, children }: { heading: string; children: React.ReactNode }) {
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="max-w-3xl">
       <h2 className="font-display text-xl font-semibold text-[#F5F5F7]">{heading}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
   );
 }
 
-const mailLink = (
-  <a href="mailto:fbventure.contact@gmail.com" className="text-[#C6FF00] hover:underline">
-    fbventure.contact@gmail.com
-  </a>
-);
+function MailLink() {
+  return (
+    <a
+      href={`mailto:${OFFICIAL_EMAIL}`}
+      className="inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline"
+    >
+      {OFFICIAL_EMAIL}
+    </a>
+  );
+}
+
+function InlineLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline">
+      {children}
+    </Link>
+  );
+}
+
+const DEFINITION_EN =
+  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product. Client work will bring in revenue, and an open user base — clients, sellers, founders and ordinary people — will decide what we build, test and launch.';
+const DEFINITION_BN =
+  'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। Product-এর আগে আমরা founding team বানাচ্ছি। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব, test করব আর launch করব।';
 
 export function AboutPage() {
-  const r = SEO_ROUTES.about;
-  useSEO(r.title, r.description, { path: r.path });
+  const { lang, t } = useLanguage();
+  useSEO(
+    t(
+      'About FBVS | Day-0 Venture Studio, Bangladesh',
+      'FBVS সম্পর্কে | বাংলাদেশের Day-0 Venture Studio'
+    ),
+    t(DEFINITION_EN, DEFINITION_BN),
+    { path: '/about' }
+  );
+
   return (
-    <Shell eyebrow="About FBVS" title="About Future Builders Venture Studio (FBVS)">
-      <p>{ORG_DEFINITION}</p>
-      <Section heading="What stage is FBVS at?">
+    <Shell
+      eyebrow={t('About FBVS', 'FBVS সম্পর্কে')}
+      title={t(
+        'About Future Builders Venture Studio (FBVS)',
+        'Future Builders Venture Studio (FBVS) সম্পর্কে'
+      )}
+    >
+      <p className={`max-w-3xl ${lang === 'bn' ? 'font-bangla leading-relaxed' : ''}`}>
+        {t(DEFINITION_EN, DEFINITION_BN)}
+      </p>
+
+      <Section heading={t('What stage is FBVS at?', 'FBVS এখন কোন পর্যায়ে আছে?')}>
         <p>
-          Day-0, as of December 2026: the founding team is being built first. No product has
-          launched yet, and FBVS does not claim clients, revenue, or funding.
+          {t(
+            'Day 0. The founding team is being built first, before any product. Nothing has launched yet, and we do not claim clients, revenue or funding we do not have. The ideas on this site are ideas being explored or validated — labelled that way, not dressed up as launched products.',
+            'Day 0। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা নেই তা আছে বলে আমরা দাবি করি না। এই site-এর idea গুলো খতিয়ে দেখা বা যাচাই করা হচ্ছে — সেভাবেই লেখা আছে, launch হওয়া product সাজিয়ে দেখানো হয়নি।'
+          )}
         </p>
       </Section>
-      <Section heading="Is FBVS an agency?">
+
+      <Section heading={t('Is FBVS an agency?', 'FBVS কি agency?')}>
         <p>
-          No. FBVS is not an agency and does not take custom client work. It builds its own
-          products through its own audience-first process.
+          {t(
+            'Client work is not the main purpose, but yes, we will take it. Websites, tools and automation for businesses are our revenue model — that money will pay the bills while we build our own products. FBVS exists to build those products, not only to serve clients.',
+            'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নেব। ব্যবসার জন্য website, tool আর automation — এটাই আমাদের revenue model, সেই টাকায় খরচ চলবে, পাশাপাশি নিজেদের product গড়ব। FBVS আছে নিজের product বানানোর জন্য, শুধু client-এর কাজ করার জন্য না।'
+          )}
         </p>
       </Section>
-      <Section heading="Who is FBVS building for?">
+
+      <Section heading={t('Who is the base for?', 'Base কাদের জন্য?')}>
         <p>
-          Business owners, e-commerce sellers, and startup founders — starting in Bangladesh. It
-          is not limited to F-commerce sellers.
+          {t(
+            'Everyone. Business owners, e-commerce sellers, startup founders, people from our social community, free-utility users and ordinary people can all join — there is no client-only limit. Joining is free, and the base hears first when there is something to test.',
+            'সবার জন্য। Business owner, e-commerce seller, startup founder, social community-র মানুষ, free utility ব্যবহারকারী, সাধারণ মানুষ — সবাই যোগ দিতে পারবে, শুধু client-দের জন্য এমন কোনো সীমা নেই। যোগ দেওয়া free, আর test করার মতো কিছু এলে base-এর মানুষই আগে জানবে।'
+          )}
         </p>
       </Section>
-      <Section heading="How does the FBVS model work?">
+
+      <Section heading={t('How does FBVS work?', 'FBVS কীভাবে কাজ করে?')}>
         <ol className="list-decimal space-y-2 pl-6">
-          <li>Build a tight founding team.</li>
-          <li>Offer a free utility to build a real base.</li>
-          <li>Learn the base's actual pain points.</li>
-          <li>Build an MVP.</li>
-          <li>Closed beta with that base, then launch through it.</li>
+          <li>{t('Build a small founding team first.', 'আগে ছোট একটা founding team তৈরি।')}</li>
+          <li>
+            {t(
+              'Grow an open base, while client work will bring in revenue.',
+              'সবার জন্য খোলা base বড় করা, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
+            )}
+          </li>
+          <li>
+            {t(
+              'Listen to the real problems people in the base face.',
+              'Base-এর মানুষের আসল সমস্যা শোনা।'
+            )}
+          </li>
+          <li>{t('Build something small for one real problem.', 'একটা আসল সমস্যার জন্য ছোট করে কিছু বানানো।')}</li>
+          <li>
+            {t(
+              'Test it inside the base, closed or beta, then launch through the base instead of burning money on ads.',
+              'Base-এর ভেতরে closed বা beta test, তারপর ads-এ টাকা না পুড়িয়ে base দিয়েই launch।'
+            )}
+          </li>
         </ol>
       </Section>
-      <Section heading="Who founded FBVS?">
+
+      <Section heading={t('Who founded FBVS?', 'FBVS কে প্রতিষ্ঠা করেছেন?')}>
         <p>
-          <Link to="/founder/abdullah-al-hadi" className="text-[#C6FF00] hover:underline">
-            Abdullah Al Hadi
-          </Link>{' '}
-          founded Future Builders Venture Studio (FBVS) in Bangladesh.
+          <InlineLink to="/founder/abdullah-al-hadi">Abdullah Al Hadi</InlineLink>{' '}
+          {t(
+            'founded Future Builders Venture Studio (FBVS) in Bangladesh.',
+            'বাংলাদেশে Future Builders Venture Studio (FBVS) প্রতিষ্ঠা করেছেন।'
+          )}
         </p>
-        <p>Contact: {mailLink}</p>
+        <p>
+          {t('Contact: ', 'যোগাযোগ: ')}
+          <MailLink />
+        </p>
+        <p>
+          <InlineLink to="/join">{t('See the three ways to join', 'যোগ দেওয়ার তিনটা উপায় দেখুন')}</InlineLink>
+        </p>
       </Section>
     </Shell>
   );
 }
 
 export function JoinPage() {
-  const r = SEO_ROUTES.join;
-  useSEO(r.title, r.description, { path: r.path });
+  const { lang, t } = useLanguage();
+  const { data } = useStudioData();
+  const location = useLocation();
+  const settings = data.site_settings;
+  const requestedDoor = (location.state as { door?: FormKind } | null)?.door;
+  const initialDoor: FormKind =
+    requestedDoor === 'client' || requestedDoor === 'partner' ? requestedDoor : 'base';
+
+  useSEO(
+    t('Join FBVS | Base, Client Work, Founding Partner', 'FBVS-এ যোগ দিন | Base, Client-এর কাজ, Founding Partner'),
+    t(
+      'Three ways into Future Builders Venture Studio (FBVS) at Day 0 in Bangladesh: join the free open base, hire FBVS for client work, or apply as a founding partner.',
+      'বাংলাদেশে Day 0-তে থাকা Future Builders Venture Studio (FBVS)-এ যুক্ত হওয়ার তিনটা উপায়: free খোলা base-এ যোগ দেওয়া, client-এর কাজ দেওয়া, বা founding partner হিসেবে apply করা।'
+    ),
+    { path: '/join' }
+  );
+
   return (
-    <Shell eyebrow="Join FBVS" title="Join Future Builders Venture Studio (FBVS)">
-      <p>{ORG_DEFINITION}</p>
-      <Section heading="How can I join FBVS?">
+    <Shell
+      eyebrow={t('Join FBVS', 'FBVS-এ যোগ দিন')}
+      title={t('Three ways in', 'তিনভাবে যুক্ত হওয়া যায়')}
+    >
+      <p className={`max-w-3xl ${lang === 'bn' ? 'font-bangla leading-relaxed' : ''}`}>
+        {t(
+          'FBVS is at Day 0 in Bangladesh: the founding team is being built first, client work will bring in revenue, and an open base of clients, sellers, founders and ordinary people will decide what we build. Pick the door that fits you and fill the short form right here.',
+          'FBVS বাংলাদেশে Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর client, seller, founder, সাধারণ মানুষ — সবার জন্য খোলা base-এর আসল সমস্যাই ঠিক করবে আমরা কী বানাব। যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন।'
+        )}
+      </p>
+
+      <JoinDoors settings={settings} initialDoor={initialDoor} />
+
+      <Section
+        heading={t(
+          'Founding partner terms, said plainly',
+          'Founding partner-এর শর্ত, পরিষ্কার করে বলা'
+        )}
+      >
+        <ul className="list-disc space-y-2 pl-6">
+          <li>{t('No fixed salary at Day 0 — for anyone.', 'Day 0-তে fixed salary নেই — কারো জন্যই না।')}</li>
+          <li>
+            {t(
+              '30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
+              'প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।'
+            )}
+          </li>
+          <li>
+            {t(
+              'Open roles right now: Builder / Developer, Growth / Sales, Designer / Content, and Operations.',
+              'এখন খোলা role: Builder / Developer, Growth / Sales, Designer / Content আর Operations।'
+            )}
+          </li>
+        </ul>
         <p>
-          FBVS is recruiting founding partners while the team is being built. Email {mailLink}{' '}
-          with who you are, what you can own, and how much time you can genuinely give.
+          {t(
+            'Apply only if those terms are honestly fine with you. ',
+            'এই শর্ত মন থেকে মেনে নিতে পারলেই apply করুন। '
+          )}
+          <a
+            href="#join-form"
+            onClick={(e) => {
+              e.preventDefault();
+              selectDoor('partner');
+              document
+                .getElementById('join-form')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[#C6FF00] hover:underline"
+          >
+            <span>{t('Apply as founding partner', 'Founding partner হিসেবে apply করুন')}</span>
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </a>
         </p>
       </Section>
-      <Section heading="Does FBVS pay a fixed salary?">
+
+      <Section heading={t('Not sure which door?', 'কোন দরজা, বুঝতে পারছেন না?')}>
         <p>
-          No fixed salary at this Day-0 stage, including for the founder. Terms are
-          ownership-first and are explained plainly before anyone commits — only apply if that
-          works for you.
-        </p>
-      </Section>
-      <Section heading="Who should apply?">
-        <p>
-          People who can own growth and distribution, sales, operations, or product building, and
-          who want to build from Day-0 rather than join a finished company.
+          {t(
+            'Join the base. It is free, open to everyone, and you will hear first when we test something. Or just write to ',
+            'Base-এ যোগ দিন। Free, সবার জন্য খোলা, আর আমরা কিছু test করলে সবার আগে জানবেন। অথবা সরাসরি লিখুন '
+          )}
+          <MailLink />
+          {t(' and say who you are.', ' — আপনি কে, সেটা জানালেই হবে।')}
         </p>
         <p>
-          See the current <Link to="/team" className="text-[#C6FF00] hover:underline">FBVS team</Link>{' '}
-          and <Link to="/about" className="text-[#C6FF00] hover:underline">about FBVS</Link>.
+          <InlineLink to="/team">{t('See the team', 'Team দেখুন')}</InlineLink>{' '}
+          <InlineLink to="/about">{t('About FBVS', 'FBVS সম্পর্কে')}</InlineLink>
         </p>
       </Section>
     </Shell>
@@ -121,50 +255,121 @@ export function JoinPage() {
 }
 
 export function BnPage() {
-  const r = SEO_ROUTES.bn;
-  useSEO(r.title, r.description, { path: r.path });
+  const { data } = useStudioData();
+
+  // Bangla front door. LanguageContext shows Bangla while on /bn
+  // without overwriting the visitor's saved language preference;
+  // the navbar toggle still overrides and sticks.
+
+  useSEO(
+    'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio',
+    DEFINITION_BN,
+    { path: '/bn' }
+  );
+
   return (
-    <Shell eyebrow="বাংলা · FBVS" title="Future Builders Venture Studio (FBVS)">
-      <p>
-        Future Builders Venture Studio (FBVS) বাংলাদেশের একটি Day-0, audience-first AI venture
-        studio। প্রতিষ্ঠাতা Abdullah Al Hadi। এটা কোনো agency নয় — client-এর কাজ নেওয়া হয় না।
+    <Shell eyebrow="বাংলা · FBVS" title="Product-এর আগে আমরা team বানাচ্ছি।">
+      <p className="max-w-3xl font-bangla leading-relaxed">
+        Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue
+        আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ
+        মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর
+        ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে। প্রতিষ্ঠাতা{' '}
+        <InlineLink to="/founder/abdullah-al-hadi">Abdullah Al Hadi</InlineLink>।
       </p>
-      <Section heading="এখন কোন পর্যায়ে আছে?">
-        <p>
-          এখন চলছে founding team গড়ার পর্যায়। Team তৈরি হলে প্রথমে একটি free utility দিয়ে
-          business owner, e-commerce seller আর startup founder-দের আসল সমস্যাগুলো বোঝা হবে।
-          তারপর সেই সমস্যা থেকেই MVP, এরপর closed beta। কোনো product এখনো launch হয়নি — এটা
-          আমরা লুকাই না।
+
+      <Section heading="এখন কোন পর্যায়ে আছি আমরা?">
+        <p className="font-bangla leading-relaxed">
+          একদম শুরুতে। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা
+          নেই তা আছে বলে আমরা দাবি করি না। Site-এ যেসব idea দেখবেন, সেগুলো খতিয়ে দেখা বা যাচাই
+          করা হচ্ছে — launch হওয়া product না।
         </p>
       </Section>
-      <Section heading="যোগ দিতে চান?">
-        <p>
-          যারা শুরুর দিন থেকে founding partner হিসেবে গড়তে চান, তাদের জন্যই এই সময়টা।{' '}
-          <Link to="/join" className="text-[#C6FF00] hover:underline">
-            Join FBVS
-          </Link>{' '}
-          দেখুন, অথবা email করুন: {mailLink}
+
+      <Section heading="Client-এর কাজ কেন নেওয়া হবে?">
+        <p className="font-bangla leading-relaxed">
+          Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নেব। ব্যবসার জন্য website, tool আর
+          automation বানিয়ে যে revenue আসবে, তা দিয়েই আমাদের খরচ চলবে। পাশাপাশি আমরা নিজেদের
+          product গড়ব — FBVS আছে সেই product বানানোর জন্যই।
         </p>
       </Section>
+
+      <Section heading="Base-এ কারা থাকতে পারবে?">
+        <p className="font-bangla leading-relaxed">
+          সবাই। Business owner, e-commerce seller, startup founder, social community-র মানুষ, free
+          utility ব্যবহারকারী, সাধারণ মানুষ — শুধু client-দের জন্য এমন কোনো সীমা নেই। যোগ দেওয়া
+          free। Base-এর মানুষই জানাবে কোন সমস্যাটা আসল, আমাদের বানানো জিনিস আগে test করবে, আর
+          launch-এর খবর সবার আগে পাবে।
+        </p>
+      </Section>
+
+      <Section heading="Founding partner হতে চাইলে শর্ত কী?">
+        <ul className="list-disc space-y-2 pl-6 font-bangla leading-relaxed">
+          <li>Day 0-তে fixed salary নেই — কারো জন্যই না।</li>
+          <li>প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।</li>
+          <li>এখন খোলা role: Builder / Developer, Growth / Sales, Designer / Content আর Operations।</li>
+        </ul>
+        <p className="font-bangla leading-relaxed">
+          এই শর্ত মন থেকে মেনে নিতে পারলেই apply করুন।
+        </p>
+      </Section>
+
+      <section>
+        <h2 className="font-display text-xl font-semibold text-[#F5F5F7]">
+          তিনভাবে যুক্ত হওয়া যায়
+        </h2>
+        <div className="mt-5">
+          <JoinDoors settings={data.site_settings} />
+        </div>
+      </section>
     </Shell>
   );
 }
 
 export function NotFoundPage() {
-  useSEO('Page not found | Future Builders Venture Studio (FBVS)', 'This page does not exist on Future Builders Venture Studio (FBVS).', {
-    noIndex: true,
-  });
+  const { t } = useLanguage();
+  useSEO(
+    t(
+      'Page not found | Future Builders Venture Studio (FBVS)',
+      'Page পাওয়া যায়নি | Future Builders Venture Studio (FBVS)'
+    ),
+    t(
+      'This page does not exist on Future Builders Venture Studio (FBVS).',
+      'Future Builders Venture Studio (FBVS)-এ এই page-টা নেই।'
+    ),
+    { noIndex: true }
+  );
+
   return (
-    <Shell eyebrow="404" title="Page not found">
-      <p>This page does not exist on Future Builders Venture Studio (FBVS).</p>
-      <p>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-[#C6FF00] hover:underline"
-        >
-          Back to FBVS home <ArrowUpRight className="h-4 w-4" />
-        </Link>
-      </p>
-    </Shell>
+    <div className="relative z-10 mx-auto max-w-3xl px-4 pt-36 pb-24 sm:px-6">
+      <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-8 sm:p-10">
+        <BrandMark size={40} />
+        <p className="mt-6 font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">404</p>
+        <h1 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7]">
+          {t('This page does not exist', 'এই page-টা নেই')}
+        </h1>
+        <p className="mt-4 text-base leading-7 text-zinc-400">
+          {t(
+            'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh — some pages are still being built, but this one is simply not here.',
+            'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে — কিছু page এখনো তৈরি হচ্ছে, তবে এই page-টা আসলেই এখানে নেই।'
+          )}
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link
+            to="/"
+            className="btn-lime-sheen inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
+          >
+            <span>{t('Back to FBVS home', 'FBVS home-এ ফিরুন')}</span>
+            <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/join"
+            className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+          >
+            <span>{t('Join FBVS', 'FBVS-এ যোগ দিন')}</span>
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

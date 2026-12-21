@@ -1,24 +1,114 @@
-import React, { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
-import { ImageUp } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ImageUp, Save } from 'lucide-react';
 import { compressAndUploadAvatar } from '../../utils/imageUpload';
 import type { SiteSettings } from '../../types/studio';
+import { useStudioData } from '../../context/StudioDataContext';
+
+/** Fields saved to CMS but not rendered anywhere on the public site yet. */
+const NOT_SHOWN = ' (site-এ দেখায় না)';
+const APPS_SCRIPT_EXEC_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/;
+
+/** DB fields can come back null despite the TS types — never .trim() raw. */
+function trim(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
 
 interface AdminSiteTabProps {
   settings: SiteSettings;
   onSave: (next: SiteSettings) => Promise<void>;
-  onNotify: (message: string) => void;
+  onNotify: (message: string, kind?: 'success' | 'error') => void;
 }
 
 const inputCls =
   'mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder-zinc-600 focus:border-[#C6FF00] focus:outline-none';
 
+type TextKey =
+  | 'studio_name_en' | 'studio_name_bn' | 'tagline_en' | 'tagline_bn'
+  | 'status_badge_en' | 'status_badge_bn' | 'contact_email'
+  | 'location_en' | 'location_bn' | 'founder_quote_en' | 'founder_quote_bn'
+  | 'hero_headline_en' | 'hero_headline_bn'
+  | 'hero_subheadline_en' | 'hero_subheadline_bn'
+  | 'cta_label_en' | 'cta_label_bn'
+  | 'secondary_cta_label_en' | 'secondary_cta_label_bn'
+  | 'hero_image_url'
+  | 'apps_script_form_endpoint'
+  | 'base_form_url' | 'client_form_url' | 'partner_form_url'
+  | 'facebook_url' | 'instagram_url' | 'github_url';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'Something went wrong. Nothing was saved.';
+}
+
 export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) {
+  const { blockedTables, retryLoad, loading } = useStudioData();
+  const siteSaveBlocked = blockedTables.includes('site_settings');
   const [form, setForm] = useState<SiteSettings>(settings);
+  const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [heroUploadMsg, setHeroUploadMsg] = useState<string | null>(null);
-  const heroFileRef = React.useRef<HTMLInputElement | null>(null);
+  const heroFileRef = useRef<HTMLInputElement | null>(null);
+
+  const markDirty = () => {
+    dirtyRef.current = true;
+    setDirty(true);
+  };
+
+  // Sync from CMS only when there are no in-progress edits (first load,
+  // after a save, after a retry). A background refresh must never wipe
+  // what the admin is typing; explicit Reset below discards edits.
+  useEffect(() => {
+    if (!dirtyRef.current) setForm(settings);
+  }, [settings]);
+
+  const set = (key: TextKey, value: string) => {
+    markDirty();
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const resetEdits = () => {
+    dirtyRef.current = false;
+    setDirty(false);
+    setForm(settings);
+  };
+
+  const field = (
+    label: string,
+    key: TextKey,
+    opts: {
+      bn?: boolean;
+      mono?: boolean;
+      type?: string;
+      placeholder?: string;
+      help?: string;
+      textarea?: number;
+    } = {}
+  ) => (
+    <div>
+      <label className="block text-xs text-zinc-400">{label}</label>
+      {opts.textarea ? (
+        <textarea
+          rows={opts.textarea}
+          value={String(form[key] ?? '')}
+          onChange={(e) => set(key, e.target.value)}
+          placeholder={opts.placeholder}
+          className={`${inputCls}${opts.bn ? ' font-bangla' : ''}`}
+        />
+      ) : (
+        <input
+          type={opts.type ?? 'text'}
+          value={String(form[key] ?? '')}
+          onChange={(e) => set(key, e.target.value)}
+          placeholder={opts.placeholder}
+          className={`${inputCls}${opts.bn ? ' font-bangla' : ''}${opts.mono ? ' font-mono' : ''}`}
+        />
+      )}
+      {opts.help && <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">{opts.help}</p>}
+    </div>
+  );
 
   const handleHeroPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -26,48 +116,129 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
     setUploadingHero(true);
     setHeroUploadMsg(null);
     try {
-      const res = await compressAndUploadAvatar(file, "studio-hero-card", "headquarters");
+      const res = await compressAndUploadAvatar(file, 'studio-hero', 'fbvs');
+      markDirty();
       setForm((prev) => ({ ...prev, hero_image_url: res.publicUrl }));
       setHeroUploadMsg(`${res.fileName} (${Math.max(1, Math.round(res.bytes / 1024))} KB WebP)`);
-      onNotify("Hero card image updated.");
-    } catch {
-      onNotify("Image upload failed. Try a JPG or PNG.");
+      onNotify('Hero image uploaded — press Save Site Settings to publish it.');
+    } catch (error) {
+      onNotify(`Image upload failed: ${errorMessage(error)}`, 'error');
     } finally {
       setUploadingHero(false);
-      if (heroFileRef.current) heroFileRef.current.value = "";
+      if (heroFileRef.current) heroFileRef.current.value = '';
     }
   };
 
-  useEffect(() => {
-    setForm(settings);
-  }, [settings]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const appsScriptEndpoint = trim(form.apps_script_form_endpoint);
+    if (appsScriptEndpoint && !APPS_SCRIPT_EXEC_RE.test(appsScriptEndpoint)) {
+      onNotify(
+        'Apps Script form endpoint must look like https://script.google.com/macros/s/…/exec (the deployed Web App URL), or be left empty. Nothing was saved.',
+        'error'
+      );
+      return;
+    }
+    const formUrls: [string, unknown][] = [
+      ['Base form URL', form.base_form_url],
+      ['Client work form URL', form.client_form_url],
+      ['Founding partner form URL', form.partner_form_url],
+    ];
+    for (const [label, value] of formUrls) {
+      const trimmed = trim(value);
+      if (trimmed && !/^https:\/\//i.test(trimmed)) {
+        onNotify(`${label} must be a full https:// link, or left empty.`, 'error');
+        return;
+      }
+    }
+    if (trim(form.contact_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trim(form.contact_email))) {
+      onNotify('Contact email does not look like a valid email address.', 'error');
+      return;
+    }
+
+    // Send only fields the site actually renders (plus the three Google
+    // Form URLs). Dead/placeholder settings — community channels, hero
+    // card captions, CTA routing types, footer pilot link — are not
+    // round-tripped from here anymore.
+    const payload: SiteSettings = {
+      id: form.id,
+      studio_name_en: trim(form.studio_name_en),
+      studio_name_bn: trim(form.studio_name_bn),
+      status_badge_en: trim(form.status_badge_en),
+      status_badge_bn: trim(form.status_badge_bn),
+      tagline_en: trim(form.tagline_en),
+      tagline_bn: trim(form.tagline_bn),
+      hero_headline_en: trim(form.hero_headline_en),
+      hero_headline_bn: trim(form.hero_headline_bn),
+      hero_subheadline_en: trim(form.hero_subheadline_en),
+      hero_subheadline_bn: trim(form.hero_subheadline_bn),
+      cta_label_en: trim(form.cta_label_en),
+      cta_label_bn: trim(form.cta_label_bn),
+      cta_href: trim(form.cta_href),
+      secondary_cta_label_en: trim(form.secondary_cta_label_en),
+      secondary_cta_label_bn: trim(form.secondary_cta_label_bn),
+      secondary_cta_href: trim(form.secondary_cta_href),
+      hero_image_url: trim(form.hero_image_url),
+      contact_email: trim(form.contact_email),
+      location_en: trim(form.location_en),
+      location_bn: trim(form.location_bn),
+      founder_quote_en: trim(form.founder_quote_en),
+      founder_quote_bn: trim(form.founder_quote_bn),
+      facebook_url: trim(form.facebook_url),
+      instagram_url: trim(form.instagram_url),
+      github_url: trim(form.github_url),
+      // x_url intentionally not sent: X account unconfirmed, no admin
+      // field. A legacy DB value is left untouched and never crashes.
+      linkedin_url: trim(form.linkedin_url),
+      apps_script_form_endpoint: appsScriptEndpoint,
+      base_form_url: trim(form.base_form_url),
+      client_form_url: trim(form.client_form_url),
+      partner_form_url: trim(form.partner_form_url),
+      // Legacy single-form field: kept as-is (no input) because
+      // src/lib/forms.ts still uses it as the partner-form fallback
+      // until partner_form_url is filled in.
+      external_form_url: trim(form.external_form_url),
+    };
+
     setSaving(true);
     try {
-      await onSave(form);
+      await onSave(payload);
+      dirtyRef.current = false;
+      setDirty(false);
       onNotify('Site settings & links saved.');
+    } catch (error) {
+      onNotify(`Save failed: ${errorMessage(error)}`, 'error');
     } finally {
       setSaving(false);
     }
   };
+
+  const formHelp =
+    'Paste the Google Form link. Responses go to your Google account email; leave empty to fall back to email (fbventure.contact@gmail.com).';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header & Sticky Save */}
       <div className="obsidian-glass obsidian-glass-rim flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">
-            Site Identity, CTAs & Integrations
-          </h2>
+          <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Site & Links</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
             Synced to <code className="font-mono text-zinc-300">site_settings</code> across EN & BN.
           </p>
         </div>
+        {dirty && (
+          <button
+            type="button"
+            onClick={resetEdits}
+            className="inline-flex min-h-[40px] items-center rounded-full border border-white/[0.14] px-4 py-2 text-xs font-medium text-zinc-300 hover:text-[#F5F5F7]"
+          >
+            Unsaved edits — reset
+          </button>
+        )}
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || siteSaveBlocked}
           className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FF00] px-5 py-2 text-xs font-semibold text-[#050505] transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" strokeWidth={2} />
@@ -75,326 +246,94 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
         </button>
       </div>
 
-      {/* Headlines & Status Badge */}
+      {siteSaveBlocked && (
+        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] p-4 text-xs leading-relaxed text-amber-200">
+          Live site settings did not load from Supabase, so saving is blocked — otherwise the
+          built-in copy could overwrite live data. You can keep editing here; retry the load,
+          then save.
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void retryLoad()}
+            className="ml-3 inline-flex min-h-[32px] items-center rounded-full border border-amber-300/40 px-3 py-1 font-medium text-amber-100 disabled:opacity-60"
+          >
+            {loading ? 'Retrying...' : 'Retry load'}
+          </button>
+        </div>
+      )}
+
+      {/* Identity */}
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">01. Headlines & Status Badge</h3>
+        <h3 className="font-mono text-xs text-[#C6FF00]">01. Identity</h3>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs text-zinc-400">Status Badge (EN)</label>
-            <input
-              type="text"
-              value={form.status_badge_en ?? 'AI Venture Studio'}
-              onChange={(e) => setForm({ ...form, status_badge_en: e.target.value })}
-              className={inputCls}
-            />
+          {field(`Studio Name (EN)${NOT_SHOWN}`, 'studio_name_en')}
+          {field(`Studio Name (BN)${NOT_SHOWN}`, 'studio_name_bn', { bn: true })}
+          {field(`Tagline (EN)${NOT_SHOWN}`, 'tagline_en')}
+          {field(`Tagline (BN)${NOT_SHOWN}`, 'tagline_bn', { bn: true })}
+          {field('Status Badge (EN)', 'status_badge_en', {
+            placeholder: 'Day-0 — building the founding team',
+          })}
+          {field('Status Badge (BN)', 'status_badge_bn', { bn: true })}
+          {field('Contact Email', 'contact_email', {
+            type: 'email',
+            placeholder: 'fbventure.contact@gmail.com',
+            help: 'Used for the email fallback on the join/client/partner forms.',
+          })}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {field(`Location (EN)${NOT_SHOWN}`, 'location_en', { placeholder: 'Bangladesh' })}
+            {field(`Location (BN)${NOT_SHOWN}`, 'location_bn', { bn: true, placeholder: 'বাংলাদেশ' })}
           </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Status Badge (BN)</label>
-            <input
-              type="text"
-              value={form.status_badge_bn ?? 'এআই ভেঞ্চার স্টুডিও'}
-              onChange={(e) => setForm({ ...form, status_badge_bn: e.target.value })}
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Hero Headline (EN)</label>
-            <input
-              type="text"
-              value={form.hero_headline_en}
-              onChange={(e) => setForm({ ...form, hero_headline_en: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Hero Headline (BN)</label>
-            <input
-              type="text"
-              value={form.hero_headline_bn}
-              onChange={(e) => setForm({ ...form, hero_headline_bn: e.target.value })}
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Hero Subheadline (EN)</label>
-            <textarea
-              rows={3}
-              value={form.hero_subheadline_en}
-              onChange={(e) => setForm({ ...form, hero_subheadline_en: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Hero Subheadline (BN)</label>
-            <textarea
-              rows={3}
-              value={form.hero_subheadline_bn}
-              onChange={(e) => setForm({ ...form, hero_subheadline_bn: e.target.value })}
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
+          {field('Founder Quote (EN)', 'founder_quote_en', { textarea: 2 })}
+          {field('Founder Quote (BN)', 'founder_quote_bn', { bn: true, textarea: 2 })}
         </div>
       </section>
 
-      {/* CTA Labels, Types & Targets */}
+      {/* Hero */}
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">02. Dynamic CTA Configuration</h3>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="block text-xs text-zinc-400">Primary CTA Label (EN)</label>
-            <input
-              type="text"
-              value={form.cta_label_en}
-              onChange={(e) => setForm({ ...form, cta_label_en: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Primary CTA Label (BN)</label>
-            <input
-              type="text"
-              value={form.cta_label_bn}
-              onChange={(e) => setForm({ ...form, cta_label_bn: e.target.value })}
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Primary CTA Type</label>
-            <select
-              value={form.cta_type ?? 'scroll'}
-              onChange={(e) =>
-                setForm({ ...form, cta_type: e.target.value as SiteSettings['cta_type'] })
-              }
-              className={inputCls}
-            >
-              <option value="scroll">Scroll Anchor</option>
-              <option value="route">Internal Route</option>
-              <option value="external">External URL</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Primary CTA Target</label>
-            <input
-              type="text"
-              value={form.cta_href}
-              onChange={(e) => setForm({ ...form, cta_href: e.target.value })}
-              placeholder="/#apply-section"
-              className={`${inputCls} font-mono`}
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs text-zinc-400">Secondary CTA (EN)</label>
-            <input
-              type="text"
-              value={form.secondary_cta_label_en}
-              onChange={(e) => setForm({ ...form, secondary_cta_label_en: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Secondary CTA (BN)</label>
-            <input
-              type="text"
-              value={form.secondary_cta_label_bn}
-              onChange={(e) => setForm({ ...form, secondary_cta_label_bn: e.target.value })}
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Secondary CTA Type</label>
-            <select
-              value={form.secondary_cta_type ?? 'modal'}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  secondary_cta_type: e.target.value as SiteSettings['secondary_cta_type'],
-                })
-              }
-              className={inputCls}
-            >
-              <option value="modal">Ecosystem Modal</option>
-              <option value="scroll">Scroll Anchor</option>
-              <option value="external">External URL</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Secondary CTA Target</label>
-            <input
-              type="text"
-              value={form.secondary_cta_href}
-              onChange={(e) => setForm({ ...form, secondary_cta_href: e.target.value })}
-              className={`${inputCls} font-mono`}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Sprint Evaluation Toggle & Telegram Alerts */}
-      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">
-          03. Sprint Form Routing & Telegram Bot Alerts
-        </h3>
+        <h3 className="font-mono text-xs text-[#C6FF00]">02. Hero</h3>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#09090B] px-4 py-2.5 text-sm text-zinc-200">
-            <span>Enable Internal 7-Day Sprint Form</span>
-            <input
-              type="checkbox"
-              checked={form.enable_internal_form !== false}
-              onChange={(e) => setForm({ ...form, enable_internal_form: e.target.checked })}
-              className="h-4 w-4 accent-[#C6FF00]"
-            />
-          </label>
-          <div>
-            <label className="block text-xs text-zinc-400">External Form URL (fallback)</label>
-            <input
-              type="url"
-              value={form.external_form_url ?? ''}
-              onChange={(e) => setForm({ ...form, external_form_url: e.target.value })}
-              placeholder="https://tally.so/r/..."
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Telegram Bot Token</label>
-            <input
-              type="password"
-              value={form.telegram_bot_token ?? ''}
-              onChange={(e) => setForm({ ...form, telegram_bot_token: e.target.value })}
-              placeholder="123456:ABC-DEF..."
-              className={`${inputCls} font-mono`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Telegram Chat ID</label>
-            <input
-              type="text"
-              value={form.telegram_chat_id ?? ''}
-              onChange={(e) => setForm({ ...form, telegram_chat_id: e.target.value })}
-              placeholder="-1001234567890"
-              className={`${inputCls} font-mono`}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Community Ecosystem URLs */}
-      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">
-          04. Ecosystem Community Channels (Blank = Auto-Hide)
-        </h3>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs text-zinc-400">Facebook Group URL</label>
-            <input
-              type="url"
-              value={form.facebook_group_url ?? ''}
-              onChange={(e) => setForm({ ...form, facebook_group_url: e.target.value })}
-              placeholder="https://facebook.com/groups/..."
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">WhatsApp Community URL</label>
-            <input
-              type="url"
-              value={form.whatsapp_community_url ?? ''}
-              onChange={(e) => setForm({ ...form, whatsapp_community_url: e.target.value })}
-              placeholder="https://chat.whatsapp.com/..."
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Telegram Channel URL</label>
-            <input
-              type="url"
-              value={form.telegram_channel_url ?? ''}
-              onChange={(e) => setForm({ ...form, telegram_channel_url: e.target.value })}
-              placeholder="https://t.me/..."
-              className={inputCls}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Official Studio Social URLs & B2B Pilot Footer */}
-      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">
-          05. Official Studio Socials & Footer B2B Pilot Link
-        </h3>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label className="block text-xs text-zinc-400">Facebook Page URL</label>
-            <input
-              type="url"
-              value={form.facebook_url ?? ''}
-              onChange={(e) => setForm({ ...form, facebook_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Instagram URL</label>
-            <input
-              type="url"
-              value={form.instagram_url ?? ''}
-              onChange={(e) => setForm({ ...form, instagram_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">LinkedIn URL</label>
-            <input
-              type="url"
-              value={form.linkedin_url}
-              onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">X (Twitter) URL</label>
-            <input
-              type="url"
-              value={form.x_url}
-              onChange={(e) => setForm({ ...form, x_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">GitHub URL</label>
-            <input
-              type="url"
-              value={form.github_url}
-              onChange={(e) => setForm({ ...form, github_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">YouTube URL</label>
-            <input
-              type="url"
-              value={form.youtube_url ?? ''}
-              onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
-              className={inputCls}
-            />
-          </div>
+          {field('Hero Headline (EN)', 'hero_headline_en')}
+          {field('Hero Headline (BN)', 'hero_headline_bn', { bn: true })}
+          {field('Hero Subheadline (EN)', 'hero_subheadline_en', { textarea: 3 })}
+          {field('Hero Subheadline (BN)', 'hero_subheadline_bn', { bn: true, textarea: 3 })}
+          {field(`Primary CTA Label (EN)${NOT_SHOWN}`, 'cta_label_en')}
+          {field(`Primary CTA Label (BN)${NOT_SHOWN}`, 'cta_label_bn', { bn: true })}
+          {field(`Secondary CTA Label (EN)${NOT_SHOWN}`, 'secondary_cta_label_en')}
+          {field(`Secondary CTA Label (BN)${NOT_SHOWN}`, 'secondary_cta_label_bn', { bn: true })}
         </div>
 
-        
-        <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 space-y-4">
+        <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="h-20 w-32 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#09090B]">
               {form.hero_image_url ? (
-                <img src={form.hero_image_url} alt="Hero card preview" className="h-full w-full object-cover" />
+                <img
+                  src={form.hero_image_url}
+                  alt="Hero image preview"
+                  className="h-full w-full object-cover"
+                />
               ) : (
-                <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-600">No Image</div>
+                <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-600">
+                  No Image
+                </div>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-200">Hero Card Photo & Captions (EN / BN)</p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">Upload directly from gallery (auto WebP) or edit caption & alt text.</p>
-              {heroUploadMsg && <p className="mt-1 font-mono text-[11px] text-[#C6FF00]">{heroUploadMsg}</p>}
+              <p className="text-xs font-medium text-zinc-200">Hero Image{NOT_SHOWN}</p>
+              <p className="mt-0.5 text-[11px] text-zinc-500">
+                Upload from gallery (auto WebP) or paste an image URL below. Use a real photo —
+                no stock office shots.
+              </p>
+              {heroUploadMsg && (
+                <p className="mt-1 font-mono text-[11px] text-[#C6FF00]">{heroUploadMsg}</p>
+              )}
               <div className="mt-2">
-                <input ref={heroFileRef} type="file" accept="image/*" onChange={handleHeroPhotoUpload} className="hidden" />
+                <input
+                  ref={heroFileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleHeroPhotoUpload}
+                  className="hidden"
+                />
                 <button
                   type="button"
                   disabled={uploadingHero}
@@ -402,70 +341,68 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >
                   <ImageUp className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>{uploadingHero ? "Uploading..." : "Upload Hero Card Photo"}</span>
+                  <span>{uploadingHero ? 'Uploading...' : 'Upload Hero Image'}</span>
                 </button>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs text-zinc-400">Card Caption (EN)</label>
-              <input type="text" value={form.hero_card_caption_en ?? ""} onChange={(e) => setForm({ ...form, hero_card_caption_en: e.target.value })} placeholder="Founded by Abdullah Al Hadi" className={inputCls} />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Card Caption (BN)</label>
-              <input type="text" value={form.hero_card_caption_bn ?? ""} onChange={(e) => setForm({ ...form, hero_card_caption_bn: e.target.value })} placeholder="প্রতিষ্ঠাতা: আব্দুল্লাহ আল হাদী" className={`${inputCls} font-bangla`} />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Card Subtitle / Location (EN)</label>
-              <input type="text" value={form.hero_card_sub_en ?? ""} onChange={(e) => setForm({ ...form, hero_card_sub_en: e.target.value })} placeholder="Cohort 01 — Active Lab · Sylhet" className={inputCls} />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Card Subtitle / Location (BN)</label>
-              <input type="text" value={form.hero_card_sub_bn ?? ""} onChange={(e) => setForm({ ...form, hero_card_sub_bn: e.target.value })} placeholder="কোহর্ট ০১ — সক্রিয় ল্যাব · সিলেট" className={`${inputCls} font-bangla`} />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Image SEO Alt Text (EN)</label>
-              <input type="text" value={form.hero_image_alt_en ?? ""} onChange={(e) => setForm({ ...form, hero_image_alt_en: e.target.value })} className={inputCls} />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Image SEO Alt Text (BN)</label>
-              <input type="text" value={form.hero_image_alt_bn ?? ""} onChange={(e) => setForm({ ...form, hero_image_alt_bn: e.target.value })} className={`${inputCls} font-bangla`} />
-            </div>
+          <div className="mt-4">
+            {field(`Hero Image URL${NOT_SHOWN}`, 'hero_image_url', { mono: true, placeholder: 'https://…' })}
           </div>
         </div>
+      </section>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs text-zinc-400">Footer B2B Pilot Label (EN)</label>
-            <input
-              type="text"
-              value={form.footer_b2b_label_en ?? ''}
-              onChange={(e) => setForm({ ...form, footer_b2b_label_en: e.target.value })}
-              placeholder="Request a B2B AI Pilot"
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Footer B2B Pilot Label (BN)</label>
-            <input
-              type="text"
-              value={form.footer_b2b_label_bn ?? ''}
-              onChange={(e) => setForm({ ...form, footer_b2b_label_bn: e.target.value })}
-              placeholder="B2B এআই পাইলট অনুরোধ করুন"
-              className={`${inputCls} font-bangla`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400">Footer B2B Pilot URL</label>
-            <input
-              type="url"
-              value={form.footer_b2b_url ?? ''}
-              onChange={(e) => setForm({ ...form, footer_b2b_url: e.target.value })}
-              placeholder="https://future-builders-venture.vercel.app/#apply-section"
-              className={inputCls}
-            />
-          </div>
+      {/* Google Forms */}
+      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
+        <h3 className="font-mono text-xs text-[#C6FF00]">03. Forms</h3>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+          The custom forms on this website post to one Google Apps Script endpoint. The three
+          Google Form links below are a secondary fallback for the join / client-work /
+          founding-partner buttons. Responses go to your Google account email; leave empty to
+          fall back to email.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4">
+          {field('Apps Script form endpoint (/exec URL)', 'apps_script_form_endpoint', {
+            type: 'url',
+            mono: true,
+            placeholder: 'https://script.google.com/macros/s/…/exec',
+            help: 'Custom website forms post here; responses land in your Google Sheet/email. Leave empty and the forms fall back to the Google Form links / email below.',
+          })}
+          {field('Base — join the FBVS base (Google Form URL)', 'base_form_url', {
+            type: 'url',
+            mono: true,
+            placeholder: 'https://forms.gle/…',
+            help: formHelp,
+          })}
+          {field('Client work — start a project (Google Form URL)', 'client_form_url', {
+            type: 'url',
+            mono: true,
+            placeholder: 'https://forms.gle/…',
+            help: formHelp,
+          })}
+          {field('Founding partner — apply to join the team (Google Form URL)', 'partner_form_url', {
+            type: 'url',
+            mono: true,
+            placeholder: 'https://forms.gle/…',
+            help: formHelp,
+          })}
+        </div>
+      </section>
+
+      {/* Socials */}
+      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
+        <h3 className="font-mono text-xs text-[#C6FF00]">04. Official Socials</h3>
+        <p className="mt-2 text-xs text-zinc-400">
+          Saved to the CMS, but the site footer links are currently fixed in code, so editing
+          these does not change the site yet{NOT_SHOWN}. Only channels that actually exist.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {field(`Facebook URL${NOT_SHOWN}`, 'facebook_url', { type: 'url', placeholder: 'https://facebook.com/…' })}
+          {field(`Instagram URL${NOT_SHOWN}`, 'instagram_url', {
+            type: 'url',
+            placeholder: 'https://instagram.com/futurebuildersvs',
+          })}
+          {field(`GitHub URL${NOT_SHOWN}`, 'github_url', { type: 'url', placeholder: 'https://github.com/…' })}
         </div>
       </section>
     </form>

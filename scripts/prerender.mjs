@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const ORIGIN = 'https://future-builders-venture.vercel.app';
 const DEFINITION =
-  'Future Builders Venture Studio (FBVS) is a Day-0, audience-first AI venture studio in Bangladesh, founded by Abdullah Al Hadi, that is building its founding team first, then will use a free utility to learn real pain points from business owners, e-commerce sellers, and startup founders before building an MVP for closed beta — it is not an agency.';
+  'Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.';
 
 const orgGraph = [
   {
@@ -20,7 +20,7 @@ const orgGraph = [
     alternateName: 'FBVS',
     url: `${ORIGIN}/`,
     logo: `${ORIGIN}/icon-512.png`,
-    image: `${ORIGIN}/logo.png`,
+    image: `${ORIGIN}/og-image.png`,
     description: DEFINITION,
     email: 'fbventure.contact@gmail.com',
     founder: { '@id': `${ORIGIN}/founder/abdullah-al-hadi#person` },
@@ -53,7 +53,7 @@ const orgGraph = [
     email: 'fbventure.contact@gmail.com',
     nationality: { '@type': 'Country', name: 'Bangladesh' },
     description:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
   },
 ];
 
@@ -70,17 +70,17 @@ const nav = `<nav><a href="/">Home</a> · <a href="/about">About FBVS</a> · <a 
 const routes = [
   {
     path: '/about',
-    title: 'About FBVS | Audience-First Venture Studio, Bangladesh',
+    title: 'About FBVS | Day-0 Venture Studio, Bangladesh',
     description:
-      'What Future Builders Venture Studio (FBVS) is, who it is for, and its honest Day-0 stage: team first, free utility, pain points, MVP, closed beta. Not an agency.',
+      'What Future Builders Venture Studio (FBVS) is and its honest Day-0 stage: founding team first, a user base open to everyone, problems from the base, closed/beta testing, launch through the base. Client work is the revenue model, not the main purpose.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('About FBVS', '/about')],
     body: `<header><h1>About Future Builders Venture Studio (FBVS)</h1><p>${DEFINITION}</p></header><main>
       <section><h2>What stage is FBVS at?</h2><p>Day-0, as of December 2026: the founding team is being built first. No product has launched yet, and FBVS does not claim clients, revenue, or funding.</p></section>
-      <section><h2>Is FBVS an agency?</h2><p>No. FBVS is not an agency and does not take custom client work. It builds its own products through its own audience-first process.</p></section>
-      <section><h2>Who is FBVS building for?</h2><p>Business owners, e-commerce sellers, and startup founders — starting in Bangladesh. It is not limited to F-commerce sellers.</p></section>
-      <section><h2>How does the FBVS model work?</h2><ol><li>Build a tight founding team.</li><li>Offer a free utility to build a real base.</li><li>Learn the base's actual pain points.</li><li>Build an MVP.</li><li>Closed beta with that base, then launch through it.</li></ol></section>
+      <section><h2>Does FBVS take client work?</h2><p>Yes — client work is our revenue model, not our main purpose. The main purpose is building our own products from the problems of a user base that is open to everyone.</p></section>
+      <section><h2>Who can join the FBVS base?</h2><p>Everyone: clients, community and social users, free-utility users, and ordinary people. The base is not limited to clients or any one group — its real problems decide what FBVS builds.</p></section>
+      <section><h2>How does the FBVS model work?</h2><ol><li>Build the founding team first.</li><li>Grow a user base open to everyone.</li><li>Learn the base's real problems.</li><li>Build the product those problems point to.</li><li>Closed/beta testing with the base, then launch through it with near-zero ad spend.</li></ol><p>Ventures are exploring/in validation; nothing is claimed as launched before it is.</p></section>
       <section><h2>Who founded FBVS?</h2><p><a href="/founder/abdullah-al-hadi">Abdullah Al Hadi</a> founded Future Builders Venture Studio (FBVS) in Bangladesh.</p></section>
       ${nav}</main>`,
   },
@@ -88,7 +88,7 @@ const routes = [
     path: '/founder/abdullah-al-hadi',
     title: 'Abdullah Al Hadi | Founder, Future Builders Venture Studio (FBVS)',
     description:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh building its founding team first.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
     ogType: 'profile',
     lang: 'en',
     extraGraph: [
@@ -102,8 +102,8 @@ const routes = [
       },
       breadcrumb('Abdullah Al Hadi', '/founder/abdullah-al-hadi'),
     ],
-    body: `<header><img src="/abdullah-al-hadi.jpg" alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)" width="400" height="400" /><h1>Abdullah Al Hadi — Founder of FBVS</h1><p>Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh.</p></header><main>
-      <section><h2>About Abdullah Al Hadi</h2><p>Abdullah Al Hadi founded Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is building its founding team first, then will use a free utility to learn real pain points from business owners, e-commerce sellers, and startup founders before building an MVP for closed beta. FBVS is not an agency.</p></section>
+    body: `<header><img src="/abdullah-al-hadi.jpg" alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)" width="400" height="400" /><h1>Abdullah Al Hadi — Founder of FBVS</h1><p>Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh.</p></header><main>
+      <section><h2>About Abdullah Al Hadi</h2><p>Abdullah Al Hadi founded Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is building its founding team before the product, then a user base open to everyone whose real problems decide what gets built and tested in closed/beta. Client work is the revenue model, not the main purpose.</p></section>
       ${nav}</main>`,
   },
   // /team is intentionally NOT prerendered: vercel.json rewrites it to
@@ -111,28 +111,28 @@ const routes = [
   // would shadow that rewrite — Vercel serves the filesystem first.
   {
     path: '/join',
-    title: 'Join FBVS | Founding Partner Roles, Venture Studio Bangladesh',
+    title: 'Join FBVS | Founding Partner Roles, Bangladesh',
     description:
-      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 stage, ownership-first terms explained plainly. Email fbventure.contact@gmail.com.',
+      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('Join FBVS', '/join')],
     body: `<header><h1>Join Future Builders Venture Studio (FBVS)</h1><p>${DEFINITION}</p></header><main>
       <section><h2>How can I join FBVS?</h2><p>FBVS is recruiting founding partners while the team is being built. Email <a href="mailto:fbventure.contact@gmail.com">fbventure.contact@gmail.com</a> with who you are, what you can own, and how much time you can genuinely give.</p></section>
-      <section><h2>Does FBVS pay a fixed salary?</h2><p>No fixed salary at this Day-0 stage, including for the founder. Terms are ownership-first and are explained plainly before anyone commits — only apply if that works for you.</p></section>
+      <section><h2>What are the founding partner terms?</h2><p>No fixed salary at this Day-0 stage: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Only apply if that works for you.</p></section>
       <section><h2>Who should apply?</h2><p>People who can own growth and distribution, sales, operations, or product building, and who want to build from Day-0 rather than join a finished company.</p></section>
       ${nav}</main>`,
   },
   {
     path: '/bn',
-    title: 'Future Builders Venture Studio (FBVS) | বাংলাদেশের AI Venture Studio',
+    title: 'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio',
     description:
-      'FBVS বাংলাদেশের Day-0, audience-first AI venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। Agency নয় — আগে founding team, তারপর free utility থেকে MVP।',
+      'FBVS বাংলাদেশের একটি Day-0 venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team, তারপর সবার জন্য খোলা user base — তাদের আসল সমস্যা থেকেই product। Client work হলো revenue model, মূল উদ্দেশ্য নয়।',
     ogType: 'website',
     lang: 'bn',
     extraGraph: [breadcrumb('বাংলা', '/bn')],
-    body: `<header><h1>Future Builders Venture Studio (FBVS)</h1><p>Future Builders Venture Studio (FBVS) বাংলাদেশের একটি Day-0, audience-first AI venture studio। প্রতিষ্ঠাতা Abdullah Al Hadi। এটা কোনো agency নয় — client-এর কাজ নেওয়া হয় না।</p></header><main>
-      <section><h2>এখন কোন পর্যায়ে আছে?</h2><p>এখন চলছে founding team গড়ার পর্যায়। Team তৈরি হলে প্রথমে একটি free utility দিয়ে business owner, e-commerce seller আর startup founder-দের আসল সমস্যাগুলো বোঝা হবে। তারপর সেই সমস্যা থেকেই MVP, এরপর closed beta। কোনো product এখনো launch হয়নি — এটা আমরা লুকাই না।</p></section>
+    body: `<header><h1>Future Builders Venture Studio (FBVS)</h1><p>Future Builders Venture Studio (FBVS) বাংলাদেশের একটি Day-0 venture studio। প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team গড়া হচ্ছে, product তার পরে। Client work হলো revenue model, মূল উদ্দেশ্য নয়।</p></header><main>
+      <section><h2>এখন কোন পর্যায়ে আছে?</h2><p>এখন চলছে founding team গড়ার পর্যায়। তারপর সবার জন্য খোলা একটি user base — client, community/social user, free-utility user, সাধারণ মানুষ সবাই। তাদের আসল সমস্যা থেকেই product তৈরি হবে, closed/beta testing-ও সেই base-এর সঙ্গেই, launch-ও base দিয়েই, প্রায় শূন্য ad খরচে। কোনো product এখনো launch হয়নি — venture গুলো exploring/in validation পর্যায়ে আছে।</p></section>
       <section><h2>যোগ দিতে চান?</h2><p>যারা শুরুর দিন থেকে founding partner হিসেবে গড়তে চান, তাদের জন্যই এই সময়টা। <a href="/join">Join FBVS</a> দেখুন, অথবা email করুন: <a href="mailto:fbventure.contact@gmail.com">fbventure.contact@gmail.com</a></p></section>
       ${nav}</main>`,
   },
@@ -141,52 +141,96 @@ const routes = [
 const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 
 function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return s
+    .replace(/&/g, () => '&amp;')
+    .replace(/"/g, () => '&quot;')
+    .replace(/</g, () => '&lt;');
 }
 
 function render(route) {
   const url = `${ORIGIN}${route.path}`;
+  // Escape "<" so CMS-style text can never break out of the script tag.
   const jsonLd = JSON.stringify(
     { '@context': 'https://schema.org', '@graph': [...orgGraph, ...route.extraGraph] },
     null,
     2
-  );
+  )
+    .replace(/</g, () => '\\u003c')
+    .replace(/>/g, () => '\\u003e')
+    .replace(/&/g, () => '\\u0026');
+  // Replacer functions everywhere: a string replacement would interpret
+  // "$&" / "$'" etc. inside route/CMS-style content as substitution
+  // patterns and corrupt the output.
   let html = template;
-  html = html.replace(/<html lang="[^"]*"/, `<html lang="${route.lang}"`);
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(route.title)}</title>`);
+  html = html.replace(/<html lang="[^"]*"/, () => `<html lang="${route.lang}"`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(route.title)}</title>`);
   html = html.replace(
     /<meta name="description" content="[^"]*" \/>/,
-    `<meta name="description" content="${esc(route.description)}" />`
+    () => `<meta name="description" content="${esc(route.description)}" />`
   );
   html = html.replace(
     /<link rel="canonical" href="[^"]*" \/>/,
-    `<link rel="canonical" href="${url}" />`
+    () => `<link rel="canonical" href="${url}" />`
   );
-  html = html.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${route.ogType}" />`);
-  html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`);
-  html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(route.title)}" />`);
+  // Assert the two identity tags really landed; a template change that
+  // breaks these patterns must fail the build, not ship wrong SEO.
+  if (!html.includes(`<title>${esc(route.title)}</title>`)) {
+    throw new Error(`prerender ${route.path}: <title> was not replaced`);
+  }
+  if (!html.includes(`<link rel="canonical" href="${url}" />`)) {
+    throw new Error(`prerender ${route.path}: canonical was not replaced`);
+  }
+  // hreflang alternates exist only for the home (en) <-> /bn pair.
+  // Every other route must not claim the home page as its alternate.
+  if (route.path !== '/bn') {
+    html = html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, () => '');
+  }
+  html = html.replace(
+    /<meta property="og:image" content="[^"]*" \/>/,
+    () => `<meta property="og:image" content="${ORIGIN}/og-image.png" />`
+  );
+  html = html.replace(
+    /<meta name="twitter:image" content="[^"]*" \/>/,
+    () => `<meta name="twitter:image" content="${ORIGIN}/og-image.png" />`
+  );
+  html = html.replace(
+    /<meta property="og:type" content="[^"]*" \/>/,
+    () => `<meta property="og:type" content="${route.ogType}" />`
+  );
+  html = html.replace(
+    /<meta property="og:url" content="[^"]*" \/>/,
+    () => `<meta property="og:url" content="${url}" />`
+  );
+  html = html.replace(
+    /<meta property="og:title" content="[^"]*" \/>/,
+    () => `<meta property="og:title" content="${esc(route.title)}" />`
+  );
   html = html.replace(
     /<meta property="og:description" content="[^"]*" \/>/,
-    `<meta property="og:description" content="${esc(route.description)}" />`
+    () => `<meta property="og:description" content="${esc(route.description)}" />`
   );
   html = html.replace(
     /<meta name="twitter:title" content="[^"]*" \/>/,
-    `<meta name="twitter:title" content="${esc(route.title)}" />`
+    () => `<meta name="twitter:title" content="${esc(route.title)}" />`
   );
   html = html.replace(
     /<meta name="twitter:description" content="[^"]*" \/>/,
-    `<meta name="twitter:description" content="${esc(route.description)}" />`
+    () => `<meta name="twitter:description" content="${esc(route.description)}" />`
   );
   if (route.lang === 'bn') {
-    html = html.replace(/<meta property="og:locale" content="[^"]*" \/>/, '<meta property="og:locale" content="bn_BD" />');
+    html = html.replace(
+      /<meta property="og:locale" content="[^"]*" \/>/,
+      () => '<meta property="og:locale" content="bn_BD" />'
+    );
   }
   html = html.replace(
     /<!--SEO_JSONLD_START-->[\s\S]*?<!--SEO_JSONLD_END-->/,
-    `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
+    () =>
+      `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
   );
   html = html.replace(
     /<!--SEO_STATIC_START-->[\s\S]*?<!--SEO_STATIC_END-->/,
-    `<!--SEO_STATIC_START-->\n${route.body}\n      <!--SEO_STATIC_END-->`
+    () => `<!--SEO_STATIC_START-->\n${route.body}\n      <!--SEO_STATIC_END-->`
   );
   return html;
 }
@@ -210,7 +254,7 @@ const notFound = render({
   body: `<header><h1>Page not found</h1><p>This page does not exist on Future Builders Venture Studio (FBVS).</p></header><main>${nav}</main>`,
 }).replace(
   /<meta name="robots" content="[^"]*" \/>/,
-  '<meta name="robots" content="noindex, follow" />'
+  () => '<meta name="robots" content="noindex, follow" />'
 );
 fs.writeFileSync(path.join(dist, '404.html'), notFound);
 console.log('prerendered /404.html');

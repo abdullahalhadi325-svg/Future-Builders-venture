@@ -108,3 +108,8 @@ icoSizes.forEach((s, i) => {
 });
 writeFileSync(join(pub, 'favicon.ico'), Buffer.concat([head, ...pngs]));
 console.log('icons generated: favicon.ico, favicon-48/96, icon-192/512, apple-touch-icon');
+
+// Share image: write the embedded 1200x630 og-image.png into public/
+const { OG_IMAGE_BASE64 } = await import('./og-image-data.mjs');
+writeFileSync(join(pub, 'og-image.png'), Buffer.from(OG_IMAGE_BASE64, 'base64'));
+console.log('og-image.png written');

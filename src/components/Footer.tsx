@@ -1,138 +1,188 @@
-import React from 'react';
+import type { ElementType } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Facebook, Github, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { ArrowUpRight, Facebook, Github, Instagram } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
+import { OFFICIAL_EMAIL } from '../lib/forms';
+import type { FormKind } from '../lib/forms';
 
-function XMarkIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M4 4l16 16" />
-      <path d="M20 4L4 20" />
-    </svg>
-  );
+/**
+ * Only the verified FBVS accounts are ever linked: Facebook (share
+ * link), Instagram and GitHub — no X. CMS social fields are used
+ * when they match those verified accounts; anything else (empty,
+ * placeholder, or a different handle) falls back to the verified URL.
+ */
+const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementType }[] = [
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    url: 'https://www.facebook.com/share/1AQhZvKXAo/',
+    icon: Facebook,
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    url: 'https://www.instagram.com/futurebuildersvs',
+    icon: Instagram,
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    url: 'https://github.com/futurebuildersvs',
+    icon: Github,
+  },
+];
+
+const VERIFIED_PATTERNS: Record<string, RegExp> = {
+  facebook: /^https:\/\/(www\.)?facebook\.com\/share\/1AQhZvKXAo\/?$/,
+  instagram: /^https:\/\/(www\.)?instagram\.com\/futurebuildersvs\/?$/,
+  github: /^https:\/\/(www\.)?github\.com\/futurebuildersvs\/?$/,
+};
+
+function verifiedSocialUrl(id: string, cmsUrl: string | undefined, fallback: string): string {
+  const candidate = (cmsUrl ?? '').trim();
+  return candidate && VERIFIED_PATTERNS[id]?.test(candidate) ? candidate : fallback;
 }
 
+const DOOR_LINKS: { kind: FormKind; labelEn: string; labelBn: string }[] = [
+  { kind: 'base', labelEn: 'Join the base', labelBn: 'Base-এ যোগ দিন' },
+  { kind: 'client', labelEn: 'Client work', labelBn: 'Client-এর কাজ' },
+  { kind: 'partner', labelEn: 'Founding partner', labelBn: 'Founding partner' },
+];
+
+const PAGE_LINKS = [
+  { to: '/about', labelEn: 'About FBVS', labelBn: 'FBVS সম্পর্কে' },
+  { to: '/founder/abdullah-al-hadi', labelEn: 'Abdullah Al Hadi, Founder', labelBn: 'Abdullah Al Hadi, প্রতিষ্ঠাতা' },
+  { to: '/team', labelEn: 'Team', labelBn: 'টিম' },
+  { to: '/join', labelEn: 'Join FBVS', labelBn: 'FBVS-এ যোগ দিন' },
+  { to: '/bn', labelEn: 'বাংলা', labelBn: 'বাংলা' },
+];
+
 export function Footer() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { data } = useStudioData();
-  const { site_settings: settings } = data;
-
-  const officialSocials = [
-    { id: 'facebook', label: 'Facebook', url: settings.facebook_url, icon: Facebook },
-    { id: 'instagram', label: 'Instagram', url: settings.instagram_url, icon: Instagram },
-    { id: 'linkedin', label: 'LinkedIn', url: settings.linkedin_url, icon: Linkedin },
-    { id: 'x', label: 'X', url: settings.x_url, icon: XMarkIcon },
-    { id: 'github', label: 'GitHub', url: settings.github_url, icon: Github },
-    { id: 'youtube', label: 'YouTube', url: settings.youtube_url, icon: Youtube },
-  ].filter((item) => Boolean(item.url && item.url.trim().length > 0));
-
-  const b2bLabel = t(
-    settings.footer_b2b_label_en || 'Request a B2B AI Pilot',
-    settings.footer_b2b_label_bn || 'B2B এআই পাইলট অনুরোধ করুন'
-  );
-  const b2bUrl = settings.footer_b2b_url?.trim() || '';
+  const settings = data.site_settings;
+  const socials = VERIFIED_SOCIALS.map((social) => ({
+    ...social,
+    url: verifiedSocialUrl(
+      social.id,
+      social.id === 'facebook'
+        ? settings.facebook_url
+        : social.id === 'instagram'
+          ? settings.instagram_url
+          : settings.github_url,
+      social.url
+    ),
+  }));
 
   return (
     <footer className="relative z-10 border-t border-white/[0.08] bg-[#050505]/95">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-10 md:flex-row md:items-start">
-          {/* Brand Identity */}
           <div className="max-w-md">
-            <Link to="/" className="inline-flex items-center gap-2.5">
+            <Link to="/" className="inline-flex min-h-[44px] items-center gap-2.5">
               <BrandMark size={30} />
               <span className="font-display text-base font-semibold tracking-tight text-[#F5F5F7]">
                 Future Builders Venture Studio (FBVS)
               </span>
             </Link>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-400">
-              {t(settings.tagline_en, settings.tagline_bn)}.
+            <p
+              className={`mt-3 text-sm text-zinc-400 ${
+                lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-relaxed'
+              }`}
+            >
+              {t(
+                'Day 0 in Bangladesh. We are building the founding team and an open user base first, and client work will pay the bills while we build.',
+                'বাংলাদেশে Day 0। আগে founding team আর সবার জন্য খোলা user base গড়ছি, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
+              )}
             </p>
-            <p className="mt-3 font-mono text-xs text-zinc-500">
-              {t(settings.location_en, settings.location_bn)}
+            <p className="mt-2 font-mono text-xs text-zinc-400">
+              {t('Bangladesh', 'বাংলাদেশ')}
             </p>
-            <p className="mt-3 text-sm text-zinc-400">
-              <a href="mailto:fbventure.contact@gmail.com" className="hover:text-[#C6FF00]">
-                fbventure.contact@gmail.com
+            <p className="mt-2 text-sm">
+              <a
+                href={`mailto:${OFFICIAL_EMAIL}`}
+                className="inline-flex min-h-[44px] items-center text-zinc-300 hover:text-[#C6FF00]"
+              >
+                {OFFICIAL_EMAIL}
               </a>
             </p>
-            <nav aria-label="FBVS pages" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-400">
-              <Link to="/about" className="hover:text-[#C6FF00]">About FBVS</Link>
-              <Link to="/founder/abdullah-al-hadi" className="hover:text-[#C6FF00]">Abdullah Al Hadi, Founder</Link>
-              <Link to="/team" className="hover:text-[#C6FF00]">Team</Link>
-              <Link to="/join" className="hover:text-[#C6FF00]">Join FBVS</Link>
-              <Link to="/bn" className="hover:text-[#C6FF00]">বাংলা</Link>
+            <nav
+              aria-label={t('FBVS pages', 'FBVS-এর পেজ')}
+              className="-ml-2 flex flex-wrap gap-x-2 text-sm text-zinc-400"
+            >
+              {PAGE_LINKS.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="inline-flex min-h-[44px] items-center px-2 hover:text-[#C6FF00]"
+                >
+                  {t(link.labelEn, link.labelBn)}
+                </Link>
+              ))}
             </nav>
           </div>
 
-          {/* Official Studio Social Icons & High-Status B2B Pilot Link */}
-          <div className="flex flex-col items-start gap-5 md:items-end">
-            {officialSocials.length > 0 && (
-              <div>
-                <p className="font-mono text-xs text-zinc-500 md:text-right">
-                  {t('Official Studio Channels', 'অফিশিয়াল স্টুডিও চ্যানেল')}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2 md:justify-end">
-                  {officialSocials.map((social) => {
-                    const Icon = social.icon;
-                    return (
-                      <a
-                        key={social.id}
-                        href={social.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Future Builders Venture Studio (FBVS) on ${social.label}`}
-                        className="glass-icon-box"
-                      >
-                        <Icon className="h-4 w-4" strokeWidth={1.5} />
-                      </a>
-                    );
-                  })}
-                </div>
+          <div className="flex flex-col items-start gap-6 md:items-end">
+            <div>
+              <p className="font-mono text-xs text-zinc-400 md:text-right">
+                {t('Official FBVS accounts', 'FBVS-এর অফিশিয়াল অ্যাকাউন্ট')}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2 md:justify-end">
+                {socials.map((social) => {
+                  const Icon = social.icon;
+                  return (
+                    <a
+                      key={social.id}
+                      href={social.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Future Builders Venture Studio (FBVS) on ${social.label}`}
+                      title={social.label}
+                      className="glass-icon-box"
+                      style={{ width: 44, height: 44 }}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  );
+                })}
               </div>
-            )}
+            </div>
 
-            {/* High-Status B2B Pilot Link (auto-hides if cleared in CMS) */}
-            {b2bUrl.length > 0 && (
-              <a
-                href={b2bUrl}
-                target={b2bUrl.startsWith('http') ? '_blank' : undefined}
-                rel={b2bUrl.startsWith('http') ? 'noreferrer' : undefined}
-                className="group btn-liquid-glass inline-flex min-h-[42px] items-center gap-2.5 rounded-full px-5 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
-              >
-                <span>{b2bLabel}</span>
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 text-zinc-400 transition-colors group-hover:text-[#C6FF00]"
-                  strokeWidth={1.75}
-                />
-              </a>
-            )}
+            <nav
+              aria-label={t('Ways to join FBVS', 'FBVS-এ যুক্ত হওয়ার উপায়')}
+              className="flex flex-col items-start gap-1 md:items-end"
+            >
+              {DOOR_LINKS.map((door) => (
+                <Link
+                  key={door.kind}
+                  to="/join"
+                  state={{ door: door.kind }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm text-zinc-300 hover:text-[#C6FF00]"
+                >
+                  <span>{t(door.labelEn, door.labelBn)}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              ))}
+            </nav>
+
+            <Link
+              to="/join"
+              state={{ door: 'client' }}
+              className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-5 py-2 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
+            >
+              <span>{t('Need a website or tool for your business?', 'ব্যবসার জন্য website বা tool লাগবে?')}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/[0.06] pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
+        <div className="mt-12 border-t border-white/[0.06] pt-6 text-xs text-zinc-400">
           <p>
             © {new Date().getFullYear()} Future Builders Venture Studio (FBVS).{' '}
             {t('All rights reserved.', 'সর্বস্বত্ব সংরক্ষিত।')}
           </p>
-          <a
-            href="https://future-builders-venture.vercel.app"
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono transition-colors hover:text-[#C6FF00]"
-          >
-            future-builders-venture.vercel.app
-          </a>
         </div>
       </div>
     </footer>

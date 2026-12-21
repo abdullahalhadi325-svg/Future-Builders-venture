@@ -1,23 +1,24 @@
 # Future Builders Venture Studio (FBVS)
 
-> Future Builders Venture Studio (FBVS) is a Day-0, audience-first AI venture studio in Bangladesh, founded by Abdullah Al Hadi, that is building its founding team first, then will use a free utility to learn real pain points from business owners, e-commerce sellers, and startup founders before building an MVP for closed beta — it is not an agency.
+> Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.
 
 ## Key facts
 - Name: Future Builders Venture Studio (FBVS)
 - Founder: Abdullah Al Hadi
 - Location: Bangladesh
-- Stage: Day-0, team-building (December 2026). No product has launched yet.
-- Model: audience-first — founding team, free utility, real pain points, MVP, closed beta, launch through the base
-- Audience: business owners, e-commerce sellers, and startup founders (not only F-commerce)
-- Not an agency: FBVS does not take custom client/agency work.
+- Stage: Day-0, team-building (December 2026). No product has launched yet; ventures are exploring/in validation.
+- Model: founding team first, then a user base open to everyone; the base's real problems decide the product; closed/beta testing in the base; launch through the base with near-zero ad spend
+- Base: open to everyone — clients, community and social users, free-utility users, ordinary people (not clients only)
+- Client work: yes, as the revenue model — not the main purpose
+- Founding partner terms: no fixed salary; 30% commission for the first 3 months; written equity/profit-share after 90 days
 - Contact: fbventure.contact@gmail.com
 
 ## Pages
 - [Home](https://future-builders-venture.vercel.app/): what FBVS is and its current stage
-- [About](https://future-builders-venture.vercel.app/about): model, audience, and honest Day-0 status
+- [About](https://future-builders-venture.vercel.app/about): model, base, and honest Day-0 status
 - [Founder — Abdullah Al Hadi](https://future-builders-venture.vercel.app/founder/abdullah-al-hadi)
 - [Team](https://future-builders-venture.vercel.app/team): confirmed founding-team members only
-- [Join](https://future-builders-venture.vercel.app/join): founding-partner roles and how to apply
+- [Join](https://future-builders-venture.vercel.app/join): founding-partner roles, terms, and how to apply
 - [বাংলা](https://future-builders-venture.vercel.app/bn): Bengali introduction to FBVS
 
 ## Social

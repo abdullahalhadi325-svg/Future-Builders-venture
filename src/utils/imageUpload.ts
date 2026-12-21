@@ -28,14 +28,23 @@ export interface CompressedUploadResult {
 /**
  * Compresses an uploaded image via HTML5 Canvas to WebP (max 800px, quality 0.82),
  * renames using the SEO slug convention, and uploads to Supabase Storage `avatars` bucket.
- * Falls back cleanly to an inline WebP data URL if Supabase Storage is not configured.
+ * Inline WebP data URL only when Supabase is not configured at all: if it
+ * is configured and the upload fails, this throws — silently storing a
+ * base64 blob in the database would bloat every row that references it.
  */
 export async function compressAndUploadAvatar(
   file: File,
   memberName: string,
   memberRole: string
 ): Promise<CompressedUploadResult> {
-  const fileName = buildSeoAvatarFileName(memberName, memberRole);
+  // Unique suffix so re-uploading the same name+role never overwrites
+  // the previous image (buildSeoAvatarFileName stays deterministic for
+  // the admin slug preview).
+  const uniqueSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const fileName = buildSeoAvatarFileName(memberName, memberRole).replace(
+    /\.webp$/,
+    `-${uniqueSuffix}.webp`
+  );
 
   const imageBitmap = await new Promise<HTMLImageElement>((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
@@ -81,28 +90,28 @@ export async function compressAndUploadAvatar(
   });
 
   if (isSupabaseConfigured && supabase) {
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, webpBlob, {
-          contentType: 'image/webp',
-          upsert: true,
-        });
-
-      if (!uploadError) {
-        const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
-        if (data?.publicUrl) {
-          return {
-            publicUrl: `${data.publicUrl}?v=${Date.now()}`,
-            fileName,
-            uploadedToStorage: true,
-            bytes: webpBlob.size,
-          };
-        }
-      }
-    } catch {
-      // Fall through cleanly to local WebP preview URL
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(fileName, webpBlob, {
+        contentType: 'image/webp',
+        upsert: false,
+      });
+    if (uploadError) {
+      throw new Error(
+        `Supabase Storage upload failed (${uploadError.message}). ` +
+          'Nothing was saved as a fallback — check the avatars bucket/policies and try again.'
+      );
     }
+    const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+    if (!data?.publicUrl) {
+      throw new Error('Supabase Storage upload succeeded but no public URL was returned.');
+    }
+    return {
+      publicUrl: data.publicUrl,
+      fileName,
+      uploadedToStorage: true,
+      bytes: webpBlob.size,
+    };
   }
 
   const dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
