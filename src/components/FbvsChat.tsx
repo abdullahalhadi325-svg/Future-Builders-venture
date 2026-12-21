@@ -90,6 +90,8 @@ interface FaqEntry {
   id: string;
   keywords: string[];
   answer: (settings: SiteSettings) => Record<Language, string>;
+  /** Shorter different-angle reply when the same intent is asked again. */
+  repeat?: (settings: SiteSettings) => Record<Language, string>;
   /** Only match short messages (greetings, thanks). */
   shortOnly?: boolean;
 }
@@ -116,8 +118,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
     ],
     shortOnly: true,
     answer: () => ({
-      en: 'I am the FBVS assistant — the AI guide for Future Builders Venture Studio. I answer questions about joining as a founding partner, client work, and the base, and point you to the right form. For anything beyond that, the team replies by email.',
-      bn: 'আমি FBVS-এর সহকারী — Future Builders Venture Studio-এর AI গাইড। ফাউন্ডিং পার্টনার হিসেবে যোগ দেওয়া, ক্লায়েন্ট কাজ আর বেস সম্পর্কে উত্তর দিই, সঠিক ফর্মটাও দেখিয়ে দিই। এর বাইরের বিষয়ে টিম ইমেইলে উত্তর দেয়।',
+      en: 'I am the FBVS assistant. I can explain partner joining, client work and the base, and point you to the right form.',
+      bn: 'আমি FBVS-এর সহকারী। পার্টনার হিসেবে যোগ দেওয়া, ক্লায়েন্ট কাজ আর বেস নিয়ে বুঝিয়ে দিতে পারি, সঠিক ফর্মটাও দেখিয়ে দেব।',
     }),
   },
   {
@@ -209,11 +211,15 @@ const FAQ_ENTRIES: FaqEntry[] = [
     keywords: [
       'partner', 'পার্টনার', 'co-founder', 'cofounder', 'founding',
       'টিমে যোগ', 'team e join', 'chakri', 'চাকরি', 'job', 'নিয়োগ',
-      'vacancy', 'internship', 'ইন্টার্ন',
+      'vacancy', 'internship', 'ইন্টার্ন', 'marketing', 'মার্কেটিং', 'growth', 'sales', 'সেলস', 'development', 'ডেভেলপমেন্ট', 'design', 'ডিজাইন',
     ],
     answer: (settings) => ({
-      en: `FBVS is Day-0: the founding team is being built first, then the ideas move forward through that team. Partners work remotely about 1.5–2 hours a day, with no fixed salary — 30% commission on work/sales brought in the first 3 months, written equity/profit-share after 90 days. Apply here: ${formLink(settings, 'partner')}`,
-      bn: `FBVS এখন Day-0: আগে ফাউন্ডিং টিম গড়া হচ্ছে, তারপর সেই টিম দিয়েই আইডিয়া এগোবে। পার্টনাররা রিমোটে দিনে প্রায় ১.৫–২ ঘণ্টা কাজ করেন, ফিক্সড বেতন নেই — প্রথম ৩ মাসে আনা কাজ/সেলসে ৩০% কমিশন, ৯০ দিন পর লিখিত equity/profit-share। আবেদন করুন: ${formLink(settings, 'partner')}`,
+      en: `Yes, you can join as a founding partner — remote, about 1.5–2 hours a day. No fixed salary; 30% commission on work you bring in the first 3 months, written equity/profit-share after 90 days. Apply here: ${formLink(settings, 'partner')}`,
+      bn: `হ্যাঁ, ফাউন্ডিং পার্টনার হিসেবে যোগ দিতে পারবেন — রিমোটে দিনে প্রায় ১.৫–২ ঘণ্টা। ফিক্সড বেতন নেই; প্রথম ৩ মাসে আনা কাজে ৩০% কমিশন, ৯০ দিন পর লিখিত equity/profit-share। আবেদন করুন: ${formLink(settings, 'partner')}`,
+    }),
+    repeat: (settings) => ({
+      en: `Short version: apply through the partner form and tell us your area and daily time. ${formLink(settings, 'partner')}`,
+      bn: `সংক্ষেপে: পার্টনার ফর্মে আপনার কাজের দিক আর প্রতিদিনের সময়টা লিখে আবেদন করুন। ${formLink(settings, 'partner')}`,
     }),
   },
   {
@@ -222,8 +228,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'base', 'বেস', 'community', 'কমিউনিটি', 'member', 'মেম্বার', 'সদস্য',
     ],
     answer: (settings) => ({
-      en: `The FBVS base is open to everyone — clients, community and social users, free-utility users, and ordinary people. It is not clients-only. The base tests products in closed beta and carries launches, which keeps ad costs low. Join here: ${formLink(settings, 'base')}`,
-      bn: `FBVS বেস সবার জন্য খোলা — ক্লায়েন্ট, কমিউনিটি ও সোশ্যাল ব্যবহারকারী, ফ্রি-ইউটিলিটি ব্যবহারকারী এবং সাধারণ মানুষ। শুধু ক্লায়েন্টদের জন্য নয়। এই বেসই closed beta-তে প্রোডাক্ট টেস্ট করে ও লঞ্চ এগিয়ে নেয়, ফলে বিজ্ঞাপনের খরচ কমে। যোগ দিন: ${formLink(settings, 'base')}`,
+      en: `The base is open to everyone, not just clients. Members test products in closed beta and carry launches, so ad costs stay low. Join here: ${formLink(settings, 'base')}`,
+      bn: `বেস সবার জন্য খোলা, শুধু ক্লায়েন্টদের জন্য নয়। সদস্যরা closed beta-তে প্রোডাক্ট টেস্ট করেন আর লঞ্চ এগিয়ে নেন, ফলে বিজ্ঞাপনের খরচ কমে। যোগ দিন: ${formLink(settings, 'base')}`,
     }),
   },
   {
@@ -233,8 +239,12 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'kivabe shuru', 'কীভাবে শুরু', 'shuru korbo',
     ],
     answer: (settings) => ({
-      en: `There are three doors: join the base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), or apply as a founding partner (${formLink(settings, 'partner')}). Pick the one that fits you.`,
-      bn: `তিনটি দরজা আছে: বেসে যোগ দিন (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), অথবা ফাউন্ডিং পার্টনার হিসেবে আবেদন করুন (${formLink(settings, 'partner')})। যেটা আপনার জন্য মানানসই সেটাই বেছে নিন।`,
+      en: `Three ways in: the base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), or founding partner (${formLink(settings, 'partner')}). Pick the one that fits you.`,
+      bn: `তিনভাবে ঢোকা যায়: বেস (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), অথবা ফাউন্ডিং পার্টনার (${formLink(settings, 'partner')})। যেটা মানানসই সেটাই বেছে নিন।`,
+    }),
+    repeat: (settings) => ({
+      en: `Just pick a form below — base, client, or partner. ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
+      bn: `নিচের যেকোনো একটি ফর্ম বেছে নিলেই হবে — বেস, ক্লায়েন্ট বা পার্টনার। ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
     }),
   },
   {
@@ -273,12 +283,12 @@ const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'where',
     keywords: [
-      'where', 'কোথায়', 'dhaka', 'ঢাকা', 'office', 'অফিস', 'location',
-      'ঠিকানা', 'address', 'bangladesh theke', 'বাংলাদেশ থেকে',
+      'dhaka', 'ঢাকা', 'office', 'অফিস', 'location', 'where is fbvs',
+      'ঠিকানা', 'address', 'কোথায় অফিস', 'অফিস কোথায়', 'কোন দেশে',
     ],
     answer: () => ({
-      en: 'FBVS is based in Bangladesh and works remotely — there is no physical office to visit right now. Everything starts through the forms on this page or by email.',
-      bn: 'FBVS বাংলাদেশভিত্তিক এবং রিমোটে কাজ করে — এখন দেখা করার মতো কোনো ফিজিক্যাল অফিস নেই। সবকিছু এই পেজের ফর্ম অথবা ইমেইল দিয়েই শুরু হয়।',
+      en: 'Bangladesh-based and fully remote — no physical office to visit yet. Everything starts through a form or email.',
+      bn: 'বাংলাদেশভিত্তিক, সম্পূর্ণ রিমোট — এখন দেখা করার মতো অফিস নেই। সবকিছু ফর্ম বা ইমেইল দিয়েই শুরু হয়।',
     }),
   },
   {
@@ -321,8 +331,40 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'about fbvs', 'venture studio', 'studio ki', 'স্টুডিও কী',
     ],
     answer: () => ({
-      en: 'Future Builders Venture Studio (FBVS) is a Day-0, audience-first venture studio in Bangladesh. The plan: build a tight founding team, grow a verified base open to everyone, find real pain points, build an MVP, test in closed beta, then launch through the base. Client work is the revenue model along the way.',
-      bn: 'Future Builders Venture Studio (FBVS) বাংলাদেশের একটি Day-0, audience-first venture studio। পরিকল্পনা: আগে ছোট্ট ফাউন্ডিং টিম, তারপর সবার জন্য খোলা verified বেস, আসল pain point খোঁজা, MVP তৈরি, closed beta-তে টেস্ট, তারপর বেসের মাধ্যমে লঞ্চ। পথে ক্লায়েন্ট কাজই revenue model।',
+      en: 'FBVS is a Day-0 venture studio in Bangladesh. Team first, then a base open to everyone, then products built from real problems and launched through that base.',
+      bn: 'FBVS বাংলাদেশের একটি Day-0 venture studio। আগে টিম, তারপর সবার জন্য খোলা বেস, তারপর আসল সমস্যা থেকে প্রোডাক্ট বানিয়ে সেই বেস দিয়েই লঞ্চ।',
+    }),
+    repeat: () => ({
+      en: 'In one line: we build the audience before the product, so launches do not depend on ad money. Want the partner, client, or base side explained?',
+      bn: 'এক লাইনে: প্রোডাক্টের আগে আমরা audience গড়ি, যাতে লঞ্চ বিজ্ঞাপনের টাকার উপর নির্ভর না করে। পার্টনার, ক্লায়েন্ট, নাকি বেস — কোন দিকটা বুঝিয়ে বলব?',
+    }),
+  },
+  {
+    id: 'unique',
+    keywords: [
+      'নতুনত্ব', 'আলাদা', 'difference', 'different', 'unique', 'বিশেষত্ব',
+      'অন্যদের থেকে', 'কেন fbvs', 'why fbvs', 'সুবিধা কী', 'সুবিধা কি',
+      'কী বিশেষ', 'ki bisesh', 'alada ki', 'নতুন কী', 'notun ki',
+    ],
+    answer: () => ({
+      en: 'The difference: most studios build a product first, then hunt for users. FBVS builds the team and a verified base first, finds real pain points, tests in closed beta, and launches through the base — near-zero ad spend.',
+      bn: 'আলাদা দিকটা হলো: বেশিরভাগ স্টুডিও আগে প্রোডাক্ট বানায়, তারপর user খোঁজে। FBVS আগে টিম আর verified বেস গড়ে, আসল pain point বের করে, closed beta-তে টেস্ট করে, তারপর বেস দিয়েই লঞ্চ করে — বিজ্ঞাপনের খরচ প্রায় শূন্য।',
+    }),
+    repeat: () => ({
+      en: 'Another angle: Day-0 and honest about it. No fake launched products, no salary promises — partners get commission and written ownership instead.',
+      bn: 'আরেক দিক থেকে: Day-0, আর সেটা লুকাই না। ভুয়া লঞ্চের গল্প নেই, বেতনের মিথ্যা প্রতিশ্রুতি নেই — পার্টনাররা পান কমিশন আর লিখিত মালিকানা।',
+    }),
+  },
+  {
+    id: 'form',
+    keywords: ['form', 'ফর্ম', 'link', 'লিংক', 'লিঙ্ক'],
+    answer: (settings) => ({
+      en: `Here you go — pick the form that fits: base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), founding partner (${formLink(settings, 'partner')}).`,
+      bn: `এই নিন — যেটা মানানসই সেটা বেছে নিন: বেস (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), ফাউন্ডিং পার্টনার (${formLink(settings, 'partner')})।`,
+    }),
+    repeat: (settings) => ({
+      en: `The three forms are below — tap one and fill it in. ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
+      bn: `তিনটি ফর্মই নিচে আছে — একটাতে tap করে পূরণ করুন। ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
     }),
   },
   {
@@ -355,7 +397,7 @@ const EXTRA_KEYWORDS: Record<string, string[]> = {
   ],
   founder: ['কার তৈরি', 'ke toiri', 'প্রতিষ্ঠাতা কে', 'founder ke'],
   product: ['কি বানাচ্ছে', 'ki banacche', 'কী তৈরি হচ্ছে', 'product ki'],
-  where: ['কোথা থেকে', 'kotha theke', 'কোন দেশ'],
+  where: ['কোথা থেকে কাজ', 'kotha theke kaj', 'based where'],
   time: ['সময় দিতে হবে', 'somoy dite hobe', 'daily koto'],
   contact: ['কিভাবে যোগাযোগ', 'jogajog korbo', 'mail korbo', 'মেইল করব'],
   what: ['fbvs ki', 'এটা কি', 'eta ki', 'কি এটা', 'future builders ki', 'ফিউচার বিল্ডার্স কি', 'ফিচার বিল্ডার্স কি', 'সম্পর্কে জানতে'],
@@ -375,8 +417,65 @@ function normalizeMessage(message: string): string {
     .trim();
 }
 
-export function matchFaq(message: string, settings: SiteSettings, lang: Language): string | null {
+/** "আমার নাম X" / "I am X" introductions — greet by name, founder warmly. */
+export function detectNameIntro(message: string, lang: Language): string | null {
+  const raw = message.trim().replace(/[।.!?]+$/g, '').trim();
+  if (/(join|যোগ|জয়েন|marketing|মার্কেটিং|partner|পার্টনার|form|ফর্ম|client|ক্লায়েন্ট|কাজ করতে|kaj korte)/i.test(raw)) return null;
+  const patterns = [
+    /^(?:আমার নাম|আমি হচ্ছি|আমি হলাম)\s+(.+)$/,
+    /^(?:my name is|i am|i'm|this is)\s+(.+)$/i,
+    /^আমি\s+([\u0980-\u09FF]{2,}(?:\s+[\u0980-\u09FF]{2,}){0,3})$/,
+  ];
+  let name: string | null = null;
+  for (const pattern of patterns) {
+    const match = raw.match(pattern);
+    if (match) { name = match[1].trim(); break; }
+  }
+  if (!name || name.length > 40 || name.split(/\s+/).length > 4) return null;
+  const isFounder = /(হাদি|হাদী|hadi|abdullah|আব্দুল্লাহ)/i.test(name);
+  if (isFounder) {
+    return lang === 'bn'
+      ? 'আসসালামু আলাইকুম হাদি! ফাউন্ডার নিজে এসেছেন দেখছি। আজ কী যাচাই করতে চান — chat-এর উত্তর, নাকি form-এর দিকটা?'
+      : 'Assalamu alaikum Hadi! The founder himself. What would you like to check today — my answers, or the forms?';
+  }
+  return lang === 'bn'
+    ? `আসসালামু আলাইকুম ${name}! FBVS সম্পর্কে কী জানতে চান — পার্টনার, ক্লায়েন্ট কাজ, নাকি বেস?`
+    : `Assalamu alaikum ${name}! What would you like to know about FBVS — partner, client work, or the base?`;
+}
+
+export interface FaqMatch { id: string; text: string }
+
+export function matchFaqDetailed(
+  message: string,
+  settings: SiteSettings,
+  lang: Language,
+  seenIntents?: ReadonlySet<string>,
+): FaqMatch | null {
   const normalized = normalizeMessage(message);
+  const byId = (id: string) => FAQ_ENTRIES.find((entry) => entry.id === id);
+  const reply = (entry: FaqEntry | undefined): FaqMatch | null => {
+    if (!entry) return null;
+    const useRepeat = seenIntents?.has(entry.id) && entry.repeat;
+    return { id: entry.id, text: (useRepeat ? entry.repeat!(settings) : entry.answer(settings))[lang] };
+  };
+
+  // Name introductions first ("আমার নাম আব্দুল্লাহ আল হাদী").
+  const nameReply = detectNameIntro(message, lang);
+  if (nameReply) return { id: 'name-intro', text: nameReply };
+
+  // A form/link request always wins over location etc.
+  // ("কোথায় করব ফর্মটা দাও" must give forms, not the office answer.)
+  if (/(ফর্ম|form|লিংক|লিঙ্ক|link)/.test(normalized)) {
+    if (/(পার্টনার|partner|founding|মার্কেটিং|marketing)/.test(normalized)) return reply(byId('partner'));
+    if (/(বেস|base|সদস্য|member|কমিউনিটি|community)/.test(normalized)) return reply(byId('base'));
+    if (/(ক্লায়েন্ট|client|ওয়েবসাইট|website|অ্যাপ|app|কাজ করাতে)/.test(normalized)) return reply(byId('client'));
+    return reply(byId('form'));
+  }
+  // "কোথায় করব/যাব" without a form word is a join question, not location.
+  if (/(কোথায় করব|কোথায় যাব|kothay korbo|kothay jabo)/.test(normalized)) {
+    return reply(byId('join'));
+  }
+
   let best: { entry: FaqEntry; score: number } | null = null;
   for (const entry of FAQ_ENTRIES) {
     if (entry.shortOnly && normalized.length > 40) continue;
@@ -389,21 +488,24 @@ export function matchFaq(message: string, settings: SiteSettings, lang: Language
     }
     if (score > 0 && (!best || score > best.score)) best = { entry, score };
   }
-  if (best && best.score >= 2) return best.entry.answer(settings)[lang];
+  if (best && best.score >= 2) return reply(best.entry);
 
   // General intent safety net: common phrasings must never fall through
   // to the API/fallback (e.g. "ফিচার বিল্ডার্সে কিভাবে জয়েন হব").
-  const byId = (id: string) => FAQ_ENTRIES.find((entry) => entry.id === id);
   if (/(জয়েন|জয়েন|যোগ|join|apply|আবেদন|abedon|ঢুকতে|dhukte)/.test(normalized)) {
-    return byId('join')?.answer(settings)[lang] ?? null;
+    return reply(byId('join'));
   }
   if (/(যোগাযোগ|jogajog|contact|মেইল|mail)/.test(normalized)) {
-    return byId('contact')?.answer(settings)[lang] ?? null;
+    return reply(byId('contact'));
   }
   if (/(fbvs|future builders|ফিউচার বিল্ডার্স|ফিচার বিল্ডার্স|venture studio)/.test(normalized)) {
-    return byId('what')?.answer(settings)[lang] ?? null;
+    return reply(byId('what'));
   }
   return null;
+}
+
+export function matchFaq(message: string, settings: SiteSettings, lang: Language): string | null {
+  return matchFaqDetailed(message, settings, lang)?.text ?? null;
 }
 
 function readApiUsage(): { date: string; count: number } {
@@ -529,6 +631,8 @@ export function FbvsChat() {
   const nextId = useRef(1);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const seenIntents = useRef<Set<string>>(new Set());
+  const [viewportH, setViewportH] = useState<number | null>(null);
 
   const greeting = useMemo(() => {
     const custom = lang === 'bn' ? settings.ai_chat_greeting_bn : settings.ai_chat_greeting_en;
@@ -649,10 +753,35 @@ export function FbvsChat() {
     }
   };
 
-  useEffect(() => {
+  const scrollToBottom = (smooth = true) => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    requestAnimationFrame(() => {
+      el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, busy, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onViewport = () => {
+      setViewportH(vv.height);
+      scrollToBottom(false);
+    };
+    onViewport();
+    vv.addEventListener('resize', onViewport);
+    return () => {
+      vv.removeEventListener('resize', onViewport);
+      setViewportH(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -710,10 +839,11 @@ export function FbvsChat() {
     const replyLang = detectReplyLang(message, lang);
 
     // 1) Local FAQ — no API call, no quota spent.
-    const faqReply = matchFaq(message, settings, replyLang);
-    if (faqReply) {
+    const faqMatch = matchFaqDetailed(message, settings, replyLang, seenIntents.current);
+    if (faqMatch) {
+      seenIntents.current.add(faqMatch.id);
       window.setTimeout(() => {
-        appendMessage('assistant', faqReply, { lang: replyLang });
+        appendMessage('assistant', faqMatch.text, { lang: replyLang });
         setBusy(false);
       }, 450);
       return;
@@ -825,12 +955,13 @@ export function FbvsChat() {
             // panel in-flow at the top-left, clipped off-screen.
             className={`obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
             style={{
+              ...(isMobile && viewportH ? { height: viewportH, maxHeight: viewportH } : {}),
               transformOrigin: `${originX} ${originY}`,
               background:
-                'radial-gradient(120% 60% at 85% -10%, rgba(198,255,0,0.10) 0%, rgba(198,255,0,0) 55%), linear-gradient(180deg, rgba(22,22,27,0.92) 0%, rgba(9,9,12,0.96) 100%)',
+                'radial-gradient(120% 60% at 85% -10%, rgba(198,255,0,0.10) 0%, rgba(198,255,0,0) 55%), linear-gradient(180deg, #16161b 0%, #09090c 100%)',
             }}
           >
-            <header className="relative flex shrink-0 items-center gap-3 border-b border-white/[0.07] bg-white/[0.02] px-4 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-4">
+            <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#101014] px-4 pb-3 shadow-[0_10px_24px_-16px_rgba(0,0,0,0.9)] pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-4">
               {avatar('h-10 w-10')}
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#F5F5F7]">
@@ -863,12 +994,12 @@ export function FbvsChat() {
             <div
               ref={scrollRef}
               aria-live="polite"
-              className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
+              className="relative z-0 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 [overflow-anchor:none]"
             >
               <div className="flex items-end gap-2">
                 {avatar('h-7 w-7')}
                 <div
-                  className={`max-w-[82%] rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${lang === 'bn' ? 'font-bangla' : ''}`}
+                  className={`max-w-[82%] rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${lang === 'bn' ? 'font-bangla' : ''}`}
                 >
                   <MessageBody message={{ id: 0, role: 'assistant', text: greeting, at: Date.now() }} />
                 </div>
@@ -878,9 +1009,9 @@ export function FbvsChat() {
                 message.role === 'user' ? (
                   <motion.div
                     key={message.id}
-                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
                     className="flex flex-col items-end"
                   >
                     <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-[#C6FF00] px-4 py-3 text-sm font-medium leading-relaxed text-[#050505] shadow-[0_8px_24px_-10px_rgba(198,255,0,0.55)]">
@@ -891,14 +1022,14 @@ export function FbvsChat() {
                 ) : (
                   <motion.div
                     key={message.id}
-                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
                     className="flex items-end gap-2"
                   >
                     {avatar('h-7 w-7')}
                     <div className="flex max-w-[82%] flex-col items-start">
-                      <div className="rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                      <div className="rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                         <MessageBody message={message} />
                       </div>
                       <span className="mt-1 pl-1 text-[10px] tabular-nums text-zinc-600">{timeLabel(message.at)}</span>
@@ -910,7 +1041,7 @@ export function FbvsChat() {
               {busy && (
                 <div className="flex items-end gap-2" role="status" aria-label="Typing">
                   {avatar('h-7 w-7')}
-                  <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3.5">
+                  <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3.5">
                     {[0, 1, 2].map((dot) => (
                       <motion.span
                         key={dot}
@@ -932,7 +1063,7 @@ export function FbvsChat() {
                     key={question}
                     type="button"
                     onClick={() => void send(question)}
-                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.035] px-3.5 py-2 text-left text-[13px] text-zinc-200 backdrop-blur transition-all hover:-translate-y-px hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.035] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
                   >
                     {question}
                   </button>
@@ -941,13 +1072,13 @@ export function FbvsChat() {
             )}
 
             <form
-              className="shrink-0 border-t border-white/[0.07] bg-black/30 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur"
+              className="relative z-20 shrink-0 border-t border-white/[0.07] bg-[#0c0c0f] px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void send(input);
               }}
             >
-              <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.045] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors focus-within:border-[#C6FF00]/50 focus-within:ring-2 focus-within:ring-[#C6FF00]/25">
+              <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#17171d] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors focus-within:border-[#C6FF00]/50 focus-within:ring-2 focus-within:ring-[#C6FF00]/25">
                 <label htmlFor="fbvs-chat-input" className="sr-only">
                   {lang === 'bn' ? 'আপনার প্রশ্ন লিখুন' : 'Type your question'}
                 </label>
@@ -958,6 +1089,7 @@ export function FbvsChat() {
                   value={input}
                   maxLength={MAX_INPUT_CHARS}
                   onChange={(event) => setInput(event.target.value)}
+                  onFocus={() => window.setTimeout(() => scrollToBottom(false), 320)}
                   placeholder={
                     lang === 'bn' ? 'FBVS সম্পর্কে জিজ্ঞেস করুন…' : 'Ask about FBVS…'
                   }
