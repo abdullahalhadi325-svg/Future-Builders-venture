@@ -113,7 +113,7 @@ const routes = [
     path: '/join',
     title: 'Join FBVS | Founding Partner Roles, Bangladesh',
     description:
-      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
+      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission for the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('Join FBVS', '/join')],
@@ -168,17 +168,15 @@ function render(route) {
     /<meta name="description" content="[^"]*" \/>/,
     () => `<meta name="description" content="${esc(route.description)}" />`
   );
-  html = html.replace(
-    /<link rel="canonical" href="[^"]*" \/>/,
-    () => `<link rel="canonical" href="${url}" />`
-  );
-  // Assert the two identity tags really landed; a template change that
-  // breaks these patterns must fail the build, not ship wrong SEO.
-  if (!html.includes(`<title>${esc(route.title)}</title>`)) {
-    throw new Error(`prerender ${route.path}: <title> was not replaced`);
-  }
-  if (!html.includes(`<link rel="canonical" href="${url}" />`)) {
-    throw new Error(`prerender ${route.path}: canonical was not replaced`);
+  if (route.noCanonical) {
+    // 404: no canonical (and no og:url below) — a canonical would tell
+    // crawlers this error page is a real, indexable URL.
+    html = html.replace(/\s*<link rel="canonical" href="[^"]*" \/>/, () => '');
+  } else {
+    html = html.replace(
+      /<link rel="canonical" href="[^"]*" \/>/,
+      () => `<link rel="canonical" href="${url}" />`
+    );
   }
   // hreflang alternates exist only for the home (en) <-> /bn pair.
   // Every other route must not claim the home page as its alternate.
@@ -197,10 +195,14 @@ function render(route) {
     /<meta property="og:type" content="[^"]*" \/>/,
     () => `<meta property="og:type" content="${route.ogType}" />`
   );
-  html = html.replace(
-    /<meta property="og:url" content="[^"]*" \/>/,
-    () => `<meta property="og:url" content="${url}" />`
-  );
+  if (route.noCanonical) {
+    html = html.replace(/\s*<meta property="og:url" content="[^"]*" \/>/, () => '');
+  } else {
+    html = html.replace(
+      /<meta property="og:url" content="[^"]*" \/>/,
+      () => `<meta property="og:url" content="${url}" />`
+    );
+  }
   html = html.replace(
     /<meta property="og:title" content="[^"]*" \/>/,
     () => `<meta property="og:title" content="${esc(route.title)}" />`
@@ -222,6 +224,19 @@ function render(route) {
       /<meta property="og:locale" content="[^"]*" \/>/,
       () => '<meta property="og:locale" content="bn_BD" />'
     );
+    // The template's alternate is bn_BD (for the English home page);
+    // on /bn itself the alternate is the English home page.
+    html = html.replace(
+      /<meta property="og:locale:alternate" content="[^"]*" \/>/,
+      () => '<meta property="og:locale:alternate" content="en_US" />'
+    );
+  } else {
+    // No Bangla twin exists for these routes; claiming bn_BD as an
+    // alternate locale would point crawlers at a page that is not one.
+    html = html.replace(
+      /\s*<meta property="og:locale:alternate" content="[^"]*" \/>/,
+      () => ''
+    );
   }
   html = html.replace(
     /<!--SEO_JSONLD_START-->[\s\S]*?<!--SEO_JSONLD_END-->/,
@@ -232,6 +247,46 @@ function render(route) {
     /<!--SEO_STATIC_START-->[\s\S]*?<!--SEO_STATIC_END-->/,
     () => `<!--SEO_STATIC_START-->\n${route.body}\n      <!--SEO_STATIC_END-->`
   );
+  // Assert every identity tag really landed; a template change that
+  // breaks any replace pattern above must fail the build, not ship
+  // the home page's meta on every route.
+  const markers = [
+    `<html lang="${route.lang}"`,
+    `<title>${esc(route.title)}</title>`,
+    `<meta name="description" content="${esc(route.description)}" />`,
+    `<meta property="og:type" content="${route.ogType}" />`,
+    `<meta property="og:title" content="${esc(route.title)}" />`,
+    `<meta property="og:description" content="${esc(route.description)}" />`,
+    `<meta property="og:image" content="${ORIGIN}/og-image.png" />`,
+    `<meta name="twitter:title" content="${esc(route.title)}" />`,
+    `<meta name="twitter:description" content="${esc(route.description)}" />`,
+    '<!--SEO_JSONLD_START-->',
+    '<!--SEO_STATIC_START-->',
+  ];
+  if (!route.noCanonical) {
+    markers.push(
+      `<link rel="canonical" href="${url}" />`,
+      `<meta property="og:url" content="${url}" />`
+    );
+  }
+  if (route.lang === 'bn') {
+    markers.push(
+      '<meta property="og:locale" content="bn_BD" />',
+      '<meta property="og:locale:alternate" content="en_US" />',
+      `hreflang="bn" href="${ORIGIN}/bn"`
+    );
+  }
+  for (const marker of markers) {
+    if (!html.includes(marker)) {
+      throw new Error(`prerender ${route.path}: marker missing: ${marker.slice(0, 80)}`);
+    }
+  }
+  if (route.noCanonical && html.includes('rel="canonical"')) {
+    throw new Error(`prerender ${route.path}: canonical must be absent`);
+  }
+  if (route.lang !== 'bn' && html.includes('og:locale:alternate')) {
+    throw new Error(`prerender ${route.path}: og:locale:alternate must be absent`);
+  }
   return html;
 }
 
@@ -246,6 +301,7 @@ for (const route of routes) {
 // when no rewrite matches; see vercel.json).
 const notFound = render({
   path: '/404',
+  noCanonical: true,
   title: 'Page not found | Future Builders Venture Studio (FBVS)',
   description: 'This page does not exist on Future Builders Venture Studio (FBVS).',
   ogType: 'website',

@@ -1,12 +1,12 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useSEO } from '../hooks/useSEO';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
-import { BrandMark } from '../components/BrandMark';
 import { JoinDoors } from '../components/EcosystemModal';
-import { OFFICIAL_EMAIL } from '../lib/forms';
+import { OFFICIAL_EMAIL, parseDoorParam } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
 import { selectDoor } from '../components/DoorForms';
 
@@ -58,6 +58,33 @@ function InlineLink({ to, children }: { to: string; children: ReactNode }) {
     <Link to={to} className="-my-2.5 inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline">
       {children}
     </Link>
+  );
+}
+
+/** Logo with a text fallback if /logo.png ever fails to load. */
+function InfoLogo() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C6FF00]/30 bg-[#C6FF00]/[0.07] font-display text-sm font-bold tracking-tight text-[#C6FF00]"
+      >
+        FB
+      </span>
+    );
+  }
+  return (
+    <img
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={40}
+      height={40}
+      onError={() => setFailed(true)}
+      className="h-10 w-10 object-contain"
+      draggable={false}
+    />
   );
 }
 
@@ -168,7 +195,10 @@ export function JoinPage() {
   const settings = data.site_settings;
   const requestedDoor = (location.state as { door?: FormKind } | null)?.door;
   const initialDoor: FormKind =
-    requestedDoor === 'client' || requestedDoor === 'partner' ? requestedDoor : 'base';
+    parseDoorParam(new URLSearchParams(location.search).get('door')) ??
+    (requestedDoor === 'client' || requestedDoor === 'partner' || requestedDoor === 'base'
+      ? requestedDoor
+      : 'base');
 
   useSEO(
     t('Join FBVS | Base, Client Work, Founding Partner', 'FBVS-এ যোগ দিন | Base, Client-এর কাজ, Founding Partner'),
@@ -256,6 +286,9 @@ export function JoinPage() {
 
 export function BnPage() {
   const { data } = useStudioData();
+  const location = useLocation();
+  const initialDoor =
+    parseDoorParam(new URLSearchParams(location.search).get('door')) ?? undefined;
 
   // Bangla front door. LanguageContext shows Bangla while on /bn
   // without overwriting the visitor's saved language preference;
@@ -318,7 +351,7 @@ export function BnPage() {
           তিনভাবে যুক্ত হওয়া যায়
         </h2>
         <div className="mt-5">
-          <JoinDoors settings={data.site_settings} />
+          <JoinDoors settings={data.site_settings} initialDoor={initialDoor} />
         </div>
       </section>
     </Shell>
@@ -342,7 +375,7 @@ export function NotFoundPage() {
   return (
     <div className="relative z-10 mx-auto max-w-3xl px-4 pt-36 pb-24 sm:px-6">
       <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-8 sm:p-10">
-        <BrandMark size={40} />
+        <InfoLogo />
         <p className="mt-6 font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">404</p>
         <h1 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7]">
           {t('This page does not exist', 'এই page-টা নেই')}

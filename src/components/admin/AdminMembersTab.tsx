@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Edit3, ImageUp, Plus, Save, Trash2, X } from 'lucide-react';
-import { buildSeoAvatarFileName, compressAndUploadAvatar } from '../../utils/imageUpload';
+import { buildSeoAvatarFileName, compressAndUploadAvatar, slugifySeoSegment } from '../../utils/imageUpload';
 import type { MemberTier, TeamMember, TeamPanel } from '../../types/studio';
 
 interface AdminMembersTabProps {
@@ -15,11 +15,41 @@ interface AdminMembersTabProps {
 const inputCls =
   'mt-1 w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-sm text-[#F5F5F7] placeholder-zinc-600 focus:border-[#C6FF00] focus:outline-none';
 
-// Only socials that exist as live team_members columns.
-const SOCIAL_FIELDS: { key: 'linkedin_url' | 'github_url'; label: string; placeholder: string }[] = [
-  { key: 'linkedin_url', label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/username' },
-  { key: 'github_url', label: 'GitHub URL', placeholder: 'https://github.com/username' },
+type SocialKey =
+  | 'facebook_url' | 'instagram_url' | 'github_url' | 'portfolio_url'
+  | 'email' | 'linkedin_url' | 'whatsapp_url' | 'telegram_url';
+
+// Card shows at most 4 links, in this order: Facebook, Instagram,
+// GitHub, Portfolio, Email. LinkedIn only feeds crawler/SEO data;
+// WhatsApp/Telegram are saved but not shown on the card yet.
+const SOCIAL_FIELDS: { key: SocialKey; label: string; placeholder: string; type?: string }[] = [
+  { key: 'facebook_url', label: 'Facebook URL (shown on card)', placeholder: 'https://facebook.com/username' },
+  { key: 'instagram_url', label: 'Instagram URL (shown on card)', placeholder: 'https://instagram.com/username' },
+  { key: 'github_url', label: 'GitHub URL (shown on card)', placeholder: 'https://github.com/username' },
+  { key: 'portfolio_url', label: 'Portfolio URL (shown on card)', placeholder: 'https://example.com' },
+  { key: 'email', label: 'Email (shown on card)', placeholder: 'name@example.com', type: 'email' },
+  { key: 'linkedin_url', label: 'LinkedIn URL (not shown on card — crawler/SEO only)', placeholder: 'https://linkedin.com/in/username' },
+  { key: 'whatsapp_url', label: 'WhatsApp URL (saved, not shown on card yet)', placeholder: 'https://wa.me/8801…' },
+  { key: 'telegram_url', label: 'Telegram URL (saved, not shown on card yet)', placeholder: 'https://t.me/username' },
 ];
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Avatar may be an uploaded https URL, a site file (/…), or a local
+ * compressed data URL — never http:, javascript: or an SVG data URL. */
+function isValidAvatarUrl(value: string): boolean {
+  return (
+    isHttpsUrl(value) ||
+    value.startsWith('/') ||
+    /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value)
+  );
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
@@ -53,6 +83,12 @@ function toLiveMember(member: TeamMember): TeamMember {
     linkedin_url: member.linkedin_url ?? '',
     x_url: '',
     github_url: member.github_url ?? '',
+    facebook_url: member.facebook_url ?? '',
+    whatsapp_url: member.whatsapp_url ?? '',
+    instagram_url: member.instagram_url ?? '',
+    telegram_url: member.telegram_url ?? '',
+    portfolio_url: member.portfolio_url ?? '',
+    email: member.email ?? '',
     is_founder: member.is_founder ?? false,
     sort_order: member.sort_order,
   };
@@ -69,6 +105,7 @@ export function AdminMembersTab({
   const [draft, setDraft] = useState<TeamMember | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadMeta, setUploadMeta] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -94,8 +131,8 @@ export function AdminMembersTab({
       setUploadMeta(`${result.fileName} (${kb} KB WebP)`);
       onNotify(
         result.uploadedToStorage
-          ? `Uploaded ${result.fileName} — save the member to publish it.`
-          : `Compressed ${result.fileName} — save the member to publish it.`
+          ? `Uploaded ${result.fileName} — save the member to apply it.`
+          : `Compressed ${result.fileName} — save the member to apply it.`
       );
     } catch (error) {
       onNotify(`Image upload failed: ${errorMessage(error)}`, 'error');
@@ -110,6 +147,38 @@ export function AdminMembersTab({
     if (!draft || !draft.name_en.trim() || !draft.role_en.trim()) return;
     const panel = panels.find((p) => p.id === draft.panel_id);
     const derivedTier: MemberTier = draft.tier ?? panel?.hierarchy_tier ?? panel?.tier ?? 3;
+    // URL validation before anything is saved.
+    for (const f of SOCIAL_FIELDS) {
+      const value = String(draft[f.key] ?? '').trim();
+      if (!value) continue;
+      if (f.key === 'email') {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          onNotify('Member email does not look like a valid email address. Nothing was saved.', 'error');
+          return;
+        }
+      } else if (!isHttpsUrl(value)) {
+        onNotify(`${f.label.split(' (')[0]} must be a full https:// link, or left empty. Nothing was saved.`, 'error');
+        return;
+      }
+    }
+    const avatarUrl = (draft.avatar_url ?? '').trim();
+    if (avatarUrl && !isValidAvatarUrl(avatarUrl)) {
+      onNotify('Avatar URL must be an https:// link or a site file like /abdullah-al-hadi.jpg. Nothing was saved.', 'error');
+      return;
+    }
+    // Slug: normalize what was typed, fall back to the name, and keep
+    // it unique-ish against other members (profile URLs must not clash).
+    const slugBase =
+      slugifySeoSegment(draft.profile_slug ?? '') ||
+      slugifySeoSegment(draft.name_en) ||
+      'member';
+    const takenSlugs = new Set(
+      members.filter((m) => m.id !== draft.id).map((m) => (m.profile_slug ?? '').trim())
+    );
+    let profileSlug = slugBase;
+    for (let n = 2; takenSlugs.has(profileSlug); n += 1) {
+      profileSlug = `${slugBase}-${n}`;
+    }
     const initials =
       draft.initials.trim() ||
       draft.name_en
@@ -137,9 +206,17 @@ export function AdminMembersTab({
           focus_bn: draft.focus_bn.trim() || draft.focus_en.trim(),
           bio_en: draft.bio_en.trim(),
           bio_bn: draft.bio_bn.trim() || draft.bio_en.trim(),
+          avatar_url: avatarUrl,
+          profile_slug: profileSlug,
           linkedin_url: (draft.linkedin_url ?? '').trim(),
           x_url: '',
           github_url: (draft.github_url ?? '').trim(),
+          facebook_url: (draft.facebook_url ?? '').trim(),
+          whatsapp_url: (draft.whatsapp_url ?? '').trim(),
+          instagram_url: (draft.instagram_url ?? '').trim(),
+          telegram_url: (draft.telegram_url ?? '').trim(),
+          portfolio_url: (draft.portfolio_url ?? '').trim(),
+          email: (draft.email ?? '').trim(),
         })
       );
       setDraft(null);
@@ -154,8 +231,10 @@ export function AdminMembersTab({
   };
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
+    if (reordering) return;
     const target = index + direction;
     if (target < 0 || target >= sortedMembers.length) return;
+    setReordering(true);
     const current = sortedMembers[index];
     const neighbor = sortedMembers[target];
     const currentOrder = current.sort_order;
@@ -167,6 +246,8 @@ export function AdminMembersTab({
       onNotify('Member order updated.');
     } catch (error) {
       onNotify(`Reorder failed: ${errorMessage(error)}`, 'error');
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -185,9 +266,9 @@ export function AdminMembersTab({
             setIsNew(true);
             setUploadMeta(null);
             setDraft({
-              id: `member-${Date.now()}`,
-              panel_id: panels[0]?.id ?? 'panel-exec',
-              tier: panels[0]?.hierarchy_tier ?? panels[0]?.tier ?? 3,
+              id: crypto.randomUUID(),
+              panel_id: '',
+              tier: 3,
               name_en: '',
               name_bn: '',
               role_en: '',
@@ -204,8 +285,14 @@ export function AdminMembersTab({
               linkedin_url: '',
               x_url: '',
               github_url: '',
+              facebook_url: '',
+              whatsapp_url: '',
+              instagram_url: '',
+              telegram_url: '',
+              portfolio_url: '',
+              email: '',
               is_founder: false,
-              sort_order: members.length + 1,
+              sort_order: Math.max(0, ...members.map((m) => m.sort_order)) + 1,
             });
           }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-4 py-2 text-xs font-semibold text-[#050505]"
@@ -260,7 +347,7 @@ export function AdminMembersTab({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                   onChange={handleAvatarSelect}
                   className="hidden"
                 />
@@ -311,6 +398,7 @@ export function AdminMembersTab({
                 }}
                 className={inputCls}
               >
+                <option value="">No panel</option>
                 {panels.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name_en}
@@ -379,6 +467,17 @@ export function AdminMembersTab({
               />
             </div>
             <div>
+              <label className="block text-xs text-zinc-400">Initials (shown when no photo)</label>
+              <input
+                type="text"
+                value={draft.initials}
+                onChange={(e) => setDraft({ ...draft, initials: e.target.value })}
+                placeholder="Auto from name if empty"
+                maxLength={4}
+                className={inputCls}
+              />
+            </div>
+            <div>
               <label className="block text-xs text-zinc-400">Focus (EN)</label>
               <input
                 type="text"
@@ -409,12 +508,17 @@ export function AdminMembersTab({
             </div>
           </div>
 
+          <p className="text-[11px] leading-relaxed text-zinc-500">
+            Social links: the card shows at most 4 (Facebook, Instagram, GitHub, Portfolio,
+            Email — in that order). LinkedIn is crawler/SEO only; WhatsApp and Telegram are
+            saved but not shown on the card yet. Links must be full https:// URLs.
+          </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {SOCIAL_FIELDS.map((f) => (
               <div key={f.key}>
                 <label className="block text-xs text-zinc-400">{f.label}</label>
                 <input
-                  type="url"
+                  type={f.type ?? 'url'}
                   value={String(draft[f.key] ?? '')}
                   onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
                   placeholder={f.placeholder}
@@ -512,7 +616,7 @@ export function AdminMembersTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, -1)}
-                  disabled={index === 0}
+                  disabled={index === 0 || reordering}
                   aria-label={`Move ${member.name_en} up`}
                   className="glass-icon-box disabled:opacity-30"
                 >
@@ -521,7 +625,7 @@ export function AdminMembersTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, 1)}
-                  disabled={index === sortedMembers.length - 1}
+                  disabled={index === sortedMembers.length - 1 || reordering}
                   aria-label={`Move ${member.name_en} down`}
                   className="glass-icon-box disabled:opacity-30"
                 >

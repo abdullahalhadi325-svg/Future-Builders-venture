@@ -12,7 +12,21 @@ const MAILTO_SUBJECTS: Record<FormKind, string> = {
 
 function cleanUrl(value: string | undefined | null): string {
   const url = (value ?? '').trim();
-  return /^https?:\/\//i.test(url) ? url : '';
+  return /^https?:\/\/[^\s]+$/i.test(url) ? url : '';
+}
+
+/** Parse a shareable ?door=partner|client|base value; anything else is null. */
+export function parseDoorParam(value: string | null | undefined): FormKind | null {
+  return value === 'partner' || value === 'client' || value === 'base' ? value : null;
+}
+
+/**
+ * CMS contact_email when it is a real address, otherwise the official
+ * inbox — a blank or malformed CMS value must never break contact links.
+ */
+export function getContactEmail(settings: SiteSettings): string {
+  const email = (settings.contact_email ?? '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : OFFICIAL_EMAIL;
 }
 
 /**
@@ -29,8 +43,7 @@ export function getFormHref(settings: SiteSettings, kind: FormKind): string {
     partner: cleanUrl(settings.partner_form_url) || cleanUrl(settings.external_form_url),
   };
   if (byKind[kind]) return byKind[kind];
-  const email = (settings.contact_email || OFFICIAL_EMAIL).trim() || OFFICIAL_EMAIL;
-  return `mailto:${email}?subject=${encodeURIComponent(MAILTO_SUBJECTS[kind])}`;
+  return `mailto:${getContactEmail(settings)}?subject=${encodeURIComponent(MAILTO_SUBJECTS[kind])}`;
 }
 
 export function isExternalHref(href: string): boolean {

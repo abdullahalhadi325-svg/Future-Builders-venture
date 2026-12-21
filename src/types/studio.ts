@@ -124,12 +124,15 @@ export interface TeamMember {
   avatar_url?: string;
   initials: string;
   profile_slug?: string;
+  /** Not shown on the member card; used in crawler/SEO structured data. */
   linkedin_url?: string;
   x_url?: string;
   github_url?: string;
   facebook_url?: string;
+  /** Saved in CMS; not shown on the member card yet. */
   whatsapp_url?: string;
   instagram_url?: string;
+  /** Saved in CMS; not shown on the member card yet. */
   telegram_url?: string;
   portfolio_url?: string;
   email?: string;

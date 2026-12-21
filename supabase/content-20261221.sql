@@ -3,10 +3,11 @@
 -- CANONICAL RUN ORDER: RUN THIS ONE LIVE. setup.sql is fresh-install
 -- reference only, do not run on live DB.
 -- (Fresh install only: setup.sql on an empty DB first, then this file.
--- Live DB: this file only — RLS is already fixed live and this file
--- does not touch policies, applications or sprint_applications data.)
+-- Live DB: this file only — table RLS is already fixed live; the
+-- preamble below only adds columns, the avatars bucket/policies and
+-- GRANTs. It never touches applications/sprint_applications data.)
 --
--- Whole file runs in one transaction: any failed assertion below rolls
+-- The content updates run in one transaction: any failed assertion rolls
 -- everything back. Expected rows must already exist (site_settings
 -- 'primary', the known studio_blocks / team_panels / ventures ids and
 -- founder team_members 'member-hadi'); studio_blocks rows outside the
@@ -20,24 +21,218 @@
 -- WhatsApp community / Discord URLs are cleared because those
 -- accounts/channels do not exist yet.
 
-begin;
-
-alter table public.site_settings add column if not exists base_form_url text;
-alter table public.site_settings add column if not exists client_form_url text;
-alter table public.site_settings add column if not exists partner_form_url text;
-alter table public.site_settings add column if not exists apps_script_form_endpoint text;
+-- Idempotent preamble (runs BEFORE the content transaction below):
+-- every column this file or the site code reads/writes, the avatars
+-- storage bucket + admin-only write policies, table GRANTs (anon
+-- revoked on applications/sprint_applications) and guarded indexes.
+-- Safe to re-run; a missing column can no longer abort the content
+-- transaction halfway. panel_id is added without its FK here (the FK
+-- only exists from setup.sql on a fresh install).
+-- site_settings
+alter table public.site_settings add column if not exists studio_name_en text;
+alter table public.site_settings add column if not exists studio_name_bn text;
+alter table public.site_settings add column if not exists status_badge_en text;
+alter table public.site_settings add column if not exists status_badge_bn text;
+alter table public.site_settings add column if not exists tagline_en text;
+alter table public.site_settings add column if not exists tagline_bn text;
+alter table public.site_settings add column if not exists hero_headline_en text;
+alter table public.site_settings add column if not exists hero_headline_bn text;
+alter table public.site_settings add column if not exists hero_subheadline_en text;
+alter table public.site_settings add column if not exists hero_subheadline_bn text;
+alter table public.site_settings add column if not exists cta_label_en text;
+alter table public.site_settings add column if not exists cta_label_bn text;
 alter table public.site_settings add column if not exists cta_type text;
+alter table public.site_settings add column if not exists cta_href text;
+alter table public.site_settings add column if not exists secondary_cta_label_en text;
+alter table public.site_settings add column if not exists secondary_cta_label_bn text;
 alter table public.site_settings add column if not exists secondary_cta_type text;
+alter table public.site_settings add column if not exists secondary_cta_href text;
+alter table public.site_settings add column if not exists hero_image_url text;
 alter table public.site_settings add column if not exists hero_image_alt_en text;
 alter table public.site_settings add column if not exists hero_image_alt_bn text;
 alter table public.site_settings add column if not exists hero_card_caption_en text;
 alter table public.site_settings add column if not exists hero_card_caption_bn text;
 alter table public.site_settings add column if not exists hero_card_sub_en text;
 alter table public.site_settings add column if not exists hero_card_sub_bn text;
-alter table public.site_settings add column if not exists discord_url text;
-alter table public.site_settings add column if not exists external_form_url text;
+alter table public.site_settings add column if not exists hero_video_url text;
+alter table public.site_settings add column if not exists hero_video_ratio text default '16:9';
+alter table public.site_settings add column if not exists hero_video_enabled boolean;
+alter table public.site_settings add column if not exists hero_video_title_bn text;
+alter table public.site_settings add column if not exists hero_video_title_en text;
+alter table public.site_settings add column if not exists hero_video_caption_bn text;
+alter table public.site_settings add column if not exists hero_video_caption_en text;
+alter table public.site_settings add column if not exists contact_email text;
+alter table public.site_settings add column if not exists location_en text;
+alter table public.site_settings add column if not exists location_bn text;
+alter table public.site_settings add column if not exists founder_quote_en text;
+alter table public.site_settings add column if not exists founder_quote_bn text;
+alter table public.site_settings add column if not exists linkedin_url text;
 alter table public.site_settings add column if not exists x_url text;
+alter table public.site_settings add column if not exists github_url text;
+alter table public.site_settings add column if not exists facebook_url text;
+alter table public.site_settings add column if not exists instagram_url text;
+alter table public.site_settings add column if not exists youtube_url text;
+alter table public.site_settings add column if not exists facebook_group_url text;
+alter table public.site_settings add column if not exists whatsapp_community_url text;
+alter table public.site_settings add column if not exists telegram_channel_url text;
+alter table public.site_settings add column if not exists discord_url text;
+alter table public.site_settings add column if not exists enable_internal_form boolean default false;
+alter table public.site_settings add column if not exists external_form_url text;
+alter table public.site_settings add column if not exists base_form_url text;
+alter table public.site_settings add column if not exists client_form_url text;
+alter table public.site_settings add column if not exists partner_form_url text;
+alter table public.site_settings add column if not exists apps_script_form_endpoint text;
+alter table public.site_settings add column if not exists footer_b2b_label_en text;
+alter table public.site_settings add column if not exists footer_b2b_label_bn text;
+alter table public.site_settings add column if not exists footer_b2b_url text;
+alter table public.site_settings add column if not exists ai_chat_enabled boolean default true;
+alter table public.site_settings add column if not exists ai_chat_greeting_bn text;
+alter table public.site_settings add column if not exists ai_chat_greeting_en text;
+-- studio_blocks
+alter table public.studio_blocks add column if not exists section text;
+alter table public.studio_blocks add column if not exists step_number text;
+alter table public.studio_blocks add column if not exists kicker_en text;
+alter table public.studio_blocks add column if not exists kicker_bn text;
+alter table public.studio_blocks add column if not exists title_en text;
+alter table public.studio_blocks add column if not exists title_bn text;
+alter table public.studio_blocks add column if not exists body_en text;
+alter table public.studio_blocks add column if not exists body_bn text;
+alter table public.studio_blocks add column if not exists metric_value text;
+alter table public.studio_blocks add column if not exists metric_unit_en text;
+alter table public.studio_blocks add column if not exists metric_unit_bn text;
+alter table public.studio_blocks add column if not exists deliverables_en jsonb;
+alter table public.studio_blocks add column if not exists deliverables_bn jsonb;
+alter table public.studio_blocks add column if not exists duration_en text;
+alter table public.studio_blocks add column if not exists duration_bn text;
+alter table public.studio_blocks add column if not exists cta_label_en text;
+alter table public.studio_blocks add column if not exists cta_label_bn text;
+alter table public.studio_blocks add column if not exists cta_href text;
+alter table public.studio_blocks add column if not exists sort_order integer default 0;
+alter table public.studio_blocks add column if not exists is_active boolean default true;
+-- team_panels
+alter table public.team_panels add column if not exists slug text;
+alter table public.team_panels add column if not exists tier integer default 3;
+alter table public.team_panels add column if not exists hierarchy_tier integer default 3;
+alter table public.team_panels add column if not exists name_en text;
+alter table public.team_panels add column if not exists name_bn text;
+alter table public.team_panels add column if not exists description_en text;
+alter table public.team_panels add column if not exists description_bn text;
+alter table public.team_panels add column if not exists sort_order integer default 0;
+-- team_members
+alter table public.team_members add column if not exists panel_id text;
+alter table public.team_members add column if not exists tier integer default 3;
+alter table public.team_members add column if not exists name_en text;
+alter table public.team_members add column if not exists name_bn text;
+alter table public.team_members add column if not exists role_en text;
+alter table public.team_members add column if not exists role_bn text;
+alter table public.team_members add column if not exists stage_badge_en text;
+alter table public.team_members add column if not exists stage_badge_bn text;
+alter table public.team_members add column if not exists focus_en text;
+alter table public.team_members add column if not exists focus_bn text;
+alter table public.team_members add column if not exists bio_en text;
+alter table public.team_members add column if not exists bio_bn text;
+alter table public.team_members add column if not exists avatar_url text;
+alter table public.team_members add column if not exists initials text;
+alter table public.team_members add column if not exists profile_slug text;
+alter table public.team_members add column if not exists linkedin_url text;
 alter table public.team_members add column if not exists x_url text;
+alter table public.team_members add column if not exists github_url text;
+alter table public.team_members add column if not exists facebook_url text;
+alter table public.team_members add column if not exists whatsapp_url text;
+alter table public.team_members add column if not exists instagram_url text;
+alter table public.team_members add column if not exists telegram_url text;
+alter table public.team_members add column if not exists portfolio_url text;
+alter table public.team_members add column if not exists email text;
+alter table public.team_members add column if not exists is_founder boolean default false;
+alter table public.team_members add column if not exists sort_order integer default 0;
+-- ventures
+alter table public.ventures add column if not exists slug text;
+alter table public.ventures add column if not exists name_en text;
+alter table public.ventures add column if not exists name_bn text;
+alter table public.ventures add column if not exists one_liner_en text;
+alter table public.ventures add column if not exists one_liner_bn text;
+alter table public.ventures add column if not exists description_en text;
+alter table public.ventures add column if not exists description_bn text;
+alter table public.ventures add column if not exists category_en text;
+alter table public.ventures add column if not exists category_bn text;
+alter table public.ventures add column if not exists status text;
+alter table public.ventures add column if not exists traction_metric_en text;
+alter table public.ventures add column if not exists traction_metric_bn text;
+alter table public.ventures add column if not exists distribution_channel_en text;
+alter table public.ventures add column if not exists distribution_channel_bn text;
+alter table public.ventures add column if not exists launch_year text;
+alter table public.ventures add column if not exists image_url text;
+alter table public.ventures add column if not exists website_url text;
+alter table public.ventures add column if not exists featured boolean default false;
+alter table public.ventures add column if not exists sort_order integer default 0;
+
+-- Indexes (guarded: dirty live data must warn, not abort the install) --
+create index if not exists team_members_panel_sort_idx
+  on public.team_members (panel_id, sort_order, id);
+do $$
+begin
+  begin
+    create unique index if not exists team_members_profile_slug_uidx
+      on public.team_members (lower(profile_slug))
+      where profile_slug is not null and profile_slug <> '';
+  exception when others then
+    raise warning 'team_members_profile_slug_uidx skipped (duplicate slugs?): %', sqlerrm;
+  end;
+  begin
+    create unique index if not exists team_members_one_founder_uidx
+      on public.team_members ((true))
+      where is_founder is true;
+  exception when others then
+    raise warning 'team_members_one_founder_uidx skipped (multiple founders?): %', sqlerrm;
+  end;
+end $$;
+
+-- Storage: avatars bucket (admin avatar uploads, WebP only) -----------
+-- Public bucket so avatar URLs render without auth; writes are
+-- admin-only (lower-cased email check, same as the table RLS).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/webp'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "fbvs avatars public read" on storage.objects;
+drop policy if exists "fbvs avatars admin insert" on storage.objects;
+drop policy if exists "fbvs avatars admin update" on storage.objects;
+drop policy if exists "fbvs avatars admin delete" on storage.objects;
+create policy "fbvs avatars public read" on storage.objects
+  for select using (bucket_id = 'avatars');
+create policy "fbvs avatars admin insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+create policy "fbvs avatars admin update" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+create policy "fbvs avatars admin delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+
+-- Table privileges (RLS still decides row access) ---------------------
+-- Content tables: anon/authenticated may read; only authenticated may
+-- attempt writes (RLS then restricts them to the admin email).
+-- applications / sprint_applications: anon gets nothing at all.
+revoke all on public.site_settings, public.studio_blocks,
+  public.team_panels, public.team_members, public.ventures,
+  public.applications, public.sprint_applications
+  from public, anon, authenticated;
+grant select on public.site_settings, public.studio_blocks,
+  public.team_panels, public.team_members, public.ventures
+  to anon, authenticated;
+grant insert, update, delete on public.site_settings,
+  public.studio_blocks, public.team_panels, public.team_members,
+  public.ventures to authenticated;
+grant select, insert, update, delete
+  on public.applications, public.sprint_applications to authenticated;
+
+
+begin;
 
 
 -- Rowcount assertions: abort (rolling back the whole transaction) if

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { BrandMark } from './BrandMark';
 import { useLanguage } from '../context/LanguageContext';
 
 interface NavItem {
@@ -22,6 +21,33 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const SECTION_IDS = NAV_ITEMS.filter((item) => item.type === 'section').map((item) => item.target);
+
+/** Logo with a text fallback if /logo.png ever fails to load. */
+function NavbarLogo() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#C6FF00]/30 bg-[#C6FF00]/[0.07] font-display text-[10px] font-bold tracking-tight text-[#C6FF00]"
+      >
+        FB
+      </span>
+    );
+  }
+  return (
+    <img
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={28}
+      height={28}
+      onError={() => setFailed(true)}
+      className="h-7 w-7 shrink-0 object-contain"
+      draggable={false}
+    />
+  );
+}
 
 export function Navbar() {
   const { lang, setLang, t } = useLanguage();
@@ -171,7 +197,7 @@ export function Navbar() {
             aria-label="Future Builders Venture Studio (FBVS) home"
             aria-current={location.pathname === '/' && activeSection === '' ? 'page' : undefined}
           >
-            <BrandMark size={28} />
+            <NavbarLogo />
             <span className="font-display text-sm font-semibold tracking-tight text-[#F5F5F7] sm:text-[15px]">
               <span className="hidden xl:inline">Future Builders Venture Studio (FBVS)</span>
               <span className="xl:hidden">FBVS</span>

@@ -45,6 +45,47 @@ type TextKey =
   | 'hero_video_caption_bn' | 'hero_video_caption_en'
   | 'ai_chat_greeting_bn' | 'ai_chat_greeting_en';
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Same shapes the homepage accepts: watch/shorts/live/embed/youtu.be
+ * links (protocol optional) or a bare 11-char video ID. */
+function isYouTubeVideoUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return true;
+  if (/^[A-Za-z0-9_-]{11}$/.test(value)) return true;
+  let url: URL;
+  try {
+    url = new URL(value.startsWith('//') ? `https:${value}` : value);
+  } catch {
+    try {
+      url = new URL(`https://${value}`);
+    } catch {
+      return false;
+    }
+  }
+  const host = url.hostname.toLowerCase();
+  const isYouTube =
+    host === 'youtu.be' ||
+    host === 'youtube.com' ||
+    host.endsWith('.youtube.com') ||
+    host === 'youtube-nocookie.com' ||
+    host.endsWith('.youtube-nocookie.com');
+  if (!isYouTube) return false;
+  let candidate: string | null = url.searchParams.get('v');
+  if (!candidate) {
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (host === 'youtu.be') candidate = parts[0] ?? null;
+    else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) candidate = parts[1] ?? null;
+  }
+  return Boolean(candidate && /^[A-Za-z0-9_-]{11}$/.test(candidate));
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
@@ -52,7 +93,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) {
-  const { blockedTables, retryLoad, loading } = useStudioData();
+  const { blockedTables, retryLoad, loading, sourceMode } = useStudioData();
   const siteSaveBlocked = blockedTables.includes('site_settings');
   const [form, setForm] = useState<SiteSettings>(settings);
   const [dirty, setDirty] = useState(false);
@@ -135,11 +176,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
     setUploadingHero(true);
     setHeroUploadMsg(null);
     try {
-      const res = await compressAndUploadAvatar(file, 'studio-hero', 'fbvs');
+      const res = await compressAndUploadAvatar(file, 'studio-hero', 'fbvs', { maxDimension: 1600 });
       markDirty();
       setForm((prev) => ({ ...prev, hero_image_url: res.publicUrl }));
       setHeroUploadMsg(`${res.fileName} (${Math.max(1, Math.round(res.bytes / 1024))} KB WebP)`);
-      onNotify('Hero image uploaded — press Save Site Settings to publish it.');
+      onNotify('Founder page photo uploaded — press Save Site Settings to apply it.');
     } catch (error) {
       onNotify(`Image upload failed: ${errorMessage(error)}`, 'error');
     } finally {
@@ -175,11 +216,35 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
       onNotify('Contact email does not look like a valid email address.', 'error');
       return;
     }
+    const socialUrls: [string, unknown][] = [
+      ['Facebook URL', form.facebook_url],
+      ['Instagram URL', form.instagram_url],
+      ['GitHub URL', form.github_url],
+    ];
+    for (const [label, value] of socialUrls) {
+      const trimmed = trim(value);
+      if (trimmed && !isHttpsUrl(trimmed)) {
+        onNotify(`${label} must be a full https:// link, or left empty. Nothing was saved.`, 'error');
+        return;
+      }
+    }
+    const heroImageUrl = trim(form.hero_image_url);
+    if (heroImageUrl && !isHttpsUrl(heroImageUrl) && !heroImageUrl.startsWith('/')) {
+      onNotify('Founder page photo URL must be an https:// link or a site file like /abdullah-al-hadi.jpg. Nothing was saved.', 'error');
+      return;
+    }
+    if (!isYouTubeVideoUrl(trim(form.hero_video_url))) {
+      onNotify(
+        'Hero video link is not a recognizable YouTube URL (watch, Shorts, live, embed or youtu.be), so the video would not show. Fix the link or clear it — nothing was saved.',
+        'error'
+      );
+      return;
+    }
 
-    // Send only fields the site actually renders (plus the three Google
-    // Form URLs). Dead/placeholder settings — community channels, hero
-    // card captions, CTA routing types, footer pilot link — are not
-    // round-tripped from here anymore.
+    // Send the fields this form edits; updateSiteSettings merges this
+    // payload over the existing settings, so fields not edited here
+    // (hero card captions, CTA routing types, community URLs…) keep
+    // their current values instead of being dropped.
     const payload: SiteSettings = {
       id: form.id,
       studio_name_en: trim(form.studio_name_en),
@@ -253,7 +318,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
         <div>
           <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Site & Links</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Synced to <code className="font-mono text-zinc-300">site_settings</code> across EN & BN.
+            {sourceMode === 'supabase' ? (
+              <>Synced to <code className="font-mono text-zinc-300">site_settings</code> across EN & BN.</>
+            ) : (
+              'Local only — saves stay in this browser and are not published.'
+            )}
           </p>
         </div>
         {dirty && (
@@ -306,7 +375,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
           {field('Contact Email', 'contact_email', {
             type: 'email',
             placeholder: 'fbventure.contact@gmail.com',
-            help: 'Used for the email fallback on the join/client/partner forms.',
+            help: 'Only the mailto fallback for the join/client/partner forms when no form link is set. The email displayed in the footer and on the Founder page is fixed in code (fbventure.contact@gmail.com) — changing this does not change what visitors see.',
           })}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {field(`Location (EN)${NOT_SHOWN}`, 'location_en', { placeholder: 'Bangladesh' })}
@@ -337,7 +406,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               {form.hero_image_url ? (
                 <img
                   src={form.hero_image_url}
-                  alt="Hero image preview"
+                  alt="Founder page photo preview"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -347,10 +416,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-200">Hero Image{NOT_SHOWN}</p>
+              <p className="text-xs font-medium text-zinc-200">Founder Page Photo</p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
-                Upload from gallery (auto WebP) or paste an image URL below. Use a real photo —
-                no stock office shots.
+                This is the big photo on the Founder page (/founder/abdullah-al-hadi) — it is
+                not the homepage hero. Upload from gallery (auto WebP, up to 1600px) or paste
+                an image URL below. Use a real photo — no stock office shots.
               </p>
               {heroUploadMsg && (
                 <p className="mt-1 font-mono text-[11px] text-[#C6FF00]">{heroUploadMsg}</p>
@@ -359,7 +429,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
                 <input
                   ref={heroFileRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                   onChange={handleHeroPhotoUpload}
                   className="hidden"
                 />
@@ -370,13 +440,13 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >
                   <ImageUp className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>{uploadingHero ? 'Uploading...' : 'Upload Hero Image'}</span>
+                  <span>{uploadingHero ? 'Uploading...' : 'Upload Founder Page Photo'}</span>
                 </button>
               </div>
             </div>
           </div>
           <div className="mt-4">
-            {field(`Hero Image URL${NOT_SHOWN}`, 'hero_image_url', { mono: true, placeholder: 'https://…' })}
+            {field('Founder Page Photo URL', 'hero_image_url', { mono: true, placeholder: 'https://… or /abdullah-al-hadi.jpg', help: 'Shown on the Founder page only. Empty = the built-in founder photo.' })}
           </div>
         </div>
       </section>
@@ -432,6 +502,12 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
             placeholder: 'https://youtube.com/watch?v=… বা /shorts/…',
             help: 'Watch, Shorts, youtu.be — যেকোনো YouTube link চলবে।',
           })}
+          {!isYouTubeVideoUrl(trim(form.hero_video_url)) && (
+            <p className="text-[11px] leading-relaxed text-amber-300 sm:col-span-2" role="alert">
+              Warning: this is not a recognizable YouTube link, so no video will show on the
+              homepage. Paste a watch / Shorts / youtu.be link, or clear the field.
+            </p>
+          )}
           <div>
             <label className="block text-xs text-zinc-400">Video Ratio</label>
             <select
@@ -497,16 +573,18 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
         <h3 className="font-mono text-xs text-[#C6FF00]">06. Official Socials</h3>
         <p className="mt-2 text-xs text-zinc-400">
-          Saved to the CMS, but the site footer links are currently fixed in code, so editing
-          these does not change the site yet{NOT_SHOWN}. Only channels that actually exist.
+          The footer only ever links the verified FBVS handles. A CMS value is used only when
+          it exactly matches the verified account (Facebook share link,
+          instagram.com/futurebuildersvs, github.com/futurebuildersvs); any other handle is
+          ignored and the verified link shows instead. Only channels that actually exist.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {field(`Facebook URL${NOT_SHOWN}`, 'facebook_url', { type: 'url', placeholder: 'https://facebook.com/…' })}
-          {field(`Instagram URL${NOT_SHOWN}`, 'instagram_url', {
+          {field('Facebook URL (verified handle only)', 'facebook_url', { type: 'url', placeholder: 'https://www.facebook.com/share/1AQhZvKXAo/' })}
+          {field('Instagram URL (verified handle only)', 'instagram_url', {
             type: 'url',
             placeholder: 'https://instagram.com/futurebuildersvs',
           })}
-          {field(`GitHub URL${NOT_SHOWN}`, 'github_url', { type: 'url', placeholder: 'https://github.com/…' })}
+          {field('GitHub URL (verified handle only)', 'github_url', { type: 'url', placeholder: 'https://github.com/futurebuildersvs' })}
         </div>
       </section>
     </form>

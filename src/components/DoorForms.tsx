@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowUpRight, CheckCircle2, ChevronDown, Loader2, Mail, TriangleAlert } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
+import { getContactEmail, getFormHref, isExternalHref } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
 import type { SiteSettings } from '../types/studio';
 
@@ -420,7 +420,7 @@ const DOOR_META: Record<
 const DOORS: Door[] = ['base', 'client', 'partner'];
 const MIN_FILL_MS = 2500;
 const FETCH_TIMEOUT_MS = 45000;
-const APPS_SCRIPT_ENDPOINT_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/;
+const APPS_SCRIPT_ENDPOINT_RE = /^https:\/\/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/[^/]+\/exec\/?$/;
 
 function maxLengthFor(field: FieldDef): number {
   if (field.type === 'textarea') return 2000;
@@ -444,6 +444,9 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
   const [values, setValues] = useState<Record<Door, Values>>({ base: {}, client: {}, partner: {} });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>('idle');
+  // True when the row saved but the notification email did not go out
+  // (endpoint answered { ok: true, mailSent: false }).
+  const [mailDelayed, setMailDelayed] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   // Mount-once: switching doors must not restart the min-fill timer,
   // or a person who reads one door then submits another trips it.
@@ -459,6 +462,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
     setDoor(next);
     setErrors({});
     setStatus('idle');
+    setMailDelayed(false);
   }, []);
 
   useEffect(() => {
@@ -558,15 +562,29 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
       client: 'Client work inquiry — FBVS',
       partner: 'Founding partner application — FBVS',
     };
-    const lines = FIELDS[door]
-      .map((field) => {
-        const raw = values[door][field.id];
-        const text = typeof raw === 'boolean' ? (raw ? 'Yes' : 'No') : (raw ?? '').toString().trim();
-        return text ? `${field.labelEn}: ${text}` : '';
-      })
-      .filter(Boolean);
+    const lines = FIELDS[door].flatMap((field) => {
+      const raw = values[door][field.id];
+      if (field.type === 'checkbox') {
+        return [`${field.labelEn}: ${raw === true ? 'Yes' : 'No'}`];
+      }
+      const text = typeof raw === 'string' ? raw.trim() : '';
+      const otherRaw = values[door][`${field.id}Other`];
+      const otherText =
+        field.otherWriteIn && typeof otherRaw === 'string' ? otherRaw.trim() : '';
+      if (!text && !otherText) return [];
+      // Send the label a person chose, not the internal option value,
+      // and always include the "Other" write-in text.
+      const option = field.options?.find((item) => item.value === text);
+      let display = option ? option.labelEn : text;
+      if (text === 'other' && otherText) display = `Other: ${otherText}`;
+      const line = display ? [`${field.labelEn}: ${display}`] : [];
+      if (otherText && text !== 'other') {
+        line.push(`${field.labelEn} (other): ${otherText}`);
+      }
+      return line;
+    });
     const body = lines.length > 0 ? `\n\n${lines.join('\n')}` : '';
-    return `mailto:${OFFICIAL_EMAIL}?subject=${encodeURIComponent(subjects[door])}&body=${encodeURIComponent(body)}`;
+    return `mailto:${getContactEmail(settings)}?subject=${encodeURIComponent(subjects[door])}&body=${encodeURIComponent(body)}`;
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -623,14 +641,19 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
       // Success requires the parsed payload to say ok === true.
       // An HTTP 200 with anything else proves nothing was saved.
       let payloadOk: boolean | null = null;
+      let payloadMailSent: boolean | null = null;
       try {
         const parsed = JSON.parse(await response.text()) as Record<string, unknown>;
         if (typeof parsed.ok === 'boolean') payloadOk = parsed.ok;
+        if (typeof parsed.mailSent === 'boolean') payloadMailSent = parsed.mailSent;
       } catch {
         payloadOk = null;
       }
 
       if (response.ok && payloadOk === true) {
+        // Saved either way; mailSent === false only means the email
+        // notification lagged, which the success copy says plainly.
+        setMailDelayed(payloadMailSent === false);
         setStatus('success');
       } else if (payloadOk === false) {
         // The endpoint answered and refused: definitely not received.
@@ -717,7 +740,9 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
           <div role="status" className="mt-8 rounded-2xl border border-lime-300 bg-lime-50 p-6">
             <CheckCircle2 className="h-8 w-8 text-lime-700" strokeWidth={1.5} aria-hidden="true" />
             <p className="mt-3 font-display text-lg font-semibold text-zinc-900">
-              {t('Sent. Thank you.', 'পাঠানো হয়েছে। ধন্যবাদ।')}
+              {mailDelayed
+                ? t('Saved. Thank you.', 'জমা হয়েছে। ধন্যবাদ।')
+                : t('Sent. Thank you.', 'পাঠানো হয়েছে। ধন্যবাদ।')}
             </p>
             <p
               className={`mt-1.5 text-sm text-zinc-700 ${
@@ -726,11 +751,24 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
             >
               {t(meta.successEn, meta.successBn)}
             </p>
+            {mailDelayed && (
+              <p
+                className={`mt-1.5 text-sm text-zinc-700 ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                }`}
+              >
+                {t(
+                  'Your answers are saved with us. The email notification may be delayed, so please do not send it again — we will still see it and reply.',
+                  'আপনার উত্তর আমাদের কাছে জমা হয়েছে। Email notification পৌঁছাতে দেরি হতে পারে, তাই আবার পাঠাবেন না — আমরা ঠিকই দেখব এবং উত্তর দেব।'
+                )}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => {
                 setValues((prev) => ({ ...prev, [door]: {} }));
                 setStatus('idle');
+                setMailDelayed(false);
                 shownAtRef.current = Date.now();
               }}
               className="mt-5 inline-flex min-h-[44px] items-center rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 hover:border-lime-600"
@@ -948,7 +986,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                         className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 hover:border-lime-600"
                       >
                         <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        <span className="min-w-0 break-all">{OFFICIAL_EMAIL}</span>
+                        <span className="min-w-0 break-all">{getContactEmail(settings)}</span>
                       </a>
                       {hasNativeForm && (
                         <a

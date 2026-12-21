@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp, MessageCircle, Minus, Sparkles, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
-import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
+import { getContactEmail, getFormHref, isExternalHref } from '../lib/forms';
 import type { Language, SiteSettings } from '../types/studio';
 
 /**
@@ -16,7 +16,7 @@ import type { Language, SiteSettings } from '../types/studio';
  * visitor per day. If the API is unavailable the visitor still gets a
  * useful reply pointing at the forms / email.
  *
- * CMS: settings.ai_chat_enabled (shown unless explicitly false),
+ * CMS: settings.ai_chat_enabled (shown unless false / 'false' / 0),
  * settings.ai_chat_greeting_bn / _en (optional greeting override).
  */
 
@@ -80,7 +80,7 @@ function detectReplyLang(message: string, siteLang: Language): Language {
   if (/[\u0980-\u09FF]/.test(message)) return 'bn';
   const lower = ` ${message.toLowerCase()} `;
   const banglish =
-    /\b(ami|amra|apni|tumi|kivabe|kibhabe|kemne|kemne|chai|hobe|hobo|jabe|koto|taka|kaj|jog|join|dite|dibo|pabo|ache|ase|ki|keno|kothay|beton|somoy|ghonta|banate|lagbe|bolen|janaben|dhonnobad|assalamu|salam|korbo|korte|hote|dhukte|upay)\b/;
+    /\b(ami|amra|apni|tumi|kivabe|kibhabe|kemne|chai|hobe|hobo|jabe|koto|taka|kaj|jog|dite|dibo|pabo|ache|ase|ki|keno|kothay|beton|somoy|ghonta|banate|lagbe|bolen|janaben|dhonnobad|assalamu|salam|korbo|korte|hote|dhukte|upay)\b/;
   if (banglish.test(lower)) return 'bn';
   if (/[a-zA-Z]/.test(message)) return 'en';
   return siteLang;
@@ -100,7 +100,7 @@ let greetingVariant = -1;
 
 function formLink(settings: SiteSettings, kind: 'base' | 'client' | 'partner'): string {
   const href = getFormHref(settings, kind);
-  return isExternalHref(href) ? href : OFFICIAL_EMAIL;
+  return isExternalHref(href) ? href : getContactEmail(settings);
 }
 
 /**
@@ -221,8 +221,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'আমার ব্যবসার জন্য', 'ecommerce', 'ই-কমার্স',
     ],
     answer: (settings) => ({
-      en: `Yes — client work is FBVS's revenue model while the studio is being built. Tell us what you need (website, app, or other digital work) through the client form: ${formLink(settings, 'client')} Or email ${OFFICIAL_EMAIL}.`,
-      bn: `হ্যাঁ — স্টুডিও গড়ে ওঠার এই পর্যায়ে ক্লায়েন্ট কাজই FBVS-এর revenue model। আপনার কী লাগবে (ওয়েবসাইট, অ্যাপ বা অন্য ডিজিটাল কাজ) ক্লায়েন্ট ফর্মে লিখুন: ${formLink(settings, 'client')} অথবা ইমেইল করুন ${OFFICIAL_EMAIL}।`,
+      en: `Yes — client work is FBVS's revenue model while the studio is being built. Tell us what you need (website, app, or other digital work) through the client form: ${formLink(settings, 'client')} Or email ${getContactEmail(settings)}.`,
+      bn: `হ্যাঁ — স্টুডিও গড়ে ওঠার এই পর্যায়ে ক্লায়েন্ট কাজই FBVS-এর revenue model। আপনার কী লাগবে (ওয়েবসাইট, অ্যাপ বা অন্য ডিজিটাল কাজ) ক্লায়েন্ট ফর্মে লিখুন: ${formLink(settings, 'client')} অথবা ইমেইল করুন ${getContactEmail(settings)}।`,
     }),
   },
   {
@@ -385,9 +385,9 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'contact', 'যোগাযোগ', 'email', 'ইমেইল', 'phone', 'ফোন', 'number',
       'whatsapp', 'হোয়াটসঅ্যাপ', 'messenger', 'মেসেঞ্জার',
     ],
-    answer: () => ({
-      en: `Email is the surest way: ${OFFICIAL_EMAIL}. Or use the form that fits you — base, client, or partner — right on this page.`,
-      bn: `ইমেইলই সবচেয়ে নিশ্চিত উপায়: ${OFFICIAL_EMAIL}। অথবা এই পেজেই আপনার জন্য মানানসই ফর্মটি (বেস, ক্লায়েন্ট বা পার্টনার) ব্যবহার করুন।`,
+    answer: (settings) => ({
+      en: `Email is the surest way: ${getContactEmail(settings)}. Or use the form that fits you — base, client, or partner — right on this page.`,
+      bn: `ইমেইলই সবচেয়ে নিশ্চিত উপায়: ${getContactEmail(settings)}। অথবা এই পেজেই আপনার জন্য মানানসই ফর্মটি (বেস, ক্লায়েন্ট বা পার্টনার) ব্যবহার করুন।`,
     }),
   },
   {
@@ -617,7 +617,36 @@ function recordApiUse(): void {
 /**
  * Turn raw URLs / emails in an answer into short labeled link chips.
  * Raw long URLs never show in a bubble (they wrapped ugly on mobile).
+ * Handles markdown links [label](url), <autolinks>, bare www. hosts,
+ * and trims trailing sentence punctuation (.,;:!?। and unbalanced
+ * closing brackets) off the URL so the chip href stays clean.
  */
+function trimUrlTail(raw: string): string {
+  let url = raw;
+  for (;;) {
+    const last = url.slice(-1);
+    if (!last) return url;
+    if ('.,;:!?।…'.includes(last)) {
+      url = url.slice(0, -1);
+      continue;
+    }
+    const opener = last === ')' ? '(' : last === ']' ? '[' : last === '}' ? '{' : '';
+    if (opener) {
+      const opens = url.split(opener).length - 1;
+      const closes = url.split(last).length - 1;
+      if (closes > opens) {
+        url = url.slice(0, -1);
+        continue;
+      }
+    }
+    if (last === '>' || last === '"' || last === "'") {
+      url = url.slice(0, -1);
+      continue;
+    }
+    return url;
+  }
+}
+
 export function extractLinks(
   text: string,
   settings: SiteSettings,
@@ -636,20 +665,42 @@ export function extractLinks(
   const addLink = (href: string, label: string) => {
     if (!links.some((link) => link.href === href)) links.push({ href, label });
   };
+  const chipFor = (rawUrl: string, markdownLabel?: string) => {
+    const trimmed = trimUrlTail(rawUrl);
+    const href = /^www\./i.test(trimmed) ? `https://${trimmed}` : trimmed;
+    const match = known.find((item) => item.href === href);
+    const label =
+      match?.label ??
+      (markdownLabel && markdownLabel.trim().length <= 40
+        ? markdownLabel.trim()
+        : lang === 'bn'
+          ? 'লিংক খুলুন'
+          : 'Open link');
+    addLink(href, label);
+    return rawUrl.slice(trimmed.length);
+  };
 
-  let clean = text.replace(/https?:\/\/[^\s)]+/g, (url) => {
-    const match = known.find((item) => item.href === url);
-    addLink(url, match ? match.label : lang === 'bn' ? 'লিংক খুলুন' : 'Open link');
-    return '';
-  });
-  clean = clean.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (email) => {
+  // Markdown links first, so the label never leaks into the bubble.
+  let clean = text.replace(
+    /\[([^\]]+)\]\(\s*<?((?:https?:\/\/|www\.)[^\s)]+)>?(?:\s+"[^"]*")?\s*\)/gi,
+    (_match, label: string, url: string) => chipFor(url, label),
+  );
+  // <https://…> autolinks.
+  clean = clean.replace(/<((?:https?:\/\/|www\.)[^\s>]+)>/gi, (_match, url: string) =>
+    chipFor(url),
+  );
+  // Bare URLs and www. hosts; trailing punctuation stays in the sentence.
+  clean = clean.replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, (url) => chipFor(url));
+  clean = clean.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, (email) => {
     addLink(`mailto:${email}`, labels.email);
     return '';
   });
   clean = clean
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\[\s*\]/g, '')
     .replace(/\(\s*\)/g, '')
-    .replace(/\s+([।.,;:])/g, '$1')
-    .replace(/[:：]\s*([।.])/g, '$1')
+    .replace(/\s+([।.,;:!?])/g, '$1')
+    .replace(/[:：]\s*([।.!?])/g, '$1')
     .replace(/[:：]\s*$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -662,8 +713,94 @@ function allFormLinks(settings: SiteSettings, lang: Language): ChatLink[] {
     { label: labels.base, href: getFormHref(settings, 'base') },
     { label: labels.client, href: getFormHref(settings, 'client') },
     { label: labels.partner, href: getFormHref(settings, 'partner') },
-    { label: labels.email, href: `mailto:${OFFICIAL_EMAIL}` },
+    { label: labels.email, href: `mailto:${getContactEmail(settings)}` },
   ];
+}
+
+const CONVERSATIONAL_INTENTS = new Set([
+  'greeting',
+  'smalltalk',
+  'bye',
+  'thanks',
+  'who',
+  'offtopic',
+  'name-intro',
+]);
+
+const INTENT_FORM_KINDS: Record<string, Array<'base' | 'client' | 'partner'>> = {
+  salary: ['partner'],
+  commission: ['partner'],
+  partner: ['partner'],
+  'why-partner': ['partner'],
+  time: ['partner'],
+  remote: ['partner'],
+  client: ['client'],
+  price: ['client'],
+  base: ['base'],
+  'why-base': ['base'],
+  join: ['base', 'client', 'partner'],
+  'why-join': ['base', 'client', 'partner'],
+  form: ['base', 'client', 'partner'],
+  contact: ['base', 'client', 'partner'],
+};
+
+/**
+ * Every actionable answer ends with form + email chips — even when the
+ * answer text itself carried no URL (salary, commission, time…), and
+ * for API answers that merely mention a form/email or carry no links
+ * at all. Pure conversation (greetings, thanks) stays chip-free.
+ */
+function withActionChips(args: {
+  text: string;
+  existing: ChatLink[];
+  settings: SiteSettings;
+  lang: Language;
+  intentId?: string;
+  fromApi?: boolean;
+}): ChatLink[] {
+  const { text, existing, settings, lang, intentId, fromApi } = args;
+  if (intentId && CONVERSATIONAL_INTENTS.has(intentId)) return existing;
+
+  let kinds: Array<'base' | 'client' | 'partner'> | undefined =
+    intentId ? INTENT_FORM_KINDS[intentId] : undefined;
+  if (!kinds) {
+    const lower = text.toLowerCase();
+    const detected: Array<'base' | 'client' | 'partner'> = [];
+    if (/partner|salary|commission|equity|founding|পার্টনার|বেতন|কমিশন/.test(lower)) {
+      detected.push('partner');
+    }
+    if (/client|website|\bapp\b|price|cost|quote|ক্লায়েন্ট|ওয়েবসাইট|অ্যাপ|দাম|খরচ/.test(lower)) {
+      detected.push('client');
+    }
+    if (/\bbase\b|community|member|বেস|কমিউনিটি|সদস্য/.test(lower)) {
+      detected.push('base');
+    }
+    if (detected.length > 0) {
+      kinds = detected;
+    } else if (
+      /form|ফর্ম|e-?mail|ইমেইল|contact|যোগাযোগ|apply|আবেদন|join|যোগ/.test(lower) ||
+      ((fromApi || intentId) && existing.length === 0)
+    ) {
+      // Mentions a form/email with no usable link, or no links at all:
+      // offer every door rather than leaving the visitor at a dead end.
+      kinds = ['base', 'client', 'partner'];
+    }
+  }
+  if (!kinds) return existing;
+
+  const labels = FORM_LINK_LABELS[lang];
+  const links = [...existing];
+  for (const kind of kinds) {
+    const href = getFormHref(settings, kind);
+    if (!links.some((link) => link.href === href || link.label === labels[kind])) {
+      links.push({ label: labels[kind], href });
+    }
+  }
+  const emailHref = `mailto:${getContactEmail(settings)}`;
+  if (!links.some((link) => link.href === emailHref || link.label === labels.email)) {
+    links.push({ label: labels.email, href: emailHref });
+  }
+  return links;
 }
 
 function MessageBody({ message }: { message: ChatMessage }) {
@@ -896,20 +1033,38 @@ export function FbvsChat() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  // CMS kill-switch, and never cover the admin CMS itself.
-  if (settings.ai_chat_enabled === false) return null;
+  // CMS kill-switch (boolean false, or the string 'false' / 0 that a
+  // CMS row can carry), and never cover the admin CMS itself.
+  const aiChatEnabled: unknown = settings.ai_chat_enabled;
+  if (
+    aiChatEnabled === false ||
+    aiChatEnabled === 0 ||
+    (typeof aiChatEnabled === 'string' &&
+      ['false', '0'].includes(aiChatEnabled.trim().toLowerCase()))
+  ) {
+    return null;
+  }
   if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) return null;
 
   const appendMessage = (
     role: ChatMessage['role'],
     text: string,
-    options?: { lang?: Language; links?: ChatLink[] },
+    options?: { lang?: Language; links?: ChatLink[]; intentId?: string; fromApi?: boolean },
   ) => {
     const id = nextId.current;
     nextId.current += 1;
     if (role === 'assistant') {
       const extracted = extractLinks(text, settings, options?.lang ?? lang);
-      const links = options?.links ?? extracted.links;
+      const links =
+        options?.links ??
+        withActionChips({
+          text,
+          existing: extracted.links,
+          settings,
+          lang: options?.lang ?? lang,
+          intentId: options?.intentId,
+          fromApi: options?.fromApi,
+        });
       setMessages((prev) => [
         ...prev,
         { id, role, text: extracted.text || text, links: links.length ? links : undefined, at: Date.now() },
@@ -933,7 +1088,7 @@ export function FbvsChat() {
     if (faqMatch) {
       seenIntents.current.add(faqMatch.id);
       window.setTimeout(() => {
-        appendMessage('assistant', faqMatch.text, { lang: replyLang });
+        appendMessage('assistant', faqMatch.text, { lang: replyLang, intentId: faqMatch.id });
         setBusy(false);
       }, 450);
       return;
@@ -967,7 +1122,7 @@ export function FbvsChat() {
         typeof payload.reply === 'string' &&
         payload.reply.trim()
       ) {
-        appendMessage('assistant', payload.reply.trim(), { lang: replyLang });
+        appendMessage('assistant', payload.reply.trim(), { lang: replyLang, fromApi: true });
       } else {
         appendMessage('assistant', FALLBACK_REPLY[replyLang], {
           lang: replyLang,

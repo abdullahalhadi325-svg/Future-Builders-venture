@@ -381,6 +381,12 @@ export const SEED_STUDIO_DATA: StudioDataset = {
       linkedin_url: "",
       x_url: "",
       github_url: "",
+      facebook_url: "",
+      whatsapp_url: "",
+      instagram_url: "",
+      telegram_url: "",
+      portfolio_url: "",
+      email: "",
       is_founder: true,
       sort_order: 1,
     }

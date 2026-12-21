@@ -110,6 +110,21 @@ export default async function handler(req, res) {
     html = html.replace('</body>', () => `${teamBody(panels, members)}</body>`);
   }
 
+  // A template change that breaks the replace patterns above must be
+  // visible in function logs, not silently ship home-page meta on /team.
+  for (const marker of [
+    `<title>${esc(TITLE)}</title>`,
+    `<meta name="description" content="${esc(DESCRIPTION)}" />`,
+    `<link rel="canonical" href="${ORIGIN}/team" />`,
+    `<meta property="og:url" content="${ORIGIN}/team" />`,
+    `<meta property="og:title" content="${esc(TITLE)}" />`,
+    `<meta property="og:description" content="${esc(DESCRIPTION)}" />`,
+  ]) {
+    if (!html.includes(marker)) {
+      console.warn(`api/team: shell marker not replaced: ${marker.slice(0, 60)}`);
+    }
+  }
+
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   // Makes a CMS-read fallback visible instead of silently serving it.
   res.setHeader('X-FBVS-Team-Source', source || 'unknown');

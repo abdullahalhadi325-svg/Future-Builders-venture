@@ -49,6 +49,8 @@ export function AdminPanelsTab({
 }: AdminPanelsTabProps) {
   const [draft, setDraft] = useState<TeamPanel | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
 
   const sortedPanels = useMemo(
     () => [...panels].sort((a, b) => a.sort_order - b.sort_order),
@@ -59,13 +61,19 @@ export function AdminPanelsTab({
     e.preventDefault();
     if (!draft || !draft.name_en.trim()) return;
     const tier: MemberTier = draft.hierarchy_tier ?? draft.tier ?? 2;
-    const slug =
-      draft.slug.trim() ||
-      draft.name_en
+    // Slug: normalize typed or name-derived, keep unique-ish.
+    const slugBase =
+      (draft.slug.trim() || draft.name_en)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+        .replace(/^-+|-+$/g, '') || 'panel';
+    const takenSlugs = new Set(
+      panels.filter((panel) => panel.id !== draft.id).map((panel) => panel.slug)
+    );
+    let slug = slugBase;
+    for (let n = 2; takenSlugs.has(slug); n += 1) slug = `${slugBase}-${n}`;
 
+    setSaving(true);
     try {
       await onUpsert(
         toLivePanel({
@@ -84,12 +92,16 @@ export function AdminPanelsTab({
       onNotify(isNew ? 'Team panel created.' : 'Team panel updated.');
     } catch (error) {
       onNotify(`Save failed: ${errorMessage(error)}`, 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
+    if (reordering) return;
     const target = index + direction;
     if (target < 0 || target >= sortedPanels.length) return;
+    setReordering(true);
     const current = sortedPanels[index];
     const neighbor = sortedPanels[target];
     const curOrder = current.sort_order;
@@ -100,6 +112,8 @@ export function AdminPanelsTab({
       onNotify('Panel order updated.');
     } catch (error) {
       onNotify(`Reorder failed: ${errorMessage(error)}`, 'error');
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -109,7 +123,11 @@ export function AdminPanelsTab({
         <div>
           <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Team Panels</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Configure <code className="font-mono text-zinc-300">team_panels</code> — the groups members are listed under on the team page.
+            Configure <code className="font-mono text-zinc-300">team_panels</code>. Note:
+            panels are <strong className="text-zinc-200">crawler/SEO only</strong> right now —
+            they feed the structured data search engines read, but the visible team page uses
+            fixed Founder / Founding partners / Base sections, so panel names, descriptions
+            and tiers do not change what visitors see.
           </p>
         </div>
         <button
@@ -117,7 +135,7 @@ export function AdminPanelsTab({
           onClick={() => {
             setIsNew(true);
             setDraft({
-              id: `panel-${Date.now()}`,
+              id: crypto.randomUUID(),
               slug: '',
               tier: 2,
               hierarchy_tier: 2,
@@ -125,7 +143,7 @@ export function AdminPanelsTab({
               name_bn: '',
               description_en: '',
               description_bn: '',
-              sort_order: panels.length + 1,
+              sort_order: Math.max(0, ...panels.map((panel) => panel.sort_order)) + 1,
             });
           }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-4 py-2 text-xs font-semibold text-[#050505]"
@@ -175,7 +193,7 @@ export function AdminPanelsTab({
               />
             </div>
             <div>
-              <label className="block text-xs text-zinc-400">Hierarchy Tier</label>
+              <label className="block text-xs text-zinc-400">Hierarchy Tier (crawler/SEO only)</label>
               <select
                 value={draft.hierarchy_tier ?? draft.tier ?? 2}
                 onChange={(e) => {
@@ -244,10 +262,11 @@ export function AdminPanelsTab({
             </button>
             <button
               type="submit"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-5 py-1.5 text-xs font-semibold text-[#050505]"
+              disabled={saving}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-5 py-1.5 text-xs font-semibold text-[#050505] disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>Save Panel</span>
+              <span>{saving ? 'Saving...' : 'Save Panel'}</span>
             </button>
           </div>
         </form>
@@ -275,7 +294,7 @@ export function AdminPanelsTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, -1)}
-                  disabled={index === 0}
+                  disabled={index === 0 || reordering}
                   aria-label="Move panel up"
                   className="glass-icon-box disabled:opacity-30"
                 >
@@ -284,7 +303,7 @@ export function AdminPanelsTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, 1)}
-                  disabled={index === sortedPanels.length - 1}
+                  disabled={index === sortedPanels.length - 1 || reordering}
                   aria-label="Move panel down"
                   className="glass-icon-box disabled:opacity-30"
                 >

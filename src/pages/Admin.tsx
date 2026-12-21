@@ -137,6 +137,19 @@ export function Admin() {
     );
   }, []);
 
+  // In local mode (no Supabase configured) a tab "save" only writes to
+  // this browser — the toast must say so instead of implying publish.
+  const notifyFromTab = useCallback(
+    (message: string, kind: ToastKind = 'success') => {
+      if (!isSupabaseConfigured && kind === 'success' && !message.includes('local only')) {
+        showToast(`${message} (local only — not published)`, kind);
+      } else {
+        showToast(message, kind);
+      }
+    },
+    [showToast]
+  );
+
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!supabase) return;
@@ -198,7 +211,7 @@ export function Admin() {
   const handleResetSeed = () => {
     try {
       resetLocalData();
-      showToast('Local seed dataset restored.');
+      showToast('Local seed dataset restored (local only — not published).');
     } catch (error) {
       showToast(`Reset failed: ${errorMessage(error)}`, 'error');
     }
@@ -342,7 +355,7 @@ export function Admin() {
             <span className={sourceMode === 'supabase' ? 'text-[#C6FF00]' : 'text-zinc-300'}>
               {sourceMode === 'supabase'
                 ? 'Supabase Live Sync'
-                : 'Local Fallback Mode (No Supabase Keys)'}
+                : 'Local only — not published'}
             </span>
           </div>
           <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
@@ -374,6 +387,14 @@ export function Admin() {
           )}
         </div>
       </div>
+
+      {!isSupabaseConfigured && (
+        <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-xs leading-relaxed text-amber-200" role="alert">
+          Local only — Supabase is not configured, so every save here is stored in this
+          browser only and is <strong>not published</strong> to the live site. Other
+          visitors will not see these changes.
+        </div>
+      )}
 
       {syncNotice && (
         <div className="mt-4 rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-xs text-zinc-300">
@@ -458,7 +479,7 @@ export function Admin() {
             <AdminSiteTab
               settings={data.site_settings}
               onSave={updateSiteSettings}
-              onNotify={showToast}
+              onNotify={notifyFromTab}
             />
           )}
 
@@ -468,7 +489,7 @@ export function Admin() {
               onUpsert={upsertStudioBlock}
               onDelete={deleteStudioBlock}
               onConfirmDelete={handleConfirmDelete}
-              onNotify={showToast}
+              onNotify={notifyFromTab}
             />
           )}
 
@@ -478,7 +499,7 @@ export function Admin() {
               onUpsert={upsertTeamPanel}
               onDelete={deleteTeamPanel}
               onConfirmDelete={handleConfirmDelete}
-              onNotify={showToast}
+              onNotify={notifyFromTab}
             />
           )}
 
@@ -489,7 +510,7 @@ export function Admin() {
               onUpsert={upsertTeamMember}
               onDelete={deleteTeamMember}
               onConfirmDelete={handleConfirmDelete}
-              onNotify={showToast}
+              onNotify={notifyFromTab}
             />
           )}
 
@@ -499,7 +520,7 @@ export function Admin() {
               onUpsert={upsertVenture}
               onDelete={deleteVenture}
               onConfirmDelete={handleConfirmDelete}
-              onNotify={showToast}
+              onNotify={notifyFromTab}
             />
           )}
         </section>

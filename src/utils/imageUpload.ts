@@ -2,6 +2,44 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const MAX_DIMENSION = 800;
 const WEBP_QUALITY = 0.82;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+export interface CompressUploadOptions {
+  /** Longest edge after compression. Default 800 (avatars); the
+   * Founder-page photo passes a larger value so it stays sharp. */
+  maxDimension?: number;
+}
+
+/** Reject files canvas cannot (or should not) turn into a WebP photo. */
+function assertUploadableImage(file: File): void {
+  const name = file.name.toLowerCase();
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(
+      `Image is ${(file.size / (1024 * 1024)).toFixed(1)} MB — the limit is 10 MB. ` +
+        'Pick a smaller photo.'
+    );
+  }
+  if (file.type === 'image/svg+xml' || name.endsWith('.svg')) {
+    throw new Error('SVG files are not accepted here — upload a JPG, PNG or WebP photo instead.');
+  }
+  if (
+    file.type === 'image/heic' ||
+    file.type === 'image/heif' ||
+    name.endsWith('.heic') ||
+    name.endsWith('.heif')
+  ) {
+    throw new Error(
+      'HEIC/HEIF photos cannot be converted in the browser. ' +
+        'Convert it to JPG or PNG first, then upload.'
+    );
+  }
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error(`"${file.name}" is not an image file. Upload a JPG, PNG or WebP photo.`);
+  }
+  if (!file.type && !/\.(jpe?g|png|webp|gif|avif|bmp)$/.test(name)) {
+    throw new Error(`"${file.name}" does not look like an image file. Upload a JPG, PNG or WebP photo.`);
+  }
+}
 
 export function slugifySeoSegment(input: string): string {
   return input
@@ -35,8 +73,11 @@ export interface CompressedUploadResult {
 export async function compressAndUploadAvatar(
   file: File,
   memberName: string,
-  memberRole: string
+  memberRole: string,
+  options: CompressUploadOptions = {}
 ): Promise<CompressedUploadResult> {
+  assertUploadableImage(file);
+  const maxDimension = Math.min(2400, Math.max(200, options.maxDimension ?? MAX_DIMENSION));
   // Unique suffix so re-uploading the same name+role never overwrites
   // the previous image (buildSeoAvatarFileName stays deterministic for
   // the admin slug preview).
@@ -60,7 +101,7 @@ export async function compressAndUploadAvatar(
     img.src = objectUrl;
   });
 
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(imageBitmap.width, imageBitmap.height));
+  const scale = Math.min(1, maxDimension / Math.max(imageBitmap.width, imageBitmap.height));
   const targetWidth = Math.max(1, Math.round(imageBitmap.width * scale));
   const targetHeight = Math.max(1, Math.round(imageBitmap.height * scale));
 
@@ -78,10 +119,19 @@ export async function compressAndUploadAvatar(
   const webpBlob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
+        if (!blob) {
           reject(new Error('WebP compression failed.'));
+        } else if (blob.type !== 'image/webp') {
+          // Browsers without WebP encoding silently return a PNG blob;
+          // uploading that under a .webp name would break the image.
+          reject(
+            new Error(
+              'This browser cannot encode WebP images, so the photo was not uploaded. ' +
+                'Try a current Chrome/Edge/Firefox, or paste an https image URL instead.'
+            )
+          );
+        } else {
+          resolve(blob);
         }
       },
       'image/webp',
@@ -115,6 +165,12 @@ export async function compressAndUploadAvatar(
   }
 
   const dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
+  if (!dataUrl.startsWith('data:image/webp')) {
+    throw new Error(
+      'This browser cannot encode WebP images, so the photo was not saved. ' +
+        'Try a current Chrome/Edge/Firefox, or paste an https image URL instead.'
+    );
+  }
   return {
     publicUrl: dataUrl,
     fileName,

@@ -1,17 +1,17 @@
+import { useState } from 'react';
 import type { ElementType } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Github, Instagram } from 'lucide-react';
-import { BrandMark } from './BrandMark';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
-import { OFFICIAL_EMAIL } from '../lib/forms';
+import { getContactEmail } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
 
 /**
- * Only the verified FBVS accounts are ever linked: Facebook (share
- * link), Instagram and GitHub — no X. CMS social fields are used
- * when they match those verified accounts; anything else (empty,
- * placeholder, or a different handle) falls back to the verified URL.
+ * Facebook, Instagram and GitHub — no X. A CMS social URL is used
+ * whenever it is a valid https URL (so an updated handle works
+ * without a code change); empty or invalid values fall back to the
+ * verified FBVS account below.
  */
 const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementType }[] = [
   {
@@ -34,15 +34,42 @@ const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementT
   },
 ];
 
-const VERIFIED_PATTERNS: Record<string, RegExp> = {
-  facebook: /^https:\/\/(www\.)?facebook\.com\/share\/1AQhZvKXAo\/?$/,
-  instagram: /^https:\/\/(www\.)?instagram\.com\/futurebuildersvs\/?$/,
-  github: /^https:\/\/(www\.)?github\.com\/futurebuildersvs\/?$/,
-};
-
-function verifiedSocialUrl(id: string, cmsUrl: string | undefined, fallback: string): string {
+function cmsSocialUrl(cmsUrl: string | undefined, fallback: string): string {
   const candidate = (cmsUrl ?? '').trim();
-  return candidate && VERIFIED_PATTERNS[id]?.test(candidate) ? candidate : fallback;
+  if (!candidate) return fallback;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'https:' && url.hostname.includes('.') ? candidate : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Logo with a text fallback if /logo.png ever fails to load. */
+function FooterLogo() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg border border-[#C6FF00]/30 bg-[#C6FF00]/[0.07] font-display text-[11px] font-bold tracking-tight text-[#C6FF00]"
+      >
+        FB
+      </span>
+    );
+  }
+  return (
+    <img
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={30}
+      height={30}
+      onError={() => setFailed(true)}
+      className="h-[30px] w-[30px] shrink-0 object-contain"
+      draggable={false}
+    />
+  );
 }
 
 const DOOR_LINKS: { kind: FormKind; labelEn: string; labelBn: string }[] = [
@@ -63,10 +90,10 @@ export function Footer() {
   const { lang, t } = useLanguage();
   const { data } = useStudioData();
   const settings = data.site_settings;
+  const contactEmail = getContactEmail(settings);
   const socials = VERIFIED_SOCIALS.map((social) => ({
     ...social,
-    url: verifiedSocialUrl(
-      social.id,
+    url: cmsSocialUrl(
       social.id === 'facebook'
         ? settings.facebook_url
         : social.id === 'instagram'
@@ -82,7 +109,7 @@ export function Footer() {
         <div className="flex flex-col justify-between gap-10 md:flex-row md:items-start">
           <div className="max-w-md">
             <Link to="/" className="inline-flex min-h-[44px] items-center gap-2.5">
-              <BrandMark size={30} />
+              <FooterLogo />
               <span className="font-display text-base font-semibold tracking-tight text-[#F5F5F7]">
                 Future Builders Venture Studio (FBVS)
               </span>
@@ -102,10 +129,10 @@ export function Footer() {
             </p>
             <p className="mt-2 text-sm">
               <a
-                href={`mailto:${OFFICIAL_EMAIL}`}
+                href={`mailto:${contactEmail}`}
                 className="inline-flex min-h-[44px] items-center text-zinc-300 hover:text-[#C6FF00]"
               >
-                {OFFICIAL_EMAIL}
+                {contactEmail}
               </a>
             </p>
             <nav
@@ -157,7 +184,7 @@ export function Footer() {
               {DOOR_LINKS.map((door) => (
                 <Link
                   key={door.kind}
-                  to="/join"
+                  to={`/join?door=${door.kind}`}
                   state={{ door: door.kind }}
                   className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm text-zinc-300 hover:text-[#C6FF00]"
                 >

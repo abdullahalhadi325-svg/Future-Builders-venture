@@ -15,6 +15,14 @@ const MAX_HISTORY_ITEMS = 4;
 const MAX_HISTORY_CHARS = 300;
 const MAX_OUTPUT_TOKENS = 300;
 const PROVIDER_TIMEOUT_MS = 8000;
+// Hard total budget across ALL providers, safely inside maxDuration
+// (30s): 4 providers x 8s would otherwise overrun and get killed
+// mid-failover with no fallback reply at all.
+const TOTAL_DEADLINE_MS = 25_000;
+const MIN_PROVIDER_MS = 1_500;
+// message (500) + history (4x300) chars, Bangla at 3 bytes/char, plus
+// JSON overhead — anything bigger is not the widget.
+const MAX_BODY_BYTES = 16_384;
 
 // Basic per-IP rate limit. In-memory only: resets on cold start and is
 // per-instance, which is fine as a first line of defence alongside the
@@ -58,13 +66,14 @@ function clientIp(req) {
   return first || headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown';
 }
 
-function isRateLimited(ip) {
+// Returns Retry-After seconds when limited, else 0.
+function rateLimitRetryAfter(ip) {
   const now = Date.now();
   const windowStart = now - 60_000;
   const hits = (rateLimitBuckets.get(ip) || []).filter((t) => t > windowStart);
   if (hits.length >= RATE_LIMIT_PER_MINUTE) {
     rateLimitBuckets.set(ip, hits);
-    return true;
+    return Math.max(1, Math.ceil((hits[0] + 60_000 - now) / 1000));
   }
   hits.push(now);
   rateLimitBuckets.set(ip, hits);
@@ -74,21 +83,34 @@ function isRateLimited(ip) {
       if (!times.some((t) => t > windowStart)) rateLimitBuckets.delete(key);
     }
   }
-  return false;
+  return 0;
 }
 
+// Returns the parsed body, null for unparseable, or 'too-large'.
+// Note: on Vercel req.body may arrive pre-parsed by the platform; the
+// content-length check in the handler is what caps that path before
+// we touch it, and the size checks here cap every other path.
 async function readBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body;
+  if (req.body && typeof req.body === 'object') {
+    return JSON.stringify(req.body).length > MAX_BODY_BYTES ? 'too-large' : req.body;
+  }
   if (typeof req.body === 'string') {
+    if (Buffer.byteLength(req.body) > MAX_BODY_BYTES) return 'too-large';
     try {
       return JSON.parse(req.body);
     } catch {
       return null;
     }
   }
-  // Raw stream fallback (non-Vercel runtimes / local testing).
+  // Raw stream fallback (non-Vercel runtimes / local testing): stop
+  // reading as soon as the cap is exceeded instead of buffering it all.
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) return 'too-large';
+    chunks.push(chunk);
+  }
   if (!chunks.length) return null;
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -99,25 +121,28 @@ async function readBody(req) {
 
 function sanitizeHistory(history) {
   if (!Array.isArray(history)) return [];
+  // Only the visitor's own turns are trusted. Client-supplied
+  // 'assistant' turns are forgeable (fake prior answers/commitments
+  // the model would then treat as its own), so they are stripped.
   return history
-    .slice(-MAX_HISTORY_ITEMS)
     .filter(
       (item) =>
         item &&
-        (item.role === 'user' || item.role === 'assistant') &&
+        item.role === 'user' &&
         typeof item.content === 'string' &&
         item.content.trim(),
     )
+    .slice(-MAX_HISTORY_ITEMS)
     .map((item) => ({
       role: item.role,
       content: item.content.trim().slice(0, MAX_HISTORY_CHARS),
     }));
 }
 
-async function fetchJson(url, options) {
+async function fetchJson(url, options, timeoutMs) {
   const response = await fetch(url, {
     ...options,
-    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`${url} -> ${response.status}`);
   return response.json();
@@ -129,14 +154,16 @@ function cleanReply(text) {
   return reply.slice(0, 1200);
 }
 
-async function askGemini(apiKey, message, history) {
+async function askGemini(apiKey, message, history, timeoutMs) {
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  // History is user-turns only (see sanitizeHistory), so fold it into
+  // one leading user turn — Gemini expects alternating roles.
+  const prior = history.map((item) => item.content).join('\n');
   const contents = [
-    ...history.map((item) => ({
-      role: item.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: item.content }],
-    })),
-    { role: 'user', parts: [{ text: message }] },
+    {
+      role: 'user',
+      parts: [{ text: prior ? `Earlier I asked:\n${prior}\n\nNow: ${message}` : message }],
+    },
   ];
   const data = await fetchJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -149,12 +176,13 @@ async function askGemini(apiKey, message, history) {
         generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.55 },
       }),
     },
+    timeoutMs,
   );
   const parts = data?.candidates?.[0]?.content?.parts || [];
   return cleanReply(parts.map((part) => part.text || '').join(''));
 }
 
-async function askOpenAiCompatible({ url, apiKey, model, extraHeaders }, message, history) {
+async function askOpenAiCompatible({ url, apiKey, model, extraHeaders }, message, history, timeoutMs) {
   const data = await fetchJson(url, {
     method: 'POST',
     headers: {
@@ -172,7 +200,7 @@ async function askOpenAiCompatible({ url, apiKey, model, extraHeaders }, message
       max_tokens: MAX_OUTPUT_TOKENS,
       temperature: 0.55,
     }),
-  });
+  }, timeoutMs);
   return cleanReply(data?.choices?.[0]?.message?.content);
 }
 
@@ -180,12 +208,12 @@ const PROVIDERS = [
   {
     name: 'gemini',
     envKey: 'GEMINI_API_KEY',
-    ask: (apiKey, message, history) => askGemini(apiKey, message, history),
+    ask: (apiKey, message, history, timeoutMs) => askGemini(apiKey, message, history, timeoutMs),
   },
   {
     name: 'openrouter',
     envKey: 'OPENROUTER_API_KEY',
-    ask: (apiKey, message, history) =>
+    ask: (apiKey, message, history, timeoutMs) =>
       askOpenAiCompatible(
         {
           url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -195,12 +223,13 @@ const PROVIDERS = [
         },
         message,
         history,
+        timeoutMs,
       ),
   },
   {
     name: 'groq',
     envKey: 'GROQ_API_KEY',
-    ask: (apiKey, message, history) =>
+    ask: (apiKey, message, history, timeoutMs) =>
       askOpenAiCompatible(
         {
           url: 'https://api.groq.com/openai/v1/chat/completions',
@@ -209,12 +238,13 @@ const PROVIDERS = [
         },
         message,
         history,
+        timeoutMs,
       ),
   },
   {
     name: 'xai',
     envKey: 'XAI_API_KEY',
-    ask: (apiKey, message, history) =>
+    ask: (apiKey, message, history, timeoutMs) =>
       askOpenAiCompatible(
         {
           url: 'https://api.x.ai/v1/chat/completions',
@@ -223,6 +253,7 @@ const PROVIDERS = [
         },
         message,
         history,
+        timeoutMs,
       ),
   },
 ];
@@ -235,7 +266,32 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Rate-limit and size checks run BEFORE parsing the body, so a
+  // flood of oversized/invalid requests costs almost nothing. The
+  // reply language is not known yet, so guess from Accept-Language.
+  const headerLang = /\bbn\b/i.test(String(req.headers?.['accept-language'] || ''))
+    ? 'bn'
+    : 'en';
+  const retryAfter = rateLimitRetryAfter(clientIp(req));
+  if (retryAfter > 0) {
+    res.setHeader('Retry-After', String(retryAfter));
+    return res
+      .status(429)
+      .json({ reply: FALLBACK_REPLY[headerLang], source: 'fallback' });
+  }
+  const declaredLength = Number(req.headers?.['content-length'] || 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return res
+      .status(413)
+      .json({ reply: FALLBACK_REPLY[headerLang], source: 'fallback' });
+  }
+
   const body = await readBody(req).catch(() => null);
+  if (body === 'too-large') {
+    return res
+      .status(413)
+      .json({ reply: FALLBACK_REPLY[headerLang], source: 'fallback' });
+  }
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
   const lang = body?.lang === 'bn' ? 'bn' : 'en';
 
@@ -247,17 +303,21 @@ export default async function handler(req, res) {
     });
   }
 
-  if (isRateLimited(clientIp(req))) {
-    return res.status(429).json({ reply: FALLBACK_REPLY[lang], source: 'fallback' });
-  }
-
   const history = sanitizeHistory(body?.history);
+  const deadline = Date.now() + TOTAL_DEADLINE_MS;
 
   for (const provider of PROVIDERS) {
     const apiKey = (process.env[provider.envKey] || '').trim();
     if (!apiKey) continue;
+    const remaining = deadline - Date.now();
+    if (remaining < MIN_PROVIDER_MS) break;
     try {
-      const reply = await provider.ask(apiKey, message, history);
+      const reply = await provider.ask(
+        apiKey,
+        message,
+        history,
+        Math.min(PROVIDER_TIMEOUT_MS, remaining),
+      );
       return res.status(200).json({ reply, source: provider.name });
     } catch (error) {
       // Log provider + reason only — never the key or the message.

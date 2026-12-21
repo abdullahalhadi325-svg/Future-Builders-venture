@@ -61,6 +61,7 @@ create table if not exists public.site_settings (
   youtube_url text,
   facebook_group_url text,
   whatsapp_community_url text,
+  telegram_channel_url text,
   discord_url text,
   enable_internal_form boolean default false,
   external_form_url text,
@@ -70,7 +71,17 @@ create table if not exists public.site_settings (
   apps_script_form_endpoint text,
   footer_b2b_label_en text,
   footer_b2b_label_bn text,
-  footer_b2b_url text
+  footer_b2b_url text,
+  hero_video_url text,
+  hero_video_ratio text default '16:9',
+  hero_video_enabled boolean,
+  hero_video_title_bn text,
+  hero_video_title_en text,
+  hero_video_caption_bn text,
+  hero_video_caption_en text,
+  ai_chat_enabled boolean default true,
+  ai_chat_greeting_bn text,
+  ai_chat_greeting_en text
 );
 
 create table if not exists public.studio_blocks (
@@ -126,6 +137,12 @@ create table if not exists public.team_members (
   linkedin_url text,
   x_url text,
   github_url text,
+  facebook_url text,
+  whatsapp_url text,
+  instagram_url text,
+  telegram_url text,
+  portfolio_url text,
+  email text,
   is_founder boolean default false,
   sort_order integer not null default 0
 );
@@ -214,6 +231,13 @@ alter table public.site_settings add column if not exists hero_video_caption_en 
 alter table public.site_settings add column if not exists ai_chat_enabled boolean default true;
 alter table public.site_settings add column if not exists ai_chat_greeting_bn text;
 alter table public.site_settings add column if not exists ai_chat_greeting_en text;
+alter table public.site_settings add column if not exists telegram_channel_url text;
+alter table public.team_members add column if not exists facebook_url text;
+alter table public.team_members add column if not exists whatsapp_url text;
+alter table public.team_members add column if not exists instagram_url text;
+alter table public.team_members add column if not exists telegram_url text;
+alter table public.team_members add column if not exists portfolio_url text;
+alter table public.team_members add column if not exists email text;
 alter table public.studio_blocks add column if not exists is_active boolean default true;
 alter table public.team_panels add column if not exists hierarchy_tier integer default 3;
 
@@ -249,50 +273,116 @@ create policy "fbvs public select" on public.site_settings
   for select using (true);
 create policy "fbvs admin write" on public.site_settings
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 create policy "fbvs public select" on public.studio_blocks
   for select using (true);
 create policy "fbvs admin write" on public.studio_blocks
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 create policy "fbvs public select" on public.team_panels
   for select using (true);
 create policy "fbvs admin write" on public.team_panels
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 create policy "fbvs public select" on public.team_members
   for select using (true);
 create policy "fbvs admin write" on public.team_members
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 create policy "fbvs public select" on public.ventures
   for select using (true);
 create policy "fbvs admin write" on public.ventures
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 -- No public policy on applications: only the admin email, signed in,
 -- can touch this table.
 create policy "fbvs admin only" on public.applications
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
 
 -- No public policy on sprint_applications: only the admin email, signed in,
 -- can touch this table.
 create policy "fbvs admin only" on public.sprint_applications
   for all to authenticated
-  using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
-  with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
+  using (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+
+
+-- Indexes (guarded: dirty live data must warn, not abort the install) --
+create index if not exists team_members_panel_sort_idx
+  on public.team_members (panel_id, sort_order, id);
+do $$
+begin
+  begin
+    create unique index if not exists team_members_profile_slug_uidx
+      on public.team_members (lower(profile_slug))
+      where profile_slug is not null and profile_slug <> '';
+  exception when others then
+    raise warning 'team_members_profile_slug_uidx skipped (duplicate slugs?): %', sqlerrm;
+  end;
+  begin
+    create unique index if not exists team_members_one_founder_uidx
+      on public.team_members ((true))
+      where is_founder is true;
+  exception when others then
+    raise warning 'team_members_one_founder_uidx skipped (multiple founders?): %', sqlerrm;
+  end;
+end $$;
+
+-- Storage: avatars bucket (admin avatar uploads, WebP only) -----------
+-- Public bucket so avatar URLs render without auth; writes are
+-- admin-only (lower-cased email check, same as the table RLS).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/webp'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "fbvs avatars public read" on storage.objects;
+drop policy if exists "fbvs avatars admin insert" on storage.objects;
+drop policy if exists "fbvs avatars admin update" on storage.objects;
+drop policy if exists "fbvs avatars admin delete" on storage.objects;
+create policy "fbvs avatars public read" on storage.objects
+  for select using (bucket_id = 'avatars');
+create policy "fbvs avatars admin insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+create policy "fbvs avatars admin update" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com')
+  with check (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+create policy "fbvs avatars admin delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and lower(auth.jwt() ->> 'email') = 'abdullahalhadi325@gmail.com');
+
+-- Table privileges (RLS still decides row access) ---------------------
+-- Content tables: anon/authenticated may read; only authenticated may
+-- attempt writes (RLS then restricts them to the admin email).
+-- applications / sprint_applications: anon gets nothing at all.
+revoke all on public.site_settings, public.studio_blocks,
+  public.team_panels, public.team_members, public.ventures,
+  public.applications, public.sprint_applications
+  from public, anon, authenticated;
+grant select on public.site_settings, public.studio_blocks,
+  public.team_panels, public.team_members, public.ventures
+  to anon, authenticated;
+grant insert, update, delete on public.site_settings,
+  public.studio_blocks, public.team_panels, public.team_members,
+  public.ventures to authenticated;
+grant select, insert, update, delete
+  on public.applications, public.sprint_applications to authenticated;
 
 -- Honest Day-0 seed copy (inserted only when the row does not exist yet;
 -- use content-20261221.sql to overwrite existing live rows) -------------

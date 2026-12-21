@@ -203,10 +203,18 @@ export function useSEO(title: string, description: string, options?: SEOOptions)
     const resolvedOgType =
       ogType ?? (cleanPath.startsWith('/founder/') ? 'profile' : 'website');
 
-    const rawImage = (ogImage ?? '').trim() || DEFAULT_OG_IMAGE;
-    const fullImage = rawImage.startsWith('http')
+    // Only a site-relative path or a real http(s) URL may become the
+    // OG image; anything else (javascript:, data:, protocol-relative)
+    // falls back to the default card.
+    const candidateImage = (ogImage ?? '').trim();
+    const rawImage =
+      /^https?:\/\/[^\s]+$/i.test(candidateImage) ||
+      (candidateImage.startsWith('/') && !candidateImage.startsWith('//'))
+        ? candidateImage
+        : DEFAULT_OG_IMAGE;
+    const fullImage = /^https?:\/\//i.test(rawImage)
       ? rawImage
-      : `${CANONICAL_ORIGIN}${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`;
+      : `${CANONICAL_ORIGIN}${rawImage}`;
     const isDefaultImage = rawImage === DEFAULT_OG_IMAGE;
 
     document.title = title;

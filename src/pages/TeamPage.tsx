@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Users } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -16,6 +16,7 @@ const OPEN_ROLES_STATEMENT_BN =
 export function TeamPage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
+  const [founderImgFailed, setFounderImgFailed] = useState(false);
 
   useSEO(
     t(
@@ -51,7 +52,7 @@ export function TeamPage() {
 
   const partnerCta = (labelEn: string, labelBn: string) => (
     <Link
-      to="/join"
+      to="/join?door=partner"
       state={{ door: 'partner' }}
       className="btn-lime-sheen group inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
     >
@@ -161,14 +162,24 @@ export function TeamPage() {
           ) : (
             <Reveal delay={0.06}>
               <div className="obsidian-glass obsidian-glass-rim mt-6 flex flex-col items-start gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-7">
-                <img
-                  src="/abdullah-al-hadi.jpg"
-                  alt={t(
-                    'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
-                    'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
-                  )}
-                  className="h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
-                />
+                {founderImgFailed ? (
+                  <div
+                    aria-hidden="true"
+                    className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#C6FF00]/30 bg-[#C6FF00]/[0.07] font-display text-2xl font-bold tracking-tight text-[#C6FF00]"
+                  >
+                    AH
+                  </div>
+                ) : (
+                  <img
+                    src="/abdullah-al-hadi.jpg"
+                    alt={t(
+                      'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
+                      'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                    )}
+                    onError={() => setFounderImgFailed(true)}
+                    className="h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
+                  />
+                )}
                 <div>
                   <p className="font-display text-lg font-semibold text-[#F5F5F7]">
                     Abdullah Al Hadi
@@ -268,7 +279,7 @@ export function TeamPage() {
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
                 <Link
-                  to="/join"
+                  to="/join?door=base"
                   state={{ door: 'base' }}
                   className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >
@@ -276,7 +287,7 @@ export function TeamPage() {
                   <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/join"
+                  to="/join?door=client"
                   state={{ door: 'client' }}
                   className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >

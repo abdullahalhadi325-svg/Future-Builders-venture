@@ -55,7 +55,7 @@ function toLiveBlock(block: StudioBlock): StudioBlock {
 
 function createEmptyBlock(sortOrder: number): StudioBlock {
   return {
-    id: `block-${Date.now()}`,
+    id: crypto.randomUUID(),
     section: 'execution_track',
     step_number: String(sortOrder).padStart(2, '0'),
     kicker_en: '',
@@ -87,6 +87,7 @@ export function AdminBlocksTab({
   const [draft, setDraft] = useState<StudioBlock | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
 
   const sortedBlocks = useMemo(
     () => [...blocks].sort((a, b) => a.sort_order - b.sort_order),
@@ -143,8 +144,10 @@ export function AdminBlocksTab({
   };
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
+    if (reordering) return;
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= visibleBlocks.length) return;
+    setReordering(true);
     const current = visibleBlocks[index];
     const neighbor = visibleBlocks[targetIndex];
     const currentOrder = current.sort_order;
@@ -156,6 +159,8 @@ export function AdminBlocksTab({
       onNotify('Block order updated.');
     } catch (error) {
       onNotify(`Reorder failed: ${errorMessage(error)}`, 'error');
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -199,15 +204,17 @@ export function AdminBlocksTab({
         <div>
           <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Engine & Tracks</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Manage <code className="font-mono text-zinc-300">studio_blocks</code> (Thesis, Engine,
-            Tracks, Metrics).
+            Manage <code className="font-mono text-zinc-300">studio_blocks</code>. Warning:
+            only <strong className="text-zinc-200">Execution Track</strong> blocks are visible
+            on the site (the open founding-partner roles on the homepage) — Thesis, Engine and
+            Hero Metric blocks are saved but not shown anywhere yet.
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
             setIsNew(true);
-            setDraft(createEmptyBlock(blocks.length + 1));
+            setDraft(createEmptyBlock(Math.max(0, ...blocks.map((b) => b.sort_order)) + 1));
           }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-4 py-2 text-xs font-semibold text-[#050505]"
         >
@@ -264,10 +271,10 @@ export function AdminBlocksTab({
                 }
                 className={inputCls}
               >
-                <option value="execution_track">Execution Track</option>
-                <option value="engine">Engine Stage</option>
-                <option value="thesis">Thesis</option>
-                <option value="hero_metric">Hero Metric</option>
+                <option value="execution_track">Execution Track (shown on homepage)</option>
+                <option value="engine">Engine Stage (not shown on site)</option>
+                <option value="thesis">Thesis (not shown on site)</option>
+                <option value="hero_metric">Hero Metric (not shown on site)</option>
               </select>
             </div>
             {textField('Step #', 'step_number', { mono: true })}
@@ -333,7 +340,7 @@ export function AdminBlocksTab({
                 onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })}
                 className="h-4 w-4 accent-[#C6FF00]"
               />
-              <span>Active (visible on site)</span>
+              <span>Active (only Execution Track blocks show on the site)</span>
             </label>
 
             <div className="flex items-center gap-2">
@@ -397,7 +404,7 @@ export function AdminBlocksTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, -1)}
-                  disabled={index === 0}
+                  disabled={index === 0 || reordering}
                   aria-label="Move block up"
                   className="glass-icon-box disabled:opacity-30"
                 >
@@ -406,7 +413,7 @@ export function AdminBlocksTab({
                 <button
                   type="button"
                   onClick={() => handleReorder(index, 1)}
-                  disabled={index === visibleBlocks.length - 1}
+                  disabled={index === visibleBlocks.length - 1 || reordering}
                   aria-label="Move block down"
                   className="glass-icon-box disabled:opacity-30"
                 >

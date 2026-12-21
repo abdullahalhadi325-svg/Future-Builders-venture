@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Compass, Handshake, Mail, Users } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -5,7 +6,7 @@ import { useStudioData } from '../context/StudioDataContext';
 import { useSEO } from '../hooks/useSEO';
 import { GlassSkeleton } from '../components/GlassSkeleton';
 import { Reveal } from '../components/MotionPrimitives';
-import { OFFICIAL_EMAIL } from '../lib/forms';
+import { getContactEmail } from '../lib/forms';
 import type { VentureStatus } from '../types/studio';
 
 /**
@@ -67,6 +68,7 @@ export function FounderPage() {
   const { data, loading } = useStudioData();
   const navigate = useNavigate();
   const settings = data.site_settings;
+  const [failedImgSrcs, setFailedImgSrcs] = useState<string[]>([]);
 
   useSEO(
     t(
@@ -83,6 +85,24 @@ export function FounderPage() {
   if (loading) {
     return <GlassSkeleton variant="founder" />;
   }
+
+  // Founder photo: CMS member avatar_url first, then the CMS hero
+  // image, then the real local photo. onError walks the same chain,
+  // and only a total failure shows the initials panel.
+  const founderMember = data.team_members.find(
+    (member) => member.profile_slug === 'abdullah-al-hadi' || member.is_founder
+  );
+  const founderImgCandidates = [
+    founderMember?.avatar_url?.trim() ?? '',
+    plainText(settings.hero_image_url, ''),
+    '/abdullah-al-hadi.jpg',
+  ].filter(
+    (src, index, all) =>
+      /^(https?:\/\/|\/(?!\/))/.test(src) && all.indexOf(src) === index
+  );
+  const founderImgSrc =
+    founderImgCandidates.find((src) => !failedImgSrcs.includes(src)) ?? '';
+  const contactEmail = getContactEmail(settings);
 
   const quote = t(
     plainText(
@@ -116,20 +136,38 @@ export function FounderPage() {
         <Reveal className="lg:col-span-5">
           <div className="obsidian-glass obsidian-glass-rim h-full overflow-hidden rounded-2xl p-2.5">
             <div className="relative h-full overflow-hidden rounded-xl">
-              <img
-                src={plainText(settings.hero_image_url, '/abdullah-al-hadi.jpg')}
-                alt={t(
-                  plainText(
-                    settings.hero_image_alt_en,
-                    'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
-                  ),
-                  plainText(
-                    settings.hero_image_alt_bn,
-                    'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
-                  )
-                )}
-                className="aspect-[3/4] w-full object-cover object-top lg:aspect-auto lg:h-full"
-              />
+              {founderImgSrc ? (
+                <img
+                  key={founderImgSrc}
+                  src={founderImgSrc}
+                  alt={t(
+                    plainText(
+                      settings.hero_image_alt_en,
+                      'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
+                    ),
+                    plainText(
+                      settings.hero_image_alt_bn,
+                      plainText(
+                        settings.hero_image_alt_en,
+                        'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                      )
+                    )
+                  )}
+                  onError={() =>
+                    setFailedImgSrcs((prev) => [...prev, founderImgSrc])
+                  }
+                  className="aspect-[3/4] w-full object-cover object-top lg:aspect-auto lg:h-full"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="flex aspect-[3/4] w-full items-center justify-center bg-[#0B0B0D] lg:aspect-auto lg:h-full"
+                >
+                  <span className="flex h-20 w-20 items-center justify-center rounded-3xl border border-[#C6FF00]/30 bg-[#C6FF00]/[0.07] font-display text-2xl font-bold tracking-tight text-[#C6FF00]">
+                    AH
+                  </span>
+                </div>
+              )}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/85 via-transparent to-transparent"
@@ -200,11 +238,11 @@ export function FounderPage() {
               </button>
 
               <a
-                href={`mailto:${OFFICIAL_EMAIL}`}
+                href={`mailto:${contactEmail}`}
                 className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
               >
                 <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                <span>{OFFICIAL_EMAIL}</span>
+                <span>{contactEmail}</span>
               </a>
             </div>
           </div>
@@ -290,7 +328,10 @@ export function FounderPage() {
                 <article className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-display text-base font-semibold text-[#F5F5F7]">
-                      {t(venture.name_en, venture.name_bn)}
+                      {t(
+                        venture.name_en?.trim() || venture.name_bn?.trim() || '',
+                        venture.name_bn?.trim() || venture.name_en?.trim() || ''
+                      )}
                     </h3>
                     <span className="inline-flex shrink-0 items-center rounded-full border border-[#C6FF00]/35 bg-[#C6FF00]/[0.07] px-2.5 py-1 font-mono text-[11px] font-medium text-[#C6FF00]">
                       {t(STATUS_LABELS[venture.status].en, STATUS_LABELS[venture.status].bn)}

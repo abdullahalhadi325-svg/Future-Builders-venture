@@ -9,6 +9,7 @@ import { Footer } from './components/Footer';
 import { FbvsChat } from './components/FbvsChat';
 import { PageTransition, ScrollProgressBar } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
+import { parseDoorParam } from './lib/forms';
 
 // Team, Founder, Info and Admin routes load only when visited, so
 // home visitors never download that code.
@@ -54,7 +55,9 @@ function findScrollTarget(target: string): HTMLElement | null {
   const candidates =
     target === 'apply' || target === 'apply-section'
       ? ['apply-section', 'apply']
-      : [target];
+      : target === 'join-form'
+        ? ['join-form', 'join']
+        : [target];
   for (const id of candidates) {
     const el = document.getElementById(id);
     if (el) return el;
@@ -74,7 +77,17 @@ function ScrollToTop() {
 
     const navState = location.state as NavigationScrollState | null;
     const hashTarget = location.hash ? safeDecode(location.hash.slice(1)) : '';
-    const explicitScrollTarget = navState?.scrollTo || hashTarget || undefined;
+    // Shareable ?door=partner|client|base links land on the form:
+    // the join section on home, the form itself on /join and /bn.
+    const doorParam = parseDoorParam(new URLSearchParams(location.search).get('door'));
+    const doorTarget = doorParam
+      ? location.pathname === '/'
+        ? 'join'
+        : location.pathname === '/join' || location.pathname === '/bn'
+          ? 'join-form'
+          : undefined
+      : undefined;
+    const explicitScrollTarget = navState?.scrollTo || hashTarget || doorTarget || undefined;
     const pathnameChanged = previousPathname.current !== location.pathname;
     previousPathname.current = location.pathname;
 
@@ -102,7 +115,7 @@ function ScrollToTop() {
     let cancelled = false;
     let frame = 0;
     let attempts = 0;
-    const maxAttempts = 180; // ~3s at 60fps
+    const maxAttempts = 600; // ~10s at 60fps — CMS/lazy content can be slow
 
     const tryScroll = () => {
       if (cancelled) return;

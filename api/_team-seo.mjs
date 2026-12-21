@@ -80,11 +80,19 @@ export function absoluteUrl(url) {
   }
 }
 
-async function fetchTable(base, key, table) {
-  const res = await fetch(`${base}/rest/v1/${table}?select=*&order=sort_order.asc`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
-    signal: AbortSignal.timeout(5000),
-  });
+const MAX_PANELS = 50;
+const MAX_MEMBERS = 200;
+
+async function fetchTable(base, key, table, limit) {
+  // Deterministic order (sort_order, then id as tiebreak) and a hard
+  // limit so a bloated/poisoned table cannot blow up the page.
+  const res = await fetch(
+    `${base}/rest/v1/${table}?select=*&order=sort_order.asc,id.asc&limit=${limit}`,
+    {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(5000),
+    },
+  );
   if (!res.ok) throw new Error(`${table} ${res.status}`);
   const rows = await res.json();
   if (!Array.isArray(rows)) throw new Error(`${table} not array`);
@@ -97,23 +105,40 @@ export async function loadTeam() {
   const base = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
   if (base && key) {
-    try {
-      const [panels, members] = await Promise.all([
-        fetchTable(base, key, 'team_panels'),
-        fetchTable(base, key, 'team_members'),
-      ]);
-      const clean = members.filter((m) => m && typeof m.name_en === 'string' && m.name_en.trim());
-      if (clean.length > 0) {
-        return { panels: panels.length ? panels : FALLBACK_PANELS, members: clean, source: 'supabase' };
+    // allSettled: a panels failure must not discard good members
+    // (members render under a generic section), and vice versa.
+    const [panelsResult, membersResult] = await Promise.allSettled([
+      fetchTable(base, key, 'team_panels', MAX_PANELS),
+      fetchTable(base, key, 'team_members', MAX_MEMBERS),
+    ]);
+    for (const [table, result] of [
+      ['team_panels', panelsResult],
+      ['team_members', membersResult],
+    ]) {
+      if (result.status === 'rejected') {
+        console.warn(
+          `loadTeam: ${table} read failed:`,
+          result.reason instanceof Error ? result.reason.message : String(result.reason)
+        );
       }
-    } catch (error) {
-      // Fall through to the confirmed-founder fallback; log why so a
-      // broken CMS read is visible in function logs, not silent.
-      console.warn(
-        'loadTeam: CMS read failed, serving fallback team:',
-        error instanceof Error ? error.message : String(error)
-      );
     }
+    if (membersResult.status === 'fulfilled') {
+      const byOrderThenId = (a, b) =>
+        (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+        String(a.id).localeCompare(String(b.id));
+      const clean = membersResult.value
+        .filter((m) => m && typeof m.name_en === 'string' && m.name_en.trim())
+        .sort(byOrderThenId);
+      if (clean.length > 0) {
+        const panels =
+          panelsResult.status === 'fulfilled' && panelsResult.value.length
+            ? [...panelsResult.value].sort(byOrderThenId)
+            : FALLBACK_PANELS;
+        return { panels, members: clean, source: 'supabase' };
+      }
+    }
+    // Fall through to the confirmed-founder fallback so /team is
+    // never broken or empty for crawlers.
   }
   return { panels: FALLBACK_PANELS, members: FALLBACK_MEMBERS, source: 'fallback' };
 }

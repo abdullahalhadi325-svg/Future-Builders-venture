@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,6 +11,7 @@ import { PortraitMemberCard } from '../components/PortraitMemberCard';
 import { StudioFAQ } from '../components/StudioFAQ';
 import { Reveal } from '../components/MotionPrimitives';
 import { selectDoor } from '../components/DoorForms';
+import { parseDoorParam } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
 import type { Venture, VentureStatus } from '../types/studio';
 
@@ -282,10 +283,32 @@ function HeroVideo({
   const [playing, setPlaying] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // Embed itself is dead (deleted / private / embedding disabled):
+  // retrying the iframe can never work, so offer the watch page.
+  const [dead, setDead] = useState(false);
   const [muted, setMuted] = useState(true);
-  const [thumbSrc, setThumbSrc] = useState(
-    `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
-  );
+  // 0 = maxres thumbnail, 1 = hq thumbnail, 2 = no thumbnail.
+  const [thumbStage, setThumbStage] = useState(0);
+  const thumbSrc =
+    thumbStage === 0
+      ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
+      : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  // Reset every piece of player state when the CMS video ID changes
+  // (the parent also keys this component by ID, so nothing stale —
+  // thumbnail, blocked/dead flags, mute — survives a swap).
+  const [prevVideoId, setPrevVideoId] = useState(videoId);
+  if (prevVideoId !== videoId) {
+    setPrevVideoId(videoId);
+    setInView(false);
+    setMounted(false);
+    setLoaded(false);
+    setPlaying(false);
+    setHasPlayed(false);
+    setBlocked(false);
+    setDead(false);
+    setMuted(true);
+    setThumbStage(0);
+  }
   // Autoplay is only for people who have not asked the browser to
   // reduce motion or save data; they get the thumbnail + play button.
   const [noAutoplay] = useState(
@@ -351,6 +374,13 @@ function HeroVideo({
         return;
       }
       if (!data) return;
+      if (data.event === 'onError') {
+        // Deleted/private/embedding-disabled video: dead embed.
+        setDead(true);
+        setBlocked(true);
+        setPlaying(false);
+        return;
+      }
       if (data.event === 'onReady') {
         command(wantSoundRef.current ? 'unMute' : 'mute');
         if (inViewRef.current) command('playVideo');
@@ -388,7 +418,18 @@ function HeroVideo({
     return () => window.clearTimeout(timer);
   }, [loaded, inView, playing, blocked]);
 
+  // If the iframe itself never loads (blocked network/embed), fall
+  // back to thumbnail + play + Watch on YouTube instead of a dead frame.
+  useEffect(() => {
+    if (!mounted || !inView || loaded || blocked || dead) return;
+    const timer = window.setTimeout(() => {
+      if (inViewRef.current) setBlocked(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [mounted, inView, loaded, blocked, dead]);
+
   const handleTap = () => {
+    if (dead) return; // the Watch on YouTube link is the way out
     if (!mounted || blocked || noAutoplay) {
       // Fallback tap is a user gesture, so sound is allowed: play with it.
       wantSoundRef.current = true;
@@ -415,7 +456,8 @@ function HeroVideo({
     `&disablekb=1&playsinline=1&fs=0&loop=1&playlist=${videoId}&enablejsapi=1` +
     (typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '');
 
-  const showFallback = blocked || (noAutoplay && !mounted);
+  const showFallback = dead || blocked || (noAutoplay && !mounted);
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
   return (
     <div className="obsidian-glass obsidian-glass-rim mx-auto w-full rounded-2xl p-2.5" style={{ width: HERO_VIDEO_BOX[ratio].width, maxWidth: '100%' }}>
@@ -447,19 +489,18 @@ function HeroVideo({
 
         {/* Thumbnail poster: covers the embed until it is really playing,
             and is the fallback if autoplay is blocked. No text on it. */}
-        <img
-          src={thumbSrc}
-          alt=""
-          aria-hidden="true"
-          onError={() => {
-            if (!thumbSrc.endsWith('/hqdefault.jpg')) {
-              setThumbSrc(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
-            }
-          }}
-          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
-            hasPlayed && !showFallback ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
+        {thumbStage < 2 && (
+          <img
+            key={thumbSrc}
+            src={thumbSrc}
+            alt=""
+            aria-hidden="true"
+            onError={() => setThumbStage((stage) => stage + 1)}
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+              hasPlayed && !showFallback ? 'opacity-0' : 'opacity-100'
+            }`}
+          />
+        )}
 
         <button
           type="button"
@@ -474,7 +515,7 @@ function HeroVideo({
           }
           className="absolute inset-0 h-full w-full cursor-pointer"
         >
-          {showFallback && (
+          {showFallback && !dead && (
             <span
               aria-hidden="true"
               className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md"
@@ -493,6 +534,19 @@ function HeroVideo({
             )}
           </span>
         </button>
+
+        {dead && (
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="absolute top-1/2 left-1/2 z-10 inline-flex min-h-[48px] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-white/20 bg-black/60 px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white backdrop-blur-md transition-colors hover:border-[#C6FF00]/60 hover:text-[#C6FF00]"
+          >
+            <Play className="h-4 w-4" fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t('Watch on YouTube', 'YouTube-এ দেখুন')}</span>
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        )}
       </div>
 
       <div className="flex items-baseline justify-between gap-3 px-1.5 pt-3 pb-1">
@@ -501,11 +555,25 @@ function HeroVideo({
         ) : (
           <span />
         )}
-        <p className="shrink-0 text-[11px] text-zinc-500">
-          {muted
-            ? t('Tap for sound', 'শব্দের জন্য tap করুন')
-            : t('Tap to mute', 'বন্ধ করতে tap করুন')}
-        </p>
+        {showFallback && !dead ? (
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="-my-2 inline-flex min-h-[44px] shrink-0 items-center gap-1 text-[12px] font-medium text-zinc-300 hover:text-[#C6FF00]"
+          >
+            <span>{t('Watch on YouTube', 'YouTube-এ দেখুন')}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        ) : (
+          <p className="shrink-0 text-[11px] text-zinc-500">
+            {dead
+              ? ''
+              : muted
+                ? t('Tap for sound', 'শব্দের জন্য tap করুন')
+                : t('Tap to mute', 'বন্ধ করতে tap করুন')}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -538,6 +606,9 @@ const HERO_DOORS: { kind: FormKind; labelEn: string; labelBn: string; subEn: str
 export function HomePage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
+  const [searchParams] = useSearchParams();
+  // Shareable door links: /?door=partner|client|base opens that form.
+  const doorParam = parseDoorParam(searchParams.get('door'));
 
   const settings = data.site_settings;
   const ventures = data.ventures;
@@ -558,8 +629,16 @@ export function HomePage() {
   const [selectedVenture, setSelectedVenture] = useState<Venture | null>(null);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Route-level scrolling (scrollTo state / hash) is owned solely by
-  // App's ScrollToTop; this page only scrolls on its own CTA clicks.
+  // Route-level scrolling (scrollTo state / hash) is owned by App's
+  // ScrollToTop; a ?door= link additionally lands on the join section
+  // once the forms have actually mounted (after the CMS load).
+  useEffect(() => {
+    if (!doorParam || loading) return;
+    selectDoor(doorParam);
+    document
+      .getElementById('join')
+      ?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, [doorParam, loading]);
 
   useEffect(() => {
     if (!selectedVenture) return;
@@ -664,12 +743,14 @@ export function HomePage() {
     ? parseYouTubeId(settings.hero_video_url)
     : null;
   const heroVideoTitle = t(
-    settings.hero_video_title_en ?? '',
-    settings.hero_video_title_bn ?? ''
+    settings.hero_video_title_en?.trim() || settings.hero_video_title_bn?.trim() || '',
+    settings.hero_video_title_bn?.trim() || settings.hero_video_title_en?.trim() || ''
   ).trim();
   const heroVideoCaption = t(
-    settings.hero_video_caption_en ?? 'FBVS at Day 0',
-    settings.hero_video_caption_bn ?? 'Day 0-তে FBVS'
+    settings.hero_video_caption_en?.trim() || 'FBVS at Day 0',
+    settings.hero_video_caption_bn?.trim() ||
+      settings.hero_video_caption_en?.trim() ||
+      'Day 0-তে FBVS'
   ).trim();
   const heroRatio = heroVideoRatio(settings.hero_video_ratio);
 
@@ -694,7 +775,10 @@ export function HomePage() {
   };
 
   const ventureText = (venture: Venture) => ({
-    name: t(venture.name_en, venture.name_bn),
+    name: t(
+      venture.name_en?.trim() || venture.name_bn?.trim() || '',
+      venture.name_bn?.trim() || venture.name_en?.trim() || ''
+    ),
     oneLiner: t(
       plainText(
         venture.one_liner_en,
@@ -791,7 +875,7 @@ export function HomePage() {
 
           <Reveal delay={0.08} className="flex items-center lg:col-span-6">
             {heroVideoId ? (
-              <HeroVideo videoId={heroVideoId} ratio={heroRatio} title={heroVideoTitle} caption={heroVideoCaption} t={t} />
+              <HeroVideo key={heroVideoId} videoId={heroVideoId} ratio={heroRatio} title={heroVideoTitle} caption={heroVideoCaption} t={t} />
             ) : (
               <div className="obsidian-glass obsidian-glass-rim flex h-full w-full flex-col rounded-2xl p-6 sm:p-7">
                 <p className="font-mono text-xs text-[#C6FF00]">
@@ -1241,7 +1325,7 @@ export function HomePage() {
           </p>
         </Reveal>
         <Reveal delay={0.06} className="mt-10">
-          <JoinDoors settings={settings} />
+          <JoinDoors settings={settings} initialDoor={doorParam ?? undefined} />
         </Reveal>
       </section>
 

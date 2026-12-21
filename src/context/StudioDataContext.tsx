@@ -93,7 +93,8 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
     'id', 'panel_id', 'tier', 'name_en', 'name_bn', 'role_en', 'role_bn',
     'stage_badge_en', 'stage_badge_bn', 'focus_en', 'focus_bn', 'bio_en',
     'bio_bn', 'avatar_url', 'initials', 'profile_slug', 'linkedin_url',
-    'github_url', 'is_founder', 'sort_order',
+    'github_url', 'facebook_url', 'whatsapp_url', 'instagram_url',
+    'telegram_url', 'portfolio_url', 'email', 'is_founder', 'sort_order',
   ],
   ventures: [
     'id', 'slug', 'name_en', 'name_bn', 'one_liner_en', 'one_liner_bn',
@@ -113,11 +114,13 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
 const knownColumns = new Map<ContentTable, Set<string>>();
 
 function isEmptyValue(value: unknown): boolean {
+  // false and 0 are real CMS values (e.g. featured=false,
+  // sort_order=0): if their column is missing from the live DB the
+  // save must fail loudly, not silently drop them.
   return (
     value === undefined ||
     value === null ||
     value === '' ||
-    value === false ||
     (Array.isArray(value) && value.length === 0)
   );
 }
@@ -126,11 +129,12 @@ function isEmptyValue(value: unknown): boolean {
 function stripLegacyKeys<T extends Record<string, unknown>>(row: T): T {
   const next = { ...row };
   for (const key of Object.keys(next)) {
-    // telegram_*: dropped live columns, never send. x_url: X account
-    // unconfirmed — column may still exist in DB, but it is never
-    // shown in admin, never sent, and must not crash a save when a
-    // hydrated row still carries a value.
-    if (key.startsWith('telegram_') || key === 'x_url') {
+    // telegram_* site keys (e.g. telegram_channel_url): dropped live
+    // columns, never send — but member telegram_url is a real column.
+    // x_url: X account unconfirmed — column may still exist in DB, but
+    // it is never shown in admin, never sent, and must not crash a
+    // save when a hydrated row still carries a value.
+    if ((key.startsWith('telegram_') && key !== 'telegram_url') || key === 'x_url') {
       delete next[key];
     }
   }
@@ -173,26 +177,65 @@ function sanitizeSettings(settings: SiteSettings): SiteSettings {
     : clean;
 }
 
+const ARRAY_KEYS = new Set(['deliverables_en', 'deliverables_bn']);
+const BOOLEAN_KEYS = new Set(['featured', 'is_founder']);
+const TIER_KEYS = new Set(['tier', 'hierarchy_tier']);
+
+/**
+ * DB rows can carry null in any column despite the TS types. Normalize
+ * on hydrate so the UI/admin never .trim()s or renders a null:
+ * strings -> '', sort_order -> 0, booleans -> false (is_active null
+ * means active, matching the site's `!== false` check), arrays -> [],
+ * tier null -> absent. panel_id null -> '' (FK ON DELETE SET NULL).
+ */
+function normalizeNulls<T extends Record<string, unknown>>(row: T): T {
+  const next: Record<string, unknown> = { ...row };
+  for (const key of Object.keys(next)) {
+    if (next[key] !== null && next[key] !== undefined) continue;
+    if (ARRAY_KEYS.has(key)) next[key] = [];
+    else if (key === 'is_active') next[key] = true;
+    else if (BOOLEAN_KEYS.has(key)) next[key] = false;
+    else if (key === 'sort_order') next[key] = 0;
+    else if (TIER_KEYS.has(key)) delete next[key];
+    else next[key] = '';
+  }
+  return next as T;
+}
+
+function sanitizeBlocks(blocks: StudioBlock[]): StudioBlock[] {
+  return blocks.map((b) =>
+    normalizeNulls(stripLegacyKeys(b as unknown as Record<string, unknown>)) as unknown as StudioBlock,
+  );
+}
+
+function sanitizePanels(panels: TeamPanel[]): TeamPanel[] {
+  return panels.map((panel) =>
+    normalizeNulls(stripLegacyKeys(panel as unknown as Record<string, unknown>)) as unknown as TeamPanel,
+  );
+}
+
 function sanitizeMembers(members: TeamMember[]): TeamMember[] {
   return members.map((m) => {
-    const clean = stripLegacyKeys(
-      m as unknown as Record<string, unknown>,
+    const clean = normalizeNulls(
+      stripLegacyKeys(m as unknown as Record<string, unknown>),
     ) as unknown as TeamMember;
     return {
       ...clean,
-      // DB FK is ON DELETE SET NULL; normalize null -> '' for the UI.
       panel_id: clean.panel_id ?? '',
-      avatar_url: isLegacyAssetUrl(clean.avatar_url)
-        ? FOUNDER_PHOTO_URL
-        : clean.avatar_url,
+      // A legacy asset path is broken for every member — clear it so
+      // initials show; never substitute the founder's photo.
+      avatar_url: isLegacyAssetUrl(clean.avatar_url) ? '' : (clean.avatar_url ?? ''),
     };
   });
 }
 
 function sanitizeVentures(ventures: Venture[]): Venture[] {
-  return ventures.map((v) =>
-    isLegacyAssetUrl(v.image_url) ? { ...v, image_url: '' } : v,
-  );
+  return ventures.map((v) => {
+    const clean = normalizeNulls(
+      stripLegacyKeys(v as unknown as Record<string, unknown>),
+    ) as unknown as Venture;
+    return isLegacyAssetUrl(clean.image_url) ? { ...clean, image_url: '' } : clean;
+  });
 }
 
 /**
@@ -275,12 +318,16 @@ function loadLocalDataset(): StudioDataset {
         ...SEED_STUDIO_DATA.site_settings,
         ...sanitizeSettings(parsed.site_settings ?? ({} as SiteSettings)),
       },
-      studio_blocks: Array.isArray(parsed.studio_blocks)
-        ? parsed.studio_blocks
-        : SEED_STUDIO_DATA.studio_blocks,
-      team_panels: Array.isArray(parsed.team_panels)
-        ? parsed.team_panels
-        : SEED_STUDIO_DATA.team_panels,
+      studio_blocks: sanitizeBlocks(
+        Array.isArray(parsed.studio_blocks)
+          ? parsed.studio_blocks
+          : SEED_STUDIO_DATA.studio_blocks,
+      ),
+      team_panels: sanitizePanels(
+        Array.isArray(parsed.team_panels)
+          ? parsed.team_panels
+          : SEED_STUDIO_DATA.team_panels,
+      ),
       team_members: sanitizeMembers(
         Array.isArray(parsed.team_members)
           ? parsed.team_members
@@ -295,19 +342,27 @@ function loadLocalDataset(): StudioDataset {
   }
 }
 
-/** Persist content tables only — never applicant data or secret fields. */
+/**
+ * Persist content tables only — never applicant data or secret fields.
+ * Throws on quota/storage failure: in local mode this IS the save, so
+ * swallowing the error would tell the admin "saved" when nothing was.
+ */
 function saveLocalDataset(dataset: StudioDataset): void {
+  const safe: StudioDataset = {
+    site_settings: sanitizeSettings(dataset.site_settings),
+    studio_blocks: sanitizeBlocks(dataset.studio_blocks),
+    team_panels: sanitizePanels(dataset.team_panels),
+    team_members: sanitizeMembers(dataset.team_members),
+    ventures: sanitizeVentures(dataset.ventures),
+  };
   try {
-    const safe: StudioDataset = {
-      site_settings: sanitizeSettings(dataset.site_settings),
-      studio_blocks: dataset.studio_blocks,
-      team_panels: dataset.team_panels,
-      team_members: sanitizeMembers(dataset.team_members),
-      ventures: sanitizeVentures(dataset.ventures),
-    };
     window.localStorage.setItem(LOCAL_CMS_STORAGE_KEY, JSON.stringify(safe));
-  } catch {
-    // Ignore storage quota exceptions
+  } catch (err) {
+    throw new Error(
+      'Could not save to this browser (storage full or blocked), so the change was not kept. ' +
+        'Free up browser storage and try again.' +
+        (err instanceof Error && err.message ? ` (${err.message})` : ''),
+    );
   }
 }
 
@@ -361,7 +416,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       // public site has no business reading them, and RLS locks them.
       const [settingsRes, blocksRes, panelsRes, membersRes, venturesRes] =
         await Promise.all([
-          supabase.from('site_settings').select('*').limit(1),
+          supabase.from('site_settings').select('*').eq('id', 'primary').limit(1),
           supabase.from('studio_blocks').select('*').order('sort_order', { ascending: true }),
           supabase.from('team_panels').select('*').order('sort_order', { ascending: true }),
           supabase.from('team_members').select('*').order('sort_order', { ascending: true }),
@@ -406,14 +461,16 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
                 ...sanitizeSettings(settingsRes.data[0] as SiteSettings),
               }
             : SEED_STUDIO_DATA.site_settings,
-        studio_blocks:
+        studio_blocks: sanitizeBlocks(
           !blocksRes.error && Array.isArray(blocksRes.data)
             ? (blocksRes.data as StudioBlock[])
             : SEED_STUDIO_DATA.studio_blocks,
-        team_panels:
+        ),
+        team_panels: sanitizePanels(
           !panelsRes.error && Array.isArray(panelsRes.data)
             ? (panelsRes.data as TeamPanel[])
             : SEED_STUDIO_DATA.team_panels,
+        ),
         team_members: sanitizeMembers(
           !membersRes.error && Array.isArray(membersRes.data)
             ? (membersRes.data as TeamMember[])
@@ -427,7 +484,12 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       };
 
       setData(hydrated);
-      saveLocalDataset(hydrated);
+      try {
+        saveLocalDataset(hydrated);
+      } catch {
+        // Live rows loaded fine; only the offline cache failed. Keep
+        // showing live data — a later save will surface the quota error.
+      }
       if (failed.length === results.length) {
         setSourceMode('local');
         setSyncNotice(
@@ -499,7 +561,18 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         const next = updater(prev);
         setData(next);
         dataRef.current = next;
-        saveLocalDataset(next);
+        try {
+          saveLocalDataset(next);
+        } catch (err) {
+          // Local mode: this was the whole save — roll back and say so.
+          // Supabase mode: the cache is full, but publishing can still
+          // proceed; the write below is the source of truth.
+          if (!write) {
+            setData(prev);
+            dataRef.current = prev;
+            throw err;
+          }
+        }
         if (!write) return;
         try {
           const { error } = await write();
@@ -507,7 +580,11 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         } catch (err) {
           setData(prev);
           dataRef.current = prev;
-          saveLocalDataset(prev);
+          try {
+            saveLocalDataset(prev);
+          } catch {
+            // Cache already full; in-memory rollback above still stands.
+          }
           const message = err instanceof Error ? err.message : String(err);
           throw new Error(`${label} failed and was rolled back: ${message}`);
         }
@@ -565,7 +642,11 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
 
   const updateSiteSettings = useCallback(
     async (next: SiteSettings) => {
-      const clean = sanitizeSettings(next);
+      // Merge the payload over the existing settings: the admin form
+      // only sends the fields it edits, and fields it omits (hero card
+      // captions, CTA types, community URLs…) must keep their current
+      // values instead of being dropped/reset by the save.
+      const clean = sanitizeSettings({ ...dataRef.current.site_settings, ...next });
       const write = upsert('site_settings', clean as unknown as Record<string, unknown>);
       await mutate('site_settings', (prev) => ({ ...prev, site_settings: clean }), write, 'Site settings save');
     },
@@ -573,7 +654,8 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const upsertStudioBlock = useCallback(
-    async (block: StudioBlock) => {
+    async (rawBlock: StudioBlock) => {
+      const block = sanitizeBlocks([rawBlock])[0];
       const write = upsert('studio_blocks', block as unknown as Record<string, unknown>);
       await mutate(
         'studio_blocks',
@@ -638,7 +720,8 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const upsertTeamPanel = useCallback(
-    async (panel: TeamPanel) => {
+    async (rawPanel: TeamPanel) => {
+      const panel = sanitizePanels([rawPanel])[0];
       const write = upsert('team_panels', panel as unknown as Record<string, unknown>);
       await mutate(
         'team_panels',
