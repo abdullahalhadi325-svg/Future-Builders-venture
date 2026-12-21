@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUp, MessageCircle, Minus, Sparkles, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
 import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
@@ -23,6 +23,7 @@ import type { Language, SiteSettings } from '../types/studio';
 const MAX_INPUT_CHARS = 500;
 const MAX_API_MESSAGES_PER_DAY = 20;
 const API_CAP_STORAGE_KEY = 'fbvs_chat_api_v1';
+const POS_STORAGE_KEY = 'fbvs_chat_pos_v1';
 
 interface ChatLink {
   label: string;
@@ -34,7 +35,10 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   links?: ChatLink[];
+  at: number;
 }
+
+interface ButtonPos { x: number; y: number; minimized: boolean }
 
 const DEFAULT_GREETING: Record<Language, string> = {
   en: 'Assalamu alaikum! I am the FBVS assistant. Ask me about joining as a founding partner, client work, or the FBVS base.',
@@ -90,6 +94,8 @@ interface FaqEntry {
   shortOnly?: boolean;
 }
 
+let greetingVariant = -1;
+
 function formLink(settings: SiteSettings, kind: 'base' | 'client' | 'partner'): string {
   const href = getFormHref(settings, kind);
   return isExternalHref(href) ? href : OFFICIAL_EMAIL;
@@ -102,22 +108,55 @@ function formLink(settings: SiteSettings, kind: 'base' | 'client' | 'partner'): 
  */
 const FAQ_ENTRIES: FaqEntry[] = [
   {
-    id: 'greeting',
-    keywords: ['hi', 'hello', 'hey', 'assalamu', 'salam', 'সালাম', 'হাই', 'হ্যালো'],
+    id: 'who',
+    keywords: [
+      'who are you', 'tumi ke', 'tumi k', 'apni ke', 'তুমি কে', 'আপনি কে', 'কে তুমি',
+      'your name', 'তোমার নাম', 'আপনার নাম', 'নাম কী', 'nam ki', 'পরিচয় দাও', 'porichoy',
+      'are you ai', 'তুমি কি ai', 'তুমি কি এআই', 'robot naki', 'মানুষ নাকি',
+    ],
     shortOnly: true,
     answer: () => ({
-      en: 'Wa alaikum assalam! Ask me anything about FBVS — joining, client work, or the base.',
-      bn: 'ওয়ালাইকুম আসসালাম! FBVS সম্পর্কে যেকোনো কিছু জিজ্ঞেস করুন — যোগ দেওয়া, ক্লায়েন্ট কাজ বা বেস।',
+      en: 'I am the FBVS assistant — the AI guide for Future Builders Venture Studio. I answer questions about joining as a founding partner, client work, and the base, and point you to the right form. For anything beyond that, the team replies by email.',
+      bn: 'আমি FBVS-এর সহকারী — Future Builders Venture Studio-এর AI গাইড। ফাউন্ডিং পার্টনার হিসেবে যোগ দেওয়া, ক্লায়েন্ট কাজ আর বেস সম্পর্কে উত্তর দিই, সঠিক ফর্মটাও দেখিয়ে দিই। এর বাইরের বিষয়ে টিম ইমেইলে উত্তর দেয়।',
+    }),
+  },
+  {
+    id: 'greeting',
+    keywords: ['hi', 'hello', 'hey', 'assalamu', 'salam', 'সালাম', 'হাই', 'হ্যালো', 'আসসালামু'],
+    shortOnly: true,
+    answer: () => {
+      const variants: Array<Record<Language, string>> = [
+        { en: 'Wa alaikum assalam! What would you like to know about FBVS?', bn: 'ওয়ালাইকুম আসসালাম! FBVS সম্পর্কে কী জানতে চান?' },
+        { en: 'Hello! Partner, client work, or the base — where shall we start?', bn: 'হ্যালো! পার্টনার, ক্লায়েন্ট কাজ, নাকি বেস — কোথা থেকে শুরু করব?' },
+        { en: 'Hi there. Ask me anything about FBVS, or tap a question below.', bn: 'হাই। FBVS নিয়ে যেকোনো প্রশ্ন করুন, অথবা নিচের প্রশ্নগুলো থেকে বেছে নিন।' },
+        { en: 'Assalamu alaikum! I can explain how FBVS works and how to join.', bn: 'আসসালামু আলাইকুম! FBVS কীভাবে কাজ করে আর কীভাবে যোগ দেবেন, বুঝিয়ে দিতে পারি।' },
+      ];
+      greetingVariant += 1;
+      return variants[greetingVariant % variants.length];
+    },
+  },
+  {
+    id: 'bye',
+    keywords: ['bye', 'goodbye', 'allah hafez', 'আল্লাহ হাফেজ', 'বিদায়', 'tata', 'টাটা', 'পরে কথা', 'pore kotha', 'see you'],
+    shortOnly: true,
+    answer: () => ({
+      en: 'Allah hafez! Whenever you are ready, the forms on this page are the fastest way in.',
+      bn: 'আল্লাহ হাফেজ! প্রস্তুত হলেই এই পেজের ফর্মগুলোই সবচেয়ে দ্রুত উপায়।',
     }),
   },
   {
     id: 'thanks',
     keywords: ['thank', 'thanks', 'dhonnobad', 'ধন্যবাদ', 'শুকরিয়া'],
     shortOnly: true,
-    answer: () => ({
-      en: 'You are welcome. Anything else about FBVS?',
-      bn: 'আপনাকেও ধন্যবাদ। FBVS সম্পর্কে আর কিছু জানতে চান?',
-    }),
+    answer: () => {
+      const variants: Array<Record<Language, string>> = [
+        { en: 'You are welcome. Anything else about FBVS?', bn: 'আপনাকেও ধন্যবাদ। FBVS সম্পর্কে আর কিছু জানতে চান?' },
+        { en: 'Anytime. Want me to point you to the right form?', bn: 'যেকোনো সময়। সঠিক ফর্মটা দেখিয়ে দেব?' },
+        { en: 'Glad to help. Partner, client work, or base — anything else?', bn: 'সাহায্য করতে পেরে খুশি। পার্টনার, ক্লায়েন্ট কাজ বা বেস — আর কিছু?' },
+      ];
+      greetingVariant += 1;
+      return variants[greetingVariant % variants.length];
+    },
   },
   {
     id: 'salary',
@@ -476,7 +515,14 @@ export function FbvsChat() {
   const location = useLocation();
   const settings = data.site_settings;
 
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<ButtonPos | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [pulse, setPulse] = useState(true);
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean; longPressed: boolean } | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const suppressClick = useRef(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -490,6 +536,118 @@ export function FbvsChat() {
   }, [lang, settings.ai_chat_greeting_bn, settings.ai_chat_greeting_en]);
 
   const hasUserMessage = messages.some((message) => message.role === 'user');
+
+  const buttonSize = pos?.minimized ? { w: 46, h: 46 } : { w: 150, h: 56 };
+
+  // Restore remembered position, or default bottom-right above the
+  // language banner / form submit area. One soft pulse, then quiet.
+  useEffect(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let initial: ButtonPos | null = null;
+    try {
+      const raw = window.localStorage.getItem(POS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<ButtonPos>;
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          initial = { x: parsed.x, y: parsed.y, minimized: Boolean(parsed.minimized) };
+        }
+      }
+    } catch { /* fresh default below */ }
+    if (!initial) {
+      const w = 150;
+      const bottomGap = vw < 640 ? (showLanguageGate ? 176 : 96) : (showLanguageGate ? 128 : 28);
+      initial = { x: vw - w - 16, y: vh - 56 - bottomGap, minimized: false };
+    }
+    const w = initial.minimized ? 46 : 150;
+    const h = initial.minimized ? 46 : 56;
+    setPos({
+      ...initial,
+      x: Math.min(Math.max(8, initial.x), Math.max(8, vw - w - 8)),
+      y: Math.min(Math.max(8, initial.y), Math.max(8, vh - h - 8)),
+    });
+    const t = window.setTimeout(() => setPulse(false), 2600);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => {
+      setPos((prev) => {
+        if (!prev) return prev;
+        const w = prev.minimized ? 46 : 150;
+        const h = prev.minimized ? 46 : 56;
+        return {
+          ...prev,
+          x: Math.min(Math.max(8, prev.x), Math.max(8, window.innerWidth - w - 8)),
+          y: Math.min(Math.max(8, prev.y), Math.max(8, window.innerHeight - h - 8)),
+        };
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const savePos = (next: ButtonPos) => {
+    setPos(next);
+    try { window.localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+
+  const onButtonPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pos || event.button > 0) return;
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+    dragRef.current = { startX: event.clientX, startY: event.clientY, origX: pos.x, origY: pos.y, moved: false, longPressed: false };
+    longPressTimer.current = window.setTimeout(() => {
+      const drag = dragRef.current;
+      if (drag && !drag.moved) {
+        drag.longPressed = true;
+        suppressClick.current = true;
+        setPos((prev) => {
+          if (!prev) return prev;
+          const next = { ...prev, minimized: !prev.minimized };
+          const w = next.minimized ? 46 : 150;
+          next.x = Math.min(Math.max(8, next.x), Math.max(8, window.innerWidth - w - 8));
+          try { window.localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+          return next;
+        });
+      }
+    }, 550);
+  };
+
+  const onButtonPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || !pos) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) > 7) {
+      drag.moved = true;
+      setDragging(true);
+      if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    }
+    if (drag.moved) {
+      const { w, h } = buttonSize;
+      setPos({
+        ...pos,
+        x: Math.min(Math.max(8, drag.origX + dx), Math.max(8, window.innerWidth - w - 8)),
+        y: Math.min(Math.max(8, drag.origY + dy), Math.max(8, window.innerHeight - h - 8)),
+      });
+    }
+  };
+
+  const onButtonPointerUp = () => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (!drag || !pos) return;
+    if (drag.moved) {
+      suppressClick.current = true;
+      // Snap to the nearest edge, keep vertical place, remember it.
+      const { w } = buttonSize;
+      const snappedX = pos.x + w / 2 < window.innerWidth / 2 ? 12 : window.innerWidth - w - 12;
+      savePos({ ...pos, x: snappedX });
+    }
+  };
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -535,11 +693,11 @@ export function FbvsChat() {
       const links = options?.links ?? extracted.links;
       setMessages((prev) => [
         ...prev,
-        { id, role, text: extracted.text || text, links: links.length ? links : undefined },
+        { id, role, text: extracted.text || text, links: links.length ? links : undefined, at: Date.now() },
       ]);
       return;
     }
-    setMessages((prev) => [...prev, { id, role, text }]);
+    setMessages((prev) => [...prev, { id, role, text, at: Date.now() }]);
   };
 
   const send = async (raw: string) => {
@@ -606,54 +764,97 @@ export function FbvsChat() {
     }
   };
 
-  // Sit above the language banner (z-40) while it is showing, and keep
-  // clear of form submit buttons at the bottom of the screen on mobile.
-  const buttonBottom = showLanguageGate
-    ? 'bottom-[calc(env(safe-area-inset-bottom)+11rem)] sm:bottom-[calc(env(safe-area-inset-bottom)+8rem)]'
-    : 'bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:bottom-[calc(env(safe-area-inset-bottom)+1.5rem)]';
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const panelOnLeft = pos ? pos.x + buttonSize.w / 2 < window.innerWidth / 2 : false;
+  const panelFromTop = pos ? pos.y < window.innerHeight / 3 : false;
+  const originX = panelOnLeft ? 'left' : 'right';
+  const originY = panelFromTop ? 'top' : 'bottom';
+  const panelAnim = reduceMotion
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : isMobile
+      ? {
+          initial: { opacity: 0, y: 48, scale: 0.99 },
+          animate: { opacity: 1, y: 0, scale: 1 },
+          exit: { opacity: 0, y: 40, scale: 0.99 },
+        }
+      : {
+          initial: { opacity: 0, scale: 0.82, y: panelFromTop ? -14 : 14 },
+          animate: { opacity: 1, scale: 1, y: 0 },
+          exit: { opacity: 0, scale: 0.86, y: panelFromTop ? -10 : 10 },
+        };
+
+  const timeLabel = (at: number) =>
+    new Date(at).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+  const avatar = (size: string) => (
+    <span aria-hidden="true" className={`relative flex ${size} shrink-0 items-center justify-center rounded-full bg-[#C6FF00] font-display text-[11px] font-bold tracking-tight text-[#050505] shadow-[0_0_18px_rgba(198,255,0,0.35)]`}>
+      FB
+      <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0c0c0f] bg-emerald-400" />
+    </span>
+  );
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[60]">
       <AnimatePresence>
+        {open && !isMobile && (
+          <motion.button
+            key="fbvs-chat-backdrop"
+            type="button"
+            aria-label={lang === 'bn' ? 'চ্যাট বন্ধ করুন' : 'Close chat'}
+            onClick={() => setOpen(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            className="pointer-events-auto absolute! inset-0 cursor-default bg-black/25 backdrop-blur-[2px]"
+          />
+        )}
         {open && (
           <motion.section
             key="fbvs-chat-panel"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            {...panelAnim}
+            transition={{ duration: reduceMotion ? 0.01 : 0.34, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-label={lang === 'bn' ? 'FBVS AI চ্যাট' : 'FBVS AI chat'}
             // NOTE: `absolute!` (important) is required — the unlayered
             // .obsidian-glass { position: relative } in index.css beats
             // Tailwind v4's layered .absolute utility, which left the
             // panel in-flow at the top-left, clipped off-screen.
-            className="obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/60 sm:inset-x-auto sm:top-auto sm:right-6 sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:h-[560px] sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:max-w-[calc(100vw-3rem)] sm:rounded-3xl"
+            className={`obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
             style={{
+              transformOrigin: `${originX} ${originY}`,
               background:
-                'linear-gradient(180deg, #141418 0%, #0a0a0d 100%)',
+                'radial-gradient(120% 60% at 85% -10%, rgba(198,255,0,0.10) 0%, rgba(198,255,0,0) 55%), linear-gradient(180deg, rgba(22,22,27,0.92) 0%, rgba(9,9,12,0.96) 100%)',
             }}
           >
-            <header className="flex shrink-0 items-center gap-3 border-b border-white/[0.08] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-3">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] font-display text-[11px] font-bold tracking-tight text-[#050505]"
-              >
-                FB
-              </span>
+            <header className="relative flex shrink-0 items-center gap-3 border-b border-white/[0.07] bg-white/[0.02] px-4 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-4">
+              {avatar('h-10 w-10')}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold tracking-tight text-[#F5F5F7]">FBVS AI</p>
+                <p className="flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#F5F5F7]">
+                  FBVS AI
+                  <Sparkles className="h-3.5 w-3.5 text-[#C6FF00]" strokeWidth={2} aria-hidden="true" />
+                </p>
                 <p className={`truncate text-xs text-zinc-400 ${lang === 'bn' ? 'font-bangla' : ''}`}>
-                  {lang === 'bn'
-                    ? 'Future Builders Venture Studio সম্পর্কে জিজ্ঞেস করুন'
-                    : 'Ask about Future Builders Venture Studio'}
+                  <span className="text-emerald-400">●</span>{' '}
+                  {lang === 'bn' ? 'online · সঙ্গে সঙ্গে উত্তর দেয়' : 'online · replies instantly'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
+                aria-label={lang === 'bn' ? 'চ্যাট ছোট করুন' : 'Minimize chat'}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+              >
+                <Minus className="h-5 w-5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
                 aria-label={lang === 'bn' ? 'চ্যাট বন্ধ করুন' : 'Close chat'}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
               >
                 <X className="h-5 w-5" strokeWidth={1.5} />
               </button>
@@ -662,42 +863,61 @@ export function FbvsChat() {
             <div
               ref={scrollRef}
               aria-live="polite"
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
             >
-              <div className="flex justify-start">
+              <div className="flex items-end gap-2">
+                {avatar('h-7 w-7')}
                 <div
-                  className={`max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-[#F5F5F7] ${lang === 'bn' ? 'font-bangla' : ''}`}
+                  className={`max-w-[82%] rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${lang === 'bn' ? 'font-bangla' : ''}`}
                 >
-                  <MessageBody message={{ id: 0, role: 'assistant', text: greeting }} />
+                  <MessageBody message={{ id: 0, role: 'assistant', text: greeting, at: Date.now() }} />
                 </div>
               </div>
 
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={
-                      message.role === 'user'
-                        ? 'max-w-[85%] rounded-2xl rounded-br-md bg-[#C6FF00] px-3.5 py-2.5 text-sm font-medium leading-relaxed text-[#050505]'
-                        : 'max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-[#F5F5F7]'
-                    }
+              {messages.map((message) =>
+                message.role === 'user' ? (
+                  <motion.div
+                    key={message.id}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-end"
                   >
-                    <MessageBody message={message} />
-                  </div>
-                </div>
-              ))}
+                    <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-[#C6FF00] px-4 py-3 text-sm font-medium leading-relaxed text-[#050505] shadow-[0_8px_24px_-10px_rgba(198,255,0,0.55)]">
+                      <MessageBody message={message} />
+                    </div>
+                    <span className="mt-1 pr-1 text-[10px] tabular-nums text-zinc-600">{timeLabel(message.at)}</span>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={message.id}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex items-end gap-2"
+                  >
+                    {avatar('h-7 w-7')}
+                    <div className="flex max-w-[82%] flex-col items-start">
+                      <div className="rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                        <MessageBody message={message} />
+                      </div>
+                      <span className="mt-1 pl-1 text-[10px] tabular-nums text-zinc-600">{timeLabel(message.at)}</span>
+                    </div>
+                  </motion.div>
+                ),
+              )}
 
               {busy && (
-                <div className="flex justify-start" role="status" aria-label="Typing">
-                  <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md bg-white/[0.06] px-4 py-3">
+                <div className="flex items-end gap-2" role="status" aria-label="Typing">
+                  {avatar('h-7 w-7')}
+                  <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-md border border-white/[0.07] bg-white/[0.055] px-4 py-3.5">
                     {[0, 1, 2].map((dot) => (
-                      <span
+                      <motion.span
                         key={dot}
                         aria-hidden="true"
-                        className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#C6FF00]"
-                        style={{ animationDelay: `${dot * 150}ms` }}
+                        className="h-1.5 w-1.5 rounded-full bg-[#C6FF00]"
+                        animate={reduceMotion ? undefined : { opacity: [0.25, 1, 0.25], y: [0, -3, 0] }}
+                        transition={{ duration: 0.9, repeat: Infinity, delay: dot * 0.15, ease: 'easeInOut' }}
                       />
                     ))}
                   </div>
@@ -712,7 +932,7 @@ export function FbvsChat() {
                     key={question}
                     type="button"
                     onClick={() => void send(question)}
-                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border sm:whitespace-normal border-white/[0.12] bg-white/[0.03] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] ${lang === 'bn' ? 'font-bangla' : ''}`}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.035] px-3.5 py-2 text-left text-[13px] text-zinc-200 backdrop-blur transition-all hover:-translate-y-px hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
                   >
                     {question}
                   </button>
@@ -721,13 +941,13 @@ export function FbvsChat() {
             )}
 
             <form
-              className="shrink-0 border-t border-white/[0.08] bg-[#0a0a0d] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
+              className="shrink-0 border-t border-white/[0.07] bg-black/30 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur"
               onSubmit={(event) => {
                 event.preventDefault();
                 void send(input);
               }}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.045] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors focus-within:border-[#C6FF00]/50 focus-within:ring-2 focus-within:ring-[#C6FF00]/25">
                 <label htmlFor="fbvs-chat-input" className="sr-only">
                   {lang === 'bn' ? 'আপনার প্রশ্ন লিখুন' : 'Type your question'}
                 </label>
@@ -743,43 +963,87 @@ export function FbvsChat() {
                   }
                   autoComplete="off"
                   enterKeyHint="send"
-                  className={`min-h-[48px] min-w-0 flex-1 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 text-base sm:min-h-[44px] sm:text-sm text-[#F5F5F7] placeholder:text-zinc-500 focus:border-[#C6FF00]/60 focus:outline-none focus:ring-2 focus:ring-[#C6FF00]/40 ${lang === 'bn' ? 'font-bangla' : ''}`}
+                  className={`min-h-[44px] min-w-0 flex-1 bg-transparent px-3.5 text-base text-[#F5F5F7] placeholder:text-zinc-500 focus:outline-none sm:min-h-[40px] sm:text-sm ${lang === 'bn' ? 'font-bangla' : ''}`}
                 />
                 <button
                   type="submit"
                   disabled={busy || !input.trim()}
                   aria-label={lang === 'bn' ? 'পাঠান' : 'Send'}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] text-[#050505] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] text-[#050505] shadow-[0_6px_18px_-6px_rgba(198,255,0,0.7)] transition-all hover:scale-105 disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-zinc-500 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
                 >
-                  <Send className="h-[18px] w-[18px]" strokeWidth={2} />
+                  <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />
                 </button>
               </div>
-              {input.length > MAX_INPUT_CHARS - 100 && (
-                <p className="mt-1.5 pr-14 text-right text-[11px] text-zinc-500">
-                  {input.length}/{MAX_INPUT_CHARS}
-                </p>
-              )}
+              <p className={`mt-2 text-center text-[10px] tracking-wide text-zinc-600 ${lang === 'bn' ? 'font-bangla' : ''}`}>
+                {input.length > MAX_INPUT_CHARS - 100
+                  ? `${input.length}/${MAX_INPUT_CHARS}`
+                  : lang === 'bn'
+                    ? 'FBVS AI · শুধু FBVS সম্পর্কে উত্তর দেয়'
+                    : 'FBVS AI · answers only about FBVS'}
+              </p>
             </form>
           </motion.section>
         )}
       </AnimatePresence>
 
-      {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={lang === 'bn' ? 'FBVS AI চ্যাট খুলুন' : 'Open FBVS AI chat'}
-          aria-expanded={open}
-          className={`pointer-events-auto absolute right-4 ${buttonBottom} flex min-h-[52px] items-center gap-2 rounded-full bg-[#C6FF00] px-4 text-[#050505] shadow-lg shadow-black/50 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] sm:right-6 sm:px-5`}
-          style={{ marginRight: 'env(safe-area-inset-right)' }}
+      {!open && pos && (
+        <motion.div
+          initial={false}
+          animate={{ x: pos.x, y: pos.y, scale: dragging ? 1.06 : 1 }}
+          transition={
+            dragging || reduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }
+          }
+          className="pointer-events-auto absolute! left-0 top-0"
+          style={{ width: buttonSize.w, height: buttonSize.h }}
         >
-          <MessageCircle className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
-          <span className="hidden text-sm font-bold tracking-tight sm:inline">FBVS AI</span>
-          <span
-            aria-hidden="true"
-            className="absolute right-3 top-2.5 h-2 w-2 rounded-full bg-[#050505] sm:right-4"
-          />
-        </button>
+          {pulse && !reduceMotion && (
+            <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-[#C6FF00]/30 [animation-iteration-count:2]" />
+          )}
+          <button
+            type="button"
+            onPointerDown={onButtonPointerDown}
+            onPointerMove={onButtonPointerMove}
+            onPointerUp={onButtonPointerUp}
+            onPointerCancel={onButtonPointerUp}
+            onClick={() => {
+              if (suppressClick.current) {
+                suppressClick.current = false;
+                return;
+              }
+              setOpen(true);
+            }}
+            aria-label={
+              lang === 'bn'
+                ? 'FBVS AI চ্যাট খুলুন (টেনে সরানো যায়, চেপে ধরে ছোট করা যায়)'
+                : 'Open FBVS AI chat (drag to move, long-press to minimize)'
+            }
+            aria-expanded={open}
+            title={lang === 'bn' ? 'টেনে সরান · চেপে ধরে ছোট করুন' : 'Drag to move · long-press to minimize'}
+            className={`relative flex h-full w-full touch-none select-none items-center justify-center gap-2 rounded-full border border-white/20 bg-[#C6FF00] text-[#050505] shadow-[0_14px_36px_-10px_rgba(198,255,0,0.55),0_10px_28px_rgba(0,0,0,0.55)] transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] ${pos.minimized ? 'opacity-80 hover:opacity-100' : ''} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+          >
+            <MessageCircle className={pos.minimized ? 'h-5 w-5' : 'h-6 w-6'} strokeWidth={2} aria-hidden="true" />
+            {!pos.minimized && (
+              <span className="text-sm font-bold tracking-tight">FBVS AI</span>
+            )}
+            <span aria-hidden="true" className="absolute right-2.5 top-2 h-2 w-2 rounded-full border border-[#C6FF00] bg-emerald-500" />
+          </button>
+          {!pos.minimized && (
+            <button
+              type="button"
+              aria-label={lang === 'bn' ? 'চ্যাট বাটন ছোট করুন' : 'Minimize chat button'}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                savePos({ ...pos, minimized: true, x: Math.min(pos.x, Math.max(8, window.innerWidth - 54)) });
+              }}
+              className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#141418] text-zinc-300 shadow-lg transition-colors hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+            >
+              <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          )}
+        </motion.div>
       )}
     </div>
   );
