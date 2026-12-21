@@ -103,7 +103,7 @@ export function PortraitMemberCard({ member, tierOverride }: PortraitMemberCardP
       {member.avatar_url && !imgFailed ? (
         <img
           src={member.avatar_url}
-          alt={`${member.name_en} — ${member.role_en}`}
+          alt={`${member.name_en}${member.role_en ? `, ${member.role_en}` : ''} at Future Builders Venture Studio (FBVS)`}
           referrerPolicy="no-referrer"
           loading="lazy"
           onError={() => setImgFailed(true)}
