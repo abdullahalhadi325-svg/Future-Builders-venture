@@ -19,7 +19,7 @@ const orgGraph = [
     name: 'Future Builders Venture Studio',
     alternateName: 'FBVS',
     url: `${ORIGIN}/`,
-    logo: `${ORIGIN}/logo.png`,
+    logo: `${ORIGIN}/icon-512.png`,
     image: `${ORIGIN}/logo.png`,
     description: DEFINITION,
     email: 'fbventure.contact@gmail.com',

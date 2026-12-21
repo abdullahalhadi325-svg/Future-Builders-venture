@@ -7,3 +7,10 @@ coverage/
 .env*
 !.env.example
 .vercel
+# generated at build time by scripts/generate-icons.mjs
+public/favicon.ico
+public/favicon-48.png
+public/favicon-96.png
+public/icon-192.png
+public/icon-512.png
+public/apple-touch-icon.png
