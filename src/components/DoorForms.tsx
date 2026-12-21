@@ -737,9 +737,9 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                 role="alert"
                 className="mt-6 rounded-2xl border border-red-400/35 bg-red-400/[0.06] p-5"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={1.5} aria-hidden="true" />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-display text-base font-semibold text-[#F5F5F7]">
                       {status === 'ambiguous'
                         ? t('We could not confirm that sent.', 'এটা পৌঁছেছে কিনা নিশ্চিত হতে পারিনি।')
@@ -763,17 +763,17 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                     <div className="mt-4 flex flex-wrap gap-3">
                       <a
                         href={mailtoFallback()}
-                        className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                        className="btn-liquid-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
                       >
                         <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        <span>{OFFICIAL_EMAIL}</span>
+                        <span className="min-w-0 break-all">{OFFICIAL_EMAIL}</span>
                       </a>
                       {hasNativeForm && (
                         <a
                           href={nativeHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                          className="btn-liquid-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
                         >
                           <span>{t('Open the Google Form instead', 'এর বদলে Google Form খুলুন')}</span>
                           <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
