@@ -14,32 +14,53 @@ interface FaqItem {
 
 const STUDIO_FAQS: FaqItem[] = [
   {
-    id: 'founder',
-    qEn: 'Who founded Future Builders Venture Studio (FBVS) and where does the studio operate?',
-    qBn: 'ফিউচার বিল্ডার্স ভেঞ্চার কে প্রতিষ্ঠা করেছেন এবং এটি কোথা থেকে পরিচালিত হয়?',
-    aEn: 'Future Builders Venture Studio (FBVS) was founded by Abdullah Al Hadi in Dhaka, Bangladesh. The studio operates globally, combining Dhaka-based AI systems engineering with international distribution channels across South Asia and USD SaaS markets.',
-    aBn: 'ফিউচার বিল্ডার্স ভেঞ্চার ঢাকায় আব্দুল্লাহ আল হাদী কর্তৃক প্রতিষ্ঠিত। স্টুডিওটি বাংলাদেশ থেকে বৈশ্বিকভাবে পরিচালিত হয়, যেখানে ঢাকার এআই সিস্টেমস ইঞ্জিনিয়ারিং এবং আন্তর্জাতিক সাস ডিস্ট্রিবিউশন চ্যানেল একসাথে কাজ করে।',
+    id: 'what-is-fbvs',
+    qEn: 'What is FBVS, and what stage is it at?',
+    qBn: 'FBVS আসলে কী, আর এখন কোন পর্যায়ে আছে?',
+    aEn: 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. The founding team is being built first, before any product. Nothing has launched yet, and we do not claim clients, revenue or funding we do not have.',
+    aBn: 'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা নেই তা আছে বলে আমরা দাবি করি না।',
   },
   {
-    id: 'anti-agency',
-    qEn: 'How does the Anti-Agency Model differ from a traditional software agency?',
-    qBn: 'আমাদের অ্যান্টি-এজেন্সি মডেল প্রচলিত সফটওয়্যার এজেন্সি থেকে কীভাবে আলাদা?',
-    aEn: 'Agencies bill hourly to build custom one-off projects for clients. Future Builders Venture Studio (FBVS) builds and owns repeatable AI software products—starting with free utility tools to capture verified pain data, then converting high-signal workflows into lean B2B MVPs and independent Micro-SaaS companies.',
-    aBn: 'প্রচলিত এজেন্সিগুলো ঘণ্টা বা প্রজেক্ট চুক্তিতে ক্লায়েন্টের জন্য ওয়ান-অফ কাজ করে। বিপরীতে ফিউচার বিল্ডার্স ভেঞ্চার নিজস্ব এআই প্রোডাক্ট নির্মাণ ও পরিচালনা করে—প্রথমে ফ্রি ইউটিলিটি টুল দিয়ে বাস্তব পেইন ডেটা সংগ্রহ করা হয় এবং তা থেকে লিন বিটুবি এমভিপি ও স্বতন্ত্র মাইক্রো-সাস কোম্পানি তৈরি হয়।',
+    id: 'agency',
+    qEn: 'Is FBVS an agency? Why take client work at all?',
+    qBn: 'FBVS কি agency? Client-এর কাজই বা কেন নেওয়া হয়?',
+    aEn: 'Client work is not the main purpose, but yes, we take it. Websites, tools and automation for businesses bring in revenue that pays our bills while we build our own products. It is the revenue model, not the reason FBVS exists.',
+    aBn: 'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নিই। ব্যবসার জন্য website, tool আর automation বানিয়ে যে revenue আসে, তা দিয়েই আমাদের খরচ চলে, পাশাপাশি নিজেদের product গড়ি। এটা revenue model, FBVS থাকার কারণ না।',
   },
   {
-    id: 'seven-day-sprint',
-    qEn: 'How does the 7-Day Proof-of-Work Sprint work for Track Leads and Venture Partners?',
-    qBn: 'ট্র্যাক লিড ও ভেঞ্চার পার্টনারদের জন্য ৭-দিনের প্রুফ-অব-ওয়ার্ক স্প্রিন্ট কীভাবে কাজ করে?',
-    aEn: 'We do not hire traditional salaried employees through resumes. After a short track application and a 10-minute alignment call, selected builders join a focused 7-day execution sprint on a real studio workflow. Builders who ship with clarity and speed earn Track Lead or Venture Partner seats backed by revenue-share and equity.',
-    aBn: 'আমরা কেবল সিভি দেখে গতানুগতিক কর্মী নিয়োগ দিই না। ট্র্যাক আবেদন ও ১০-মিনিটের অ্যালাইনমেন্ট কলের পর নির্বাচিত বিল্ডাররা বাস্তব ওয়ার্কফ্লোতে ৭-দিনের ফোকাসড স্প্রিন্টে অংশ নেন। দ্রুত ও মানসম্পন্ন কাজ প্রমাণ করলে রেভিনিউ-শেয়ার ও ইক্যুইটিসহ ট্র্যাক লিড বা ভেঞ্চার পার্টনার দায়িত্ব অর্জিত হয়।',
+    id: 'base',
+    qEn: 'Who can join the base?',
+    qBn: 'Base-এ কারা যোগ দিতে পারবে?',
+    aEn: 'Everyone. Clients, e-commerce sellers, startup founders, people from our social community, free-utility users and ordinary people — there is no client-only limit. Joining is free. The base tells us what problems are real, tests what we build first, and hears about launches before anyone else.',
+    aBn: 'সবাই। Client, e-commerce seller, startup founder, social community-র মানুষ, free utility ব্যবহারকারী, সাধারণ মানুষ — শুধু client-দের জন্য এমন কোনো সীমা নেই। যোগ দেওয়া free। Base-এর মানুষই জানায় কোন সমস্যাটা আসল, আমাদের বানানো জিনিস আগে test করে, আর launch-এর খবর সবার আগে পায়।',
   },
   {
-    id: 'b2b-pilot',
-    qEn: 'How can a B2B founder or enterprise initiate a studio AI pilot?',
-    qBn: 'কোনো বিটুবি ফাউন্ডার বা প্রতিষ্ঠান কীভাবে স্টুডিওর সাথে এআই পাইলট শুরু করতে পারে?',
-    aEn: 'Organizations with high-volume repetitive workflows—such as bilingual customer inbox automation, AIO/entity visibility, or agency FinOps—can request a focused B2B pilot via our official footer link or evaluation track. Selected design partners receive direct studio architecture support with clear 28-day measurable deliverables.',
-    aBn: 'যাদের ব্যবসায় পুনরাবৃত্তিমূলক ওয়ার্কফ্লো রয়েছে—যেমন দ্বিভাষিক সেলস ইনবক্স অটোমেশন, এআইও সার্চ ভিজিবিলিটি বা ফিনঅপস—তারা আমাদের অফিশিয়াল বিটুবি পাইলট লিংকের মাধ্যমে আবেদন করতে পারেন। নির্বাচিত পার্টনাররা ২৮ দিনের নির্দিষ্ট লক্ষ্যমাত্রাসহ সরাসরি স্টুডিও আর্কিটেকচার সাপোর্ট পান।',
+    id: 'how-products-happen',
+    qEn: 'How will FBVS decide what product to build?',
+    qBn: 'কোন product বানানো হবে, FBVS সেটা ঠিক করবে কীভাবে?',
+    aEn: 'From the base. We listen to the real problems people in the base face, build something small for one of those problems, test it inside the base in closed or beta form, and only then launch it through the base. That is how we avoid burning money on ads for a product nobody asked for.',
+    aBn: 'Base থেকেই। Base-এর মানুষের আসল সমস্যা শুনব, একটা সমস্যার জন্য ছোট করে কিছু বানাব, base-এর ভেতরেই closed বা beta test করব, তারপর base দিয়েই launch করব। এভাবেই ads-এ টাকা পুড়িয়ে এমন product বানানো এড়ানো যায়, যেটা কেউ চায়ইনি।',
+  },
+  {
+    id: 'terms',
+    qEn: 'Is there a fixed salary for founding partners?',
+    qBn: 'Founding partner-দের কি fixed salary আছে?',
+    aEn: 'No. At Day 0 there is no fixed salary, for anyone. In the first 3 months you earn 30% commission on sales you bring in. After 90 days of real work, equity or profit-share is put in writing. Please apply only if that is honestly fine with you.',
+    aBn: 'না। Day 0-তে কারো জন্যই fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission পাবেন। 90 দিন সত্যিকারের কাজের পর equity বা profit-share লিখিতভাবে দেওয়া হবে। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+  },
+  {
+    id: 'product-status',
+    qEn: 'Has FBVS launched any product yet?',
+    qBn: 'FBVS কি এরই মধ্যে কোনো product launch করেছে?',
+    aEn: 'No. The ideas listed on this site are ideas we are exploring or validating with people in the base. They are not launched products, and we label them that way.',
+    aBn: 'না। এই site-এ যেসব idea দেখছেন, সেগুলো আমরা খতিয়ে দেখছি বা base-এর মানুষের সাথে যাচাই করছি। এগুলো launch হওয়া product না, আর আমরা সেভাবেই লিখে রাখি।',
+  },
+  {
+    id: 'how-to-join',
+    qEn: 'How do I join, hire FBVS, or apply?',
+    qBn: 'যোগ দিতে, কাজ দিতে বা apply করতে কী করতে হবে?',
+    aEn: 'There are three doors on this site. Join the base if you want to be part of the community and testing. Use Client work if your business needs a website, a tool or automation. Use Founding partner if you want to build FBVS from Day 0 on the terms above. Each door has a short form right on this site, and you can always email fbventure.contact@gmail.com instead.',
+    aBn: 'এই site-এ তিনটা দরজা আছে। Community আর testing-এর অংশ হতে চাইলে Base-এ যোগ দাও। ব্যবসার জন্য website, tool বা automation লাগলে Client-এর কাজ। উপরের শর্তে Day 0 থেকে FBVS গড়তে চাইলে Founding partner। প্রতিটা দরজায় এই site-এই ছোট একটা form আছে, আর চাইলে fbventure.contact@gmail.com-এ email-ও করতে পারেন।',
   },
 ];
 
@@ -54,11 +75,9 @@ export function StudioFAQ() {
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-4">
-          <p className="font-mono text-xs text-[#C6FF00]">
-            {t('Fact-Based FAQ', 'প্রয়োজনীয় তথ্য ও প্রশ্নোত্তর')}
-          </p>
+          <p className="font-mono text-xs text-[#C6FF00]">{t('Questions', 'প্রশ্নোত্তর')}</p>
           <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7]">
-            {t('Direct answers, zero fluff', 'সরাসরি ও স্পষ্ট উত্তর')}
+            {t('Straight answers', 'সোজাসাপটা উত্তর')}
           </h2>
           <p
             className={`mt-4 text-sm text-zinc-400 ${
@@ -66,8 +85,8 @@ export function StudioFAQ() {
             }`}
           >
             {t(
-              'Clear facts on how Future Builders Venture Studio (FBVS) is structured, led, and partnered with.',
-              'ফিউচার বিল্ডার্স ভেঞ্চারের গঠন, নেতৃত্ব এবং পার্টনারশিপ প্রক্রিয়া সম্পর্কে সুনির্দিষ্ট তথ্য।'
+              'What FBVS is, how the money works, who the base is for, and how to join — said plainly.',
+              'FBVS কী, টাকা আসবে কোথা থেকে, base কাদের জন্য, আর কীভাবে যোগ দেবেন — সব পরিষ্কার করে বলা।'
             )}
           </p>
         </Reveal>
@@ -75,23 +94,22 @@ export function StudioFAQ() {
         <div className="space-y-3 lg:col-span-8">
           {STUDIO_FAQS.map((item, idx) => {
             const isOpen = openId === item.id;
+            const panelId = `faq-panel-${item.id}`;
+            const buttonId = `faq-button-${item.id}`;
             return (
-              <Reveal key={item.id} delay={idx * 0.06}>
-                <motion.div
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  className="obsidian-glass obsidian-glass-rim overflow-hidden rounded-2xl"
-                >
-                  <motion.button
+              <Reveal key={item.id} delay={idx * 0.05}>
+                <div className="obsidian-glass obsidian-glass-rim overflow-hidden rounded-2xl">
+                  <button
                     type="button"
-                    whileTap={{ scale: 0.99 }}
+                    id={buttonId}
                     onClick={() => setOpenId(isOpen ? '' : item.id)}
                     aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+                    aria-controls={panelId}
+                    className="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
                   >
-                    <div className="flex items-baseline gap-3">
+                    <span className="flex items-baseline gap-3">
                       <span className="font-mono text-xs text-zinc-500 tabular-nums">
-                        0{idx + 1}.
+                        {String(idx + 1).padStart(2, '0')}.
                       </span>
                       <span
                         className={`font-display text-sm font-semibold text-[#F5F5F7] sm:text-base ${
@@ -100,20 +118,24 @@ export function StudioFAQ() {
                       >
                         {t(item.qEn, item.qBn)}
                       </span>
-                    </div>
+                    </span>
                     <motion.span
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                       className={`shrink-0 ${isOpen ? 'text-[#C6FF00]' : 'text-zinc-400'}`}
+                      aria-hidden="true"
                     >
                       <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
                     </motion.span>
-                  </motion.button>
+                  </button>
 
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
                         key="faq-body"
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={buttonId}
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
@@ -132,7 +154,7 @@ export function StudioFAQ() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </motion.div>
+                </div>
               </Reveal>
             );
           })}

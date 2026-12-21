@@ -1,0 +1,766 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ArrowUpRight, CheckCircle2, Loader2, Mail, TriangleAlert } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
+import type { FormKind } from '../lib/forms';
+import type { SiteSettings } from '../types/studio';
+
+/**
+ * Custom on-site forms for the three FBVS doors.
+ *
+ * Submissions POST as JSON (Content-Type: text/plain, so no CORS preflight)
+ * to the Google Apps Script endpoint configured in the CMS
+ * (settings.apps_script_form_endpoint), which writes to Hadi's Google
+ * Sheet / form responses. Success is shown only after a real ok response.
+ * On any failure — or when no endpoint is configured yet — the visitor
+ * gets an honest error plus email and native-form fallbacks. Never a
+ * fake success.
+ */
+
+type Door = FormKind;
+
+const DOOR_EVENT = 'fbvs-select-door';
+
+/** Switch the visible door form from elsewhere on the page. */
+export function selectDoor(door: Door) {
+  window.dispatchEvent(new CustomEvent<Door>(DOOR_EVENT, { detail: door }));
+}
+
+interface FieldOption {
+  value: string;
+  labelEn: string;
+  labelBn: string;
+}
+
+interface FieldDef {
+  id: string;
+  labelEn: string;
+  labelBn: string;
+  type: 'text' | 'tel' | 'email' | 'url' | 'textarea' | 'select' | 'checkbox';
+  required?: boolean;
+  options?: FieldOption[];
+  placeholderEn?: string;
+  placeholderBn?: string;
+  autoComplete?: string;
+  rows?: number;
+}
+
+const WHO_OPTIONS: FieldOption[] = [
+  { value: 'business-owner', labelEn: 'Business owner', labelBn: 'Business owner' },
+  { value: 'seller', labelEn: 'Seller (online / e-commerce)', labelBn: 'Seller (online / e-commerce)' },
+  { value: 'founder', labelEn: 'Startup founder', labelBn: 'Startup founder' },
+  { value: 'student', labelEn: 'Student', labelBn: 'Student' },
+  { value: 'job', labelEn: 'In a job', labelBn: 'চাকরি করি' },
+  { value: 'other', labelEn: 'Other', labelBn: 'অন্য কিছু' },
+];
+
+const BUDGET_OPTIONS: FieldOption[] = [
+  { value: 'under-10k', labelEn: 'Under ৳10k', labelBn: '৳10k-এর নিচে' },
+  { value: '10-30k', labelEn: '৳10–30k', labelBn: '৳10–30k' },
+  { value: '30-100k', labelEn: '৳30–100k', labelBn: '৳30–100k' },
+  { value: '100k-plus', labelEn: '৳100k+', labelBn: '৳100k+' },
+  { value: 'not-sure', labelEn: 'Not sure yet', labelBn: 'এখনো ঠিক জানি না' },
+];
+
+const AREA_OPTIONS: FieldOption[] = [
+  { value: 'growth-sales', labelEn: 'Growth / Sales', labelBn: 'Growth / Sales' },
+  { value: 'development', labelEn: 'Development', labelBn: 'Development' },
+  { value: 'design-content', labelEn: 'Design / Content', labelBn: 'Design / Content' },
+  { value: 'operations', labelEn: 'Operations', labelBn: 'Operations' },
+  { value: 'other', labelEn: 'Other', labelBn: 'অন্য কিছু' },
+];
+
+const NAME_FIELD: FieldDef = {
+  id: 'name',
+  labelEn: 'Your name',
+  labelBn: 'আপনার নাম',
+  type: 'text',
+  required: true,
+  autoComplete: 'name',
+};
+
+const WHATSAPP_FIELD: FieldDef = {
+  id: 'whatsapp',
+  labelEn: 'WhatsApp number',
+  labelBn: 'WhatsApp নম্বর',
+  type: 'tel',
+  required: true,
+  autoComplete: 'tel',
+  placeholderEn: '01XXXXXXXXX',
+  placeholderBn: '01XXXXXXXXX',
+};
+
+const EMAIL_FIELD: FieldDef = {
+  id: 'email',
+  labelEn: 'Email',
+  labelBn: 'Email',
+  type: 'email',
+  autoComplete: 'email',
+};
+
+const FIELDS: Record<Door, FieldDef[]> = {
+  base: [
+    NAME_FIELD,
+    WHATSAPP_FIELD,
+    { ...EMAIL_FIELD, labelEn: 'Email (optional)', labelBn: 'Email (না দিলেও চলবে)' },
+    {
+      id: 'who',
+      labelEn: 'Who are you?',
+      labelBn: 'আপনি কে?',
+      type: 'select',
+      required: true,
+      options: WHO_OPTIONS,
+    },
+    {
+      id: 'biggestProblem',
+      labelEn: 'Your biggest problem right now (optional)',
+      labelBn: 'এখন আপনার সবচেয়ে বড় সমস্যা (না লিখলেও চলবে)',
+      type: 'textarea',
+      rows: 3,
+      placeholderEn: 'In your own words — this is what decides what we build.',
+      placeholderBn: 'নিজের ভাষায় লিখুন — এটাই ঠিক করবে আমরা কী বানাব।',
+    },
+    {
+      id: 'testInvite',
+      labelEn: 'Yes, invite me first when FBVS tests something',
+      labelBn: 'হ্যাঁ, FBVS কিছু test করলে আমাকে সবার আগে ডাকবেন',
+      type: 'checkbox',
+    },
+  ],
+  client: [
+    NAME_FIELD,
+    {
+      id: 'businessName',
+      labelEn: 'Business name',
+      labelBn: 'ব্যবসার নাম',
+      type: 'text',
+      required: true,
+      autoComplete: 'organization',
+    },
+    WHATSAPP_FIELD,
+    { ...EMAIL_FIELD, labelEn: 'Email (optional)', labelBn: 'Email (না দিলেও চলবে)' },
+    {
+      id: 'workNeeded',
+      labelEn: 'What work do you need?',
+      labelBn: 'কী কাজ লাগবে?',
+      type: 'textarea',
+      required: true,
+      rows: 4,
+      placeholderEn: 'A website, a tool, automation — tell us plainly what you need.',
+      placeholderBn: 'Website, tool, automation — কী লাগবে সোজা করে লিখুন।',
+    },
+    {
+      id: 'businessType',
+      labelEn: 'Business type',
+      labelBn: 'ব্যবসার ধরন',
+      type: 'text',
+      required: true,
+      placeholderEn: 'e.g. clothing page, restaurant, agency',
+      placeholderBn: 'যেমন: পোশাকের page, restaurant, agency',
+    },
+    {
+      id: 'budget',
+      labelEn: 'Budget range',
+      labelBn: 'Budget কতটুকু',
+      type: 'select',
+      required: true,
+      options: BUDGET_OPTIONS,
+    },
+    {
+      id: 'timeline',
+      labelEn: 'Timeline (optional)',
+      labelBn: 'কত দিনে লাগবে (না লিখলেও চলবে)',
+      type: 'text',
+      placeholderEn: 'e.g. within 2 weeks',
+      placeholderBn: 'যেমন: ২ সপ্তাহের মধ্যে',
+    },
+    {
+      id: 'link',
+      labelEn: 'Your page / website link (optional)',
+      labelBn: 'আপনার page / website link (না দিলেও চলবে)',
+      type: 'url',
+      placeholderEn: 'https://…',
+      placeholderBn: 'https://…',
+    },
+  ],
+  partner: [
+    NAME_FIELD,
+    WHATSAPP_FIELD,
+    { ...EMAIL_FIELD, required: true },
+    {
+      id: 'area',
+      labelEn: 'Which area do you want to own?',
+      labelBn: 'কোন দিকটা আপনি সামলাতে চান?',
+      type: 'select',
+      required: true,
+      options: AREA_OPTIONS,
+    },
+    {
+      id: 'dailyTime',
+      labelEn: 'How much time can you honestly give daily?',
+      labelBn: 'প্রতিদিন সত্যি কতটা সময় দিতে পারবেন?',
+      type: 'text',
+      required: true,
+      placeholderEn: 'e.g. 2–3 hours',
+      placeholderBn: 'যেমন: ২–৩ ঘণ্টা',
+    },
+    {
+      id: 'currentWork',
+      labelEn: 'What do you do now?',
+      labelBn: 'এখন আপনি কী করেন?',
+      type: 'textarea',
+      required: true,
+      rows: 3,
+    },
+    {
+      id: 'workLink',
+      labelEn: 'Link to your work (optional)',
+      labelBn: 'আপনার কাজের link (না দিলেও চলবে)',
+      type: 'url',
+      placeholderEn: 'Portfolio, GitHub, page — anything real',
+      placeholderBn: 'Portfolio, GitHub, page — বাস্তব কিছু হলেই হবে',
+    },
+    {
+      id: 'whyFbvs',
+      labelEn: 'Why FBVS, and why now?',
+      labelBn: 'FBVS কেন, আর এখনই কেন?',
+      type: 'textarea',
+      required: true,
+      rows: 4,
+    },
+    {
+      id: 'termsAccepted',
+      labelEn:
+        'I understand and accept: no fixed salary at Day 0; 30% commission on sales I bring in the first 3 months; written equity/profit-share after 90 days of real work.',
+      labelBn:
+        'আমি বুঝেছি এবং মেনে নিচ্ছি: Day 0-তে fixed salary নেই; প্রথম 3 মাসে নিজের আনা sales-এর 30% commission; 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।',
+      type: 'checkbox',
+      required: true,
+    },
+  ],
+};
+
+const DOOR_META: Record<
+  Door,
+  { titleEn: string; titleBn: string; bodyEn: string; bodyBn: string; submitEn: string; submitBn: string; successEn: string; successBn: string }
+> = {
+  base: {
+    titleEn: 'Join the base',
+    titleBn: 'Base-এ যোগ দাও',
+    bodyEn:
+      'Free, and open to everyone. Tell us who you are and what problem you face. When we test something, you hear it first.',
+    bodyBn:
+      'সবার জন্য খোলা, একদম free। আপনি কে, কোন সমস্যায় আছেন সেটা জানান। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
+    submitEn: 'Join the base',
+    submitBn: 'Base-এ যোগ দাও',
+    successEn: 'You are in the base. When we test something, you will hear it first.',
+    successBn: 'আপনি base-এ যোগ দিয়েছেন। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
+  },
+  client: {
+    titleEn: 'Client work',
+    titleBn: 'Client-এর কাজ',
+    bodyEn:
+      'Need a website, a tool or automation for your business? This work pays our bills while we build. Tell us what you need.',
+    bodyBn:
+      'আপনার ব্যবসার জন্য website, tool বা automation লাগবে? এই কাজ থেকেই আমাদের খরচ চলে, পাশাপাশি আমরা নিজেদের product গড়ি। কী লাগবে জানান।',
+    submitEn: 'Send client work request',
+    submitBn: 'Client-এর কাজের অনুরোধ পাঠান',
+    successEn: 'Got it. We will reply on WhatsApp or email about your work.',
+    successBn: 'পেয়েছি। আপনার কাজ নিয়ে WhatsApp বা email-এ উত্তর দেব।',
+  },
+  partner: {
+    titleEn: 'Founding partner',
+    titleBn: 'Founding partner',
+    bodyEn:
+      'No fixed salary at Day 0. You earn 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work. Apply only if that is honestly fine with you.',
+    bodyBn:
+      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+    submitEn: 'Apply as founding partner',
+    submitBn: 'Founding partner হিসেবে apply করুন',
+    successEn: 'Application received. If it looks like a fit, we will contact you.',
+    successBn: 'Application পেয়েছি। মানানসই মনে হলে যোগাযোগ করব।',
+  },
+};
+
+const DOORS: Door[] = ['base', 'client', 'partner'];
+const MIN_FILL_MS = 2500;
+
+type Values = Record<string, string | boolean>;
+type Status = 'idle' | 'submitting' | 'success' | 'error';
+
+interface DoorFormsProps {
+  settings: SiteSettings;
+  initialDoor?: Door;
+}
+
+export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
+  const { lang, t } = useLanguage();
+  const [door, setDoor] = useState<Door>(initialDoor);
+  const [values, setValues] = useState<Record<Door, Values>>({ base: {}, client: {}, partner: {} });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<Status>('idle');
+  const [honeypot, setHoneypot] = useState('');
+  const shownAtRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    setDoor(initialDoor);
+  }, [initialDoor]);
+
+  const switchDoor = useCallback((next: Door) => {
+    setDoor(next);
+    setErrors({});
+    setStatus('idle');
+    shownAtRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const next = (e as CustomEvent<Door>).detail;
+      if (DOORS.includes(next)) switchDoor(next);
+    };
+    window.addEventListener(DOOR_EVENT, handler);
+    return () => window.removeEventListener(DOOR_EVENT, handler);
+  }, [switchDoor]);
+
+  const setValue = (id: string, value: string | boolean) => {
+    setValues((prev) => ({ ...prev, [door]: { ...prev[door], [id]: value } }));
+    setErrors((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (status === 'error') setStatus('idle');
+  };
+
+  const validate = (): Record<string, string> => {
+    const found: Record<string, string> = {};
+    const current = values[door];
+    for (const field of FIELDS[door]) {
+      const raw = current[field.id];
+      const text = typeof raw === 'string' ? raw.trim() : '';
+      if (field.type === 'checkbox') {
+        if (field.required && raw !== true) {
+          found[field.id] = t(
+            'Please tick this to continue.',
+            'এগোতে হলে এখানে tick দিন।'
+          );
+        }
+        continue;
+      }
+      if (field.required && !text) {
+        found[field.id] = t('This is needed.', 'এটা লাগবেই।');
+        continue;
+      }
+      if (!text) continue;
+      if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+        found[field.id] = t('That email does not look right.', 'Email-টা ঠিক মনে হচ্ছে না।');
+      }
+      if (field.type === 'tel' && text.replace(/[^\d]/g, '').length < 7) {
+        found[field.id] = t(
+          'Please write a real WhatsApp number.',
+          'সঠিক WhatsApp নম্বর লিখুন।'
+        );
+      }
+      if (field.type === 'url' && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(text) && !/^[^\s]+\.[^\s]+$/.test(text)) {
+        found[field.id] = t('That link does not look right.', 'Link-টা ঠিক মনে হচ্ছে না।');
+      }
+    }
+    return found;
+  };
+
+  const answersForSubmit = (): Record<string, string | boolean> => {
+    const answers: Record<string, string | boolean> = {};
+    for (const field of FIELDS[door]) {
+      const raw = values[door][field.id];
+      if (field.type === 'checkbox') {
+        answers[field.id] = raw === true;
+      } else if (typeof raw === 'string' && raw.trim()) {
+        answers[field.id] = raw.trim();
+      }
+    }
+    return answers;
+  };
+
+  const mailtoFallback = (): string => {
+    const subjects: Record<Door, string> = {
+      base: 'Join the FBVS base',
+      client: 'Client work inquiry — FBVS',
+      partner: 'Founding partner application — FBVS',
+    };
+    const lines = FIELDS[door]
+      .map((field) => {
+        const raw = values[door][field.id];
+        const text = typeof raw === 'boolean' ? (raw ? 'Yes' : 'No') : (raw ?? '').toString().trim();
+        return text ? `${field.labelEn}: ${text}` : '';
+      })
+      .filter(Boolean);
+    const body = lines.length > 0 ? `\n\n${lines.join('\n')}` : '';
+    return `mailto:${OFFICIAL_EMAIL}?subject=${encodeURIComponent(subjects[door])}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (status === 'submitting') return;
+
+    const found = validate();
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      const firstId = FIELDS[door].find((f) => found[f.id])?.id;
+      if (firstId) document.getElementById(`door-${door}-${firstId}`)?.focus();
+      return;
+    }
+
+    // Spam guards: honeypot filled or submitted impossibly fast.
+    // Never claim success for these — just do not send.
+    if (honeypot.trim() !== '' || Date.now() - shownAtRef.current < MIN_FILL_MS) {
+      setStatus('error');
+      return;
+    }
+
+    const endpoint = (settings.apps_script_form_endpoint ?? '').trim();
+    if (!/^https:\/\//i.test(endpoint)) {
+      setStatus('error');
+      return;
+    }
+
+    setStatus('submitting');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          formType: door,
+          answers: answersForSubmit(),
+          language: lang,
+          source: 'fbvs-website',
+          submittedAt: new Date().toISOString(),
+        }),
+        signal: controller.signal,
+      });
+
+      let payloadOk: boolean | null = null;
+      try {
+        const text = await response.text();
+        if (text.trim()) {
+          const parsed = JSON.parse(text) as Record<string, unknown>;
+          if (typeof parsed.ok === 'boolean') payloadOk = parsed.ok;
+          else if (typeof parsed.success === 'boolean') payloadOk = parsed.success;
+          else if (typeof parsed.result === 'string') {
+            payloadOk = /^(ok|success)$/i.test(parsed.result);
+          }
+        }
+      } catch {
+        // Non-JSON body: fall back to the HTTP status alone.
+        payloadOk = null;
+      }
+
+      if (response.ok && payloadOk !== false) {
+        setStatus('success');
+      } else {
+        setStatus('error');
+      }
+    } catch {
+      setStatus('error');
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  };
+
+  const meta = DOOR_META[door];
+  const nativeHref = getFormHref(settings, door);
+  const hasNativeForm = isExternalHref(nativeHref);
+  const inputClass =
+    'liquid-input min-h-[48px] w-full rounded-xl px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-zinc-500';
+
+  return (
+    <div id="join-form" className="anchor-offset">
+      <div
+        role="tablist"
+        aria-label={t('Choose how to join FBVS', 'FBVS-এ কীভাবে যুক্ত হবেন বেছে নিন')}
+        className="btn-liquid-glass flex flex-wrap items-center gap-1 rounded-2xl p-1.5 sm:inline-flex sm:rounded-full"
+      >
+        {DOORS.map((item) => {
+          const active = door === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              id={`door-tab-${item}`}
+              aria-selected={active}
+              aria-controls={`door-panel-${item}`}
+              onClick={() => switchDoor(item)}
+              className={`inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none ${
+                active ? 'bg-[#C6FF00] text-[#050505]' : 'text-zinc-300 hover:text-[#F5F5F7]'
+              }`}
+            >
+              {t(DOOR_META[item].titleEn, DOOR_META[item].titleBn)}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`door-panel-${door}`}
+        aria-labelledby={`door-tab-${door}`}
+        className="obsidian-glass obsidian-glass-rim mt-5 rounded-2xl p-6 sm:p-8"
+      >
+        <h3 className="font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
+          {t(meta.titleEn, meta.titleBn)}
+        </h3>
+        <p
+          className={`mt-2 max-w-2xl text-sm text-zinc-400 ${
+            lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+          }`}
+        >
+          {t(meta.bodyEn, meta.bodyBn)}
+        </p>
+
+        {status === 'success' ? (
+          <div role="status" className="mt-8 rounded-2xl border border-[#C6FF00]/35 bg-[#C6FF00]/[0.06] p-6">
+            <CheckCircle2 className="h-8 w-8 text-[#C6FF00]" strokeWidth={1.5} aria-hidden="true" />
+            <p className="mt-3 font-display text-lg font-semibold text-[#F5F5F7]">
+              {t('Sent. Thank you.', 'পাঠানো হয়েছে। ধন্যবাদ।')}
+            </p>
+            <p
+              className={`mt-1.5 text-sm text-zinc-300 ${
+                lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+              }`}
+            >
+              {t(meta.successEn, meta.successBn)}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setValues((prev) => ({ ...prev, [door]: {} }));
+                setStatus('idle');
+                shownAtRef.current = Date.now();
+              }}
+              className="btn-liquid-glass mt-5 inline-flex min-h-[44px] items-center rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+            >
+              {t('Send another', 'আরেকটা পাঠান')}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="mt-7">
+            {/* Honeypot: hidden from people, tempting to bots. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <label>
+                Company website
+                <input
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {FIELDS[door].map((field) => {
+                const fieldId = `door-${door}-${field.id}`;
+                const errorId = `${fieldId}-error`;
+                const value = values[door][field.id];
+                const wide = field.type === 'textarea' || field.type === 'checkbox';
+                const label = t(field.labelEn, field.labelBn);
+                const placeholder = t(field.placeholderEn ?? '', field.placeholderBn ?? '');
+
+                if (field.type === 'checkbox') {
+                  return (
+                    <div key={field.id} className="sm:col-span-2">
+                      <label
+                        htmlFor={fieldId}
+                        className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border border-white/[0.09] bg-white/[0.02] p-4"
+                      >
+                        <input
+                          id={fieldId}
+                          type="checkbox"
+                          checked={value === true}
+                          onChange={(e) => setValue(field.id, e.target.checked)}
+                          aria-invalid={Boolean(errors[field.id])}
+                          aria-describedby={errors[field.id] ? errorId : undefined}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-[#C6FF00]"
+                        />
+                        <span
+                          className={`text-sm text-zinc-200 ${
+                            lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                          }`}
+                        >
+                          {label}
+                          {field.required && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                        </span>
+                      </label>
+                      {errors[field.id] && (
+                        <p id={errorId} role="alert" className="mt-2 text-sm text-red-300">
+                          {errors[field.id]}
+                        </p>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={field.id} className={wide ? 'sm:col-span-2' : ''}>
+                    <label
+                      htmlFor={fieldId}
+                      className={`mb-2 block text-sm font-medium text-zinc-200 ${
+                        lang === 'bn' ? 'font-bangla' : ''
+                      }`}
+                    >
+                      {label}
+                      {field.required && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                    </label>
+                    {field.type === 'textarea' ? (
+                      <textarea
+                        id={fieldId}
+                        rows={field.rows ?? 3}
+                        value={typeof value === 'string' ? value : ''}
+                        onChange={(e) => setValue(field.id, e.target.value)}
+                        placeholder={placeholder || undefined}
+                        aria-invalid={Boolean(errors[field.id])}
+                        aria-describedby={errors[field.id] ? errorId : undefined}
+                        className={`${inputClass} resize-y leading-6`}
+                      />
+                    ) : field.type === 'select' ? (
+                      <select
+                        id={fieldId}
+                        value={typeof value === 'string' ? value : ''}
+                        onChange={(e) => setValue(field.id, e.target.value)}
+                        aria-invalid={Boolean(errors[field.id])}
+                        aria-describedby={errors[field.id] ? errorId : undefined}
+                        className={`${inputClass} appearance-none bg-[#0A0A0D]`}
+                      >
+                        <option value="">{t('Choose one', 'একটা বেছে নিন')}</option>
+                        {field.options?.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {t(option.labelEn, option.labelBn)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={fieldId}
+                        type={field.type}
+                        inputMode={field.type === 'tel' ? 'tel' : undefined}
+                        autoComplete={field.autoComplete}
+                        value={typeof value === 'string' ? value : ''}
+                        onChange={(e) => setValue(field.id, e.target.value)}
+                        placeholder={placeholder || undefined}
+                        aria-invalid={Boolean(errors[field.id])}
+                        aria-describedby={errors[field.id] ? errorId : undefined}
+                        className={inputClass}
+                      />
+                    )}
+                    {errors[field.id] && (
+                      <p id={errorId} role="alert" className="mt-2 text-sm text-red-300">
+                        {errors[field.id]}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {status === 'error' && (
+              <div
+                role="alert"
+                className="mt-6 rounded-2xl border border-red-400/35 bg-red-400/[0.06] p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={1.5} aria-hidden="true" />
+                  <div>
+                    <p className="font-display text-base font-semibold text-[#F5F5F7]">
+                      {t('That did not send. Sorry.', 'এটা পাঠানো যায়নি। দুঃখিত।')}
+                    </p>
+                    <p
+                      className={`mt-1 text-sm text-zinc-300 ${
+                        lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                      }`}
+                    >
+                      {t(
+                        'Nothing was received, so please use one of these instead — your answers are kept in the email link.',
+                        'কিছুই পৌঁছায়নি, তাই এর যেকোনো একটা ব্যবহার করুন — email link-এ আপনার উত্তরগুলো রাখা আছে।'
+                      )}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <a
+                        href={mailtoFallback()}
+                        className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                      >
+                        <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        <span>{OFFICIAL_EMAIL}</span>
+                      </a>
+                      {hasNativeForm && (
+                        <a
+                          href={nativeHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+                        >
+                          <span>{t('Open the Google Form instead', 'এর বদলে Google Form খুলুন')}</span>
+                          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <button
+                type="submit"
+                disabled={status === 'submitting'}
+                className="btn-lime-sheen group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-7 py-3 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00] disabled:cursor-wait disabled:opacity-70"
+              >
+                {status === 'submitting' ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('Sending…', 'পাঠানো হচ্ছে…')}</span>
+                  </>
+                ) : (
+                  <>
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
+                    <span>{t(meta.submitEn, meta.submitBn)}</span>
+                    <ArrowUpRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+              </button>
+              <p className="text-xs leading-5 text-zinc-500">
+                {t(
+                  'We only use this to reply to you. No spam, ever.',
+                  'এটা শুধু আপনাকে উত্তর দেওয়ার জন্য। কখনো spam না।'
+                )}
+              </p>
+            </div>
+
+            {hasNativeForm && (
+              <p className="mt-5 border-t border-white/[0.07] pt-4 text-sm text-zinc-500">
+                {t('Prefer the Google Form? ', 'Google Form-ই পছন্দ? ')}
+                <a
+                  href={nativeHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1 text-[#C6FF00] hover:underline"
+                >
+                  <span>{t('Open it here', 'এখানে খুলুন')}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </p>
+            )}
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

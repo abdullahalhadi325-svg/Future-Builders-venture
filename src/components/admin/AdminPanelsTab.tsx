@@ -7,14 +7,35 @@ interface AdminPanelsTabProps {
   onUpsert: (panel: TeamPanel) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onConfirmDelete: (label: string, action: () => Promise<void>) => void;
-  onNotify: (message: string) => void;
+  onNotify: (message: string, kind?: 'success' | 'error') => void;
 }
 
 const TIER_DESCRIPTIONS: Record<MemberTier, string> = {
-  1: '1: Large (3:4 Editorial)',
-  2: '2: Standard (4:5 Portrait)',
-  3: '3: Compact (1:1 Square)',
+  1: '1: Large card',
+  2: '2: Standard card',
+  3: '3: Compact card',
 };
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'Something went wrong. Nothing was saved.';
+}
+
+/** Whitelist of live team_panels columns. */
+function toLivePanel(panel: TeamPanel): TeamPanel {
+  return {
+    id: panel.id,
+    slug: panel.slug,
+    tier: panel.tier,
+    hierarchy_tier: panel.hierarchy_tier,
+    name_en: panel.name_en,
+    name_bn: panel.name_bn,
+    description_en: panel.description_en,
+    description_bn: panel.description_bn,
+    sort_order: panel.sort_order,
+  };
+}
 
 const inputCls =
   'mt-1 w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-sm text-[#F5F5F7] placeholder-zinc-600 focus:border-[#C6FF00] focus:outline-none';
@@ -45,19 +66,25 @@ export function AdminPanelsTab({
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
 
-    await onUpsert({
-      ...draft,
-      slug,
-      tier,
-      hierarchy_tier: tier,
-      name_en: draft.name_en.trim(),
-      name_bn: draft.name_bn.trim() || draft.name_en.trim(),
-      description_en: draft.description_en.trim(),
-      description_bn: draft.description_bn.trim() || draft.description_en.trim(),
-    });
-    setDraft(null);
-    setIsNew(false);
-    onNotify(isNew ? 'Team panel created.' : 'Team panel updated.');
+    try {
+      await onUpsert(
+        toLivePanel({
+          ...draft,
+          slug,
+          tier,
+          hierarchy_tier: tier,
+          name_en: draft.name_en.trim(),
+          name_bn: draft.name_bn.trim() || draft.name_en.trim(),
+          description_en: draft.description_en.trim(),
+          description_bn: draft.description_bn.trim() || draft.description_en.trim(),
+        })
+      );
+      setDraft(null);
+      setIsNew(false);
+      onNotify(isNew ? 'Team panel created.' : 'Team panel updated.');
+    } catch (error) {
+      onNotify(`Save failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
@@ -67,9 +94,13 @@ export function AdminPanelsTab({
     const neighbor = sortedPanels[target];
     const curOrder = current.sort_order;
     const nextOrder = neighbor.sort_order === curOrder ? curOrder + direction : neighbor.sort_order;
-    await onUpsert({ ...current, sort_order: nextOrder });
-    await onUpsert({ ...neighbor, sort_order: curOrder });
-    onNotify('Panel order updated.');
+    try {
+      await onUpsert(toLivePanel({ ...current, sort_order: nextOrder }));
+      await onUpsert(toLivePanel({ ...neighbor, sort_order: curOrder }));
+      onNotify('Panel order updated.');
+    } catch (error) {
+      onNotify(`Reorder failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
   return (
@@ -78,7 +109,7 @@ export function AdminPanelsTab({
         <div>
           <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Team Panels</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Configure <code className="font-mono text-zinc-300">team_panels</code> and editorial card hierarchy tiers.
+            Configure <code className="font-mono text-zinc-300">team_panels</code> — the groups members are listed under on the team page.
           </p>
         </div>
         <button
@@ -153,10 +184,32 @@ export function AdminPanelsTab({
                 }}
                 className={inputCls}
               >
-                <option value={1}>1: Large (Chief / 3:4)</option>
-                <option value={2}>2: Standard (Track Leads / 4:5)</option>
-                <option value={3}>3: Compact (Sprint Builders / 1:1)</option>
+                <option value={1}>1: Large card</option>
+                <option value={2}>2: Standard card</option>
+                <option value={3}>3: Compact card</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs text-zinc-400">Slug</label>
+              <input
+                type="text"
+                value={draft.slug}
+                onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+                placeholder="auto from name if empty"
+                className={`${inputCls} font-mono`}
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400">Sort Order</label>
+              <input
+                type="number"
+                value={draft.sort_order}
+                onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) || 0 })}
+                className={`${inputCls} font-mono`}
+              />
             </div>
           </div>
 
@@ -241,7 +294,7 @@ export function AdminPanelsTab({
                   type="button"
                   onClick={() => {
                     setIsNew(false);
-                    setDraft(panel);
+                    setDraft(toLivePanel(panel));
                   }}
                   aria-label={`Edit ${panel.name_en}`}
                   className="glass-icon-box"

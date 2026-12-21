@@ -7,7 +7,7 @@ interface AdminBlocksTabProps {
   onUpsert: (block: StudioBlock) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onConfirmDelete: (label: string, action: () => Promise<void>) => void;
-  onNotify: (message: string) => void;
+  onNotify: (message: string, kind?: 'success' | 'error') => void;
 }
 
 const SECTION_LABELS: Record<StudioBlockSection, string> = {
@@ -20,20 +20,57 @@ const SECTION_LABELS: Record<StudioBlockSection, string> = {
 const inputCls =
   'mt-1 w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-sm text-[#F5F5F7] placeholder-zinc-600 focus:border-[#C6FF00] focus:outline-none';
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'Something went wrong. Nothing was saved.';
+}
+
+/**
+ * Whitelist of live studio_blocks columns. There are no cta_* columns
+ * in the database, so they are never sent.
+ */
+function toLiveBlock(block: StudioBlock): StudioBlock {
+  return {
+    id: block.id,
+    section: block.section,
+    step_number: block.step_number,
+    kicker_en: block.kicker_en,
+    kicker_bn: block.kicker_bn,
+    title_en: block.title_en,
+    title_bn: block.title_bn,
+    body_en: block.body_en,
+    body_bn: block.body_bn,
+    metric_value: block.metric_value ?? '',
+    metric_unit_en: block.metric_unit_en ?? '',
+    metric_unit_bn: block.metric_unit_bn ?? '',
+    deliverables_en: block.deliverables_en ?? [],
+    deliverables_bn: block.deliverables_bn ?? [],
+    duration_en: block.duration_en ?? '',
+    duration_bn: block.duration_bn ?? '',
+    is_active: block.is_active ?? true,
+    sort_order: block.sort_order,
+  };
+}
+
 function createEmptyBlock(sortOrder: number): StudioBlock {
   return {
     id: `block-${Date.now()}`,
     section: 'execution_track',
     step_number: String(sortOrder).padStart(2, '0'),
-    kicker_en: 'Execution Track',
-    kicker_bn: 'এক্সিকিউশন ট্র্যাক',
+    kicker_en: '',
+    kicker_bn: '',
     title_en: '',
     title_bn: '',
     body_en: '',
     body_bn: '',
-    cta_label_en: '',
-    cta_label_bn: '',
-    cta_href: '',
+    metric_value: '',
+    metric_unit_en: '',
+    metric_unit_bn: '',
+    deliverables_en: [],
+    deliverables_bn: [],
+    duration_en: '',
+    duration_bn: '',
     is_active: true,
     sort_order: sortOrder,
   };
@@ -49,6 +86,7 @@ export function AdminBlocksTab({
   const [sectionFilter, setSectionFilter] = useState<'all' | StudioBlockSection>('all');
   const [draft, setDraft] = useState<StudioBlock | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const sortedBlocks = useMemo(
     () => [...blocks].sort((a, b) => a.sort_order - b.sort_order),
@@ -63,22 +101,45 @@ export function AdminBlocksTab({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft || !draft.title_en.trim()) return;
-    await onUpsert({
-      ...draft,
-      title_en: draft.title_en.trim(),
-      title_bn: draft.title_bn.trim() || draft.title_en.trim(),
-      body_en: draft.body_en.trim(),
-      body_bn: draft.body_bn.trim() || draft.body_en.trim(),
-    });
-    setDraft(null);
-    setIsNew(false);
-    onNotify(isNew ? 'Studio block created.' : 'Studio block updated.');
+    setSaving(true);
+    try {
+      await onUpsert(
+        toLiveBlock({
+          ...draft,
+          step_number: draft.step_number.trim(),
+          kicker_en: draft.kicker_en.trim(),
+          kicker_bn: draft.kicker_bn.trim(),
+          title_en: draft.title_en.trim(),
+          title_bn: draft.title_bn.trim() || draft.title_en.trim(),
+          body_en: draft.body_en.trim(),
+          body_bn: draft.body_bn.trim() || draft.body_en.trim(),
+          metric_value: (draft.metric_value ?? '').trim(),
+          metric_unit_en: (draft.metric_unit_en ?? '').trim(),
+          metric_unit_bn: (draft.metric_unit_bn ?? '').trim(),
+          deliverables_en: (draft.deliverables_en ?? []).map((d) => d.trim()).filter(Boolean),
+          deliverables_bn: (draft.deliverables_bn ?? []).map((d) => d.trim()).filter(Boolean),
+          duration_en: (draft.duration_en ?? '').trim(),
+          duration_bn: (draft.duration_bn ?? '').trim(),
+        })
+      );
+      setDraft(null);
+      setIsNew(false);
+      onNotify(isNew ? 'Studio block created.' : 'Studio block updated.');
+    } catch (error) {
+      onNotify(`Save failed: ${errorMessage(error)}`, 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleToggleActive = async (block: StudioBlock) => {
     const nextActive = block.is_active === false;
-    await onUpsert({ ...block, is_active: nextActive });
-    onNotify(nextActive ? 'Block activated.' : 'Block set inactive.');
+    try {
+      await onUpsert(toLiveBlock({ ...block, is_active: nextActive }));
+      onNotify(nextActive ? 'Block activated.' : 'Block set inactive.');
+    } catch (error) {
+      onNotify(`Update failed: ${errorMessage(error)}`, 'error');
+    }
   };
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
@@ -87,11 +148,49 @@ export function AdminBlocksTab({
     const current = visibleBlocks[index];
     const neighbor = visibleBlocks[targetIndex];
     const currentOrder = current.sort_order;
-    const neighborOrder = neighbor.sort_order === currentOrder ? currentOrder + direction : neighbor.sort_order;
-    await onUpsert({ ...current, sort_order: neighborOrder });
-    await onUpsert({ ...neighbor, sort_order: currentOrder });
-    onNotify('Block order updated.');
+    const neighborOrder =
+      neighbor.sort_order === currentOrder ? currentOrder + direction : neighbor.sort_order;
+    try {
+      await onUpsert(toLiveBlock({ ...current, sort_order: neighborOrder }));
+      await onUpsert(toLiveBlock({ ...neighbor, sort_order: currentOrder }));
+      onNotify('Block order updated.');
+    } catch (error) {
+      onNotify(`Reorder failed: ${errorMessage(error)}`, 'error');
+    }
   };
+
+  const textField = (
+    label: string,
+    key: keyof StudioBlock,
+    opts: { bn?: boolean; mono?: boolean; placeholder?: string; required?: boolean } = {}
+  ) =>
+    draft ? (
+      <div>
+        <label className="block text-xs text-zinc-400">{label}</label>
+        <input
+          type="text"
+          required={opts.required}
+          value={String(draft[key] ?? '')}
+          onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+          placeholder={opts.placeholder}
+          className={`${inputCls}${opts.bn ? ' font-bangla' : ''}${opts.mono ? ' font-mono' : ''}`}
+        />
+      </div>
+    ) : null;
+
+  const linesField = (label: string, key: 'deliverables_en' | 'deliverables_bn', bn = false) =>
+    draft ? (
+      <div>
+        <label className="block text-xs text-zinc-400">{label}</label>
+        <textarea
+          rows={3}
+          value={(draft[key] ?? []).join('\n')}
+          onChange={(e) => setDraft({ ...draft, [key]: e.target.value.split('\n') })}
+          placeholder="One deliverable per line"
+          className={`${inputCls}${bn ? ' font-bangla' : ''}`}
+        />
+      </div>
+    ) : null;
 
   return (
     <div className="space-y-5">
@@ -100,7 +199,8 @@ export function AdminBlocksTab({
         <div>
           <h2 className="font-display text-lg font-semibold text-[#F5F5F7]">Engine & Tracks</h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Manage <code className="font-mono text-zinc-300">studio_blocks</code> (Thesis, Engine, Tracks, Metrics).
+            Manage <code className="font-mono text-zinc-300">studio_blocks</code> (Thesis, Engine,
+            Tracks, Metrics).
           </p>
         </div>
         <button
@@ -170,46 +270,25 @@ export function AdminBlocksTab({
                 <option value="hero_metric">Hero Metric</option>
               </select>
             </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Step #</label>
-              <input
-                type="text"
-                value={draft.step_number}
-                onChange={(e) => setDraft({ ...draft, step_number: e.target.value })}
-                className={`${inputCls} font-mono`}
-              />
-            </div>
+            {textField('Step #', 'step_number', { mono: true })}
             <div>
               <label className="block text-xs text-zinc-400">Sort Order</label>
               <input
                 type="number"
                 value={draft.sort_order}
-                onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setDraft({ ...draft, sort_order: Number(e.target.value) || 0 })
+                }
                 className={`${inputCls} font-mono`}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs text-zinc-400">Title (EN) *</label>
-              <input
-                type="text"
-                required
-                value={draft.title_en}
-                onChange={(e) => setDraft({ ...draft, title_en: e.target.value })}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">Title (BN)</label>
-              <input
-                type="text"
-                value={draft.title_bn}
-                onChange={(e) => setDraft({ ...draft, title_bn: e.target.value })}
-                className={`${inputCls} font-bangla`}
-              />
-            </div>
+            {textField('Kicker (EN)', 'kicker_en', { placeholder: 'Small label above the title' })}
+            {textField('Kicker (BN)', 'kicker_bn', { bn: true })}
+            {textField('Title (EN) *', 'title_en', { required: true })}
+            {textField('Title (BN)', 'title_bn', { bn: true })}
             <div>
               <label className="block text-xs text-zinc-400">Body (EN)</label>
               <textarea
@@ -231,35 +310,19 @@ export function AdminBlocksTab({
           </div>
 
           <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-3 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs text-zinc-400">CTA Label (EN)</label>
-              <input
-                type="text"
-                value={draft.cta_label_en ?? ''}
-                onChange={(e) => setDraft({ ...draft, cta_label_en: e.target.value })}
-                placeholder="Optional CTA"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">CTA Label (BN)</label>
-              <input
-                type="text"
-                value={draft.cta_label_bn ?? ''}
-                onChange={(e) => setDraft({ ...draft, cta_label_bn: e.target.value })}
-                className={`${inputCls} font-bangla`}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400">CTA Target URL</label>
-              <input
-                type="text"
-                value={draft.cta_href ?? ''}
-                onChange={(e) => setDraft({ ...draft, cta_href: e.target.value })}
-                placeholder="/#apply-section"
-                className={`${inputCls} font-mono`}
-              />
-            </div>
+            {textField('Metric Value', 'metric_value', {
+              mono: true,
+              placeholder: 'Real numbers only — or leave empty',
+            })}
+            {textField('Metric Unit (EN)', 'metric_unit_en')}
+            {textField('Metric Unit (BN)', 'metric_unit_bn', { bn: true })}
+            {textField('Duration (EN)', 'duration_en', { placeholder: 'e.g. Ongoing' })}
+            {textField('Duration (BN)', 'duration_bn', { bn: true })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {linesField('Deliverables (EN) — one per line', 'deliverables_en')}
+            {linesField('Deliverables (BN) — one per line', 'deliverables_bn', true)}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -283,10 +346,11 @@ export function AdminBlocksTab({
               </button>
               <button
                 type="submit"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-5 py-1.5 text-xs font-semibold text-[#050505]"
+                disabled={saving}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#C6FF00] px-5 py-1.5 text-xs font-semibold text-[#050505] disabled:opacity-60"
               >
                 <Save className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Save Block</span>
+                <span>{saving ? 'Saving...' : 'Save Block'}</span>
               </button>
             </div>
           </div>
@@ -352,7 +416,7 @@ export function AdminBlocksTab({
                   type="button"
                   onClick={() => {
                     setIsNew(false);
-                    setDraft(block);
+                    setDraft(toLiveBlock(block));
                   }}
                   aria-label={`Edit ${block.title_en}`}
                   className="glass-icon-box"

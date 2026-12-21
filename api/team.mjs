@@ -3,14 +3,25 @@
 // non-JS crawlers (Google, AI search) index every confirmed member's
 // name/role/photo on this one page. React replaces the static content
 // on mount with the live CMS-driven UI. Docs: docs/seo-aeo-geo/README.md
-import { ORIGIN, ORG_NAME, esc, loadTeam, teamBody, teamGraph } from './_team-seo.mjs';
+import {
+  ORIGIN,
+  ORG_NAME,
+  esc,
+  isHead,
+  loadTeam,
+  rejectNonGetHead,
+  safeJsonLd,
+  teamBody,
+  teamGraph,
+} from './_team-seo.mjs';
 
-const TITLE = `Team | ${ORG_NAME} Bangladesh`;
+const TITLE = `Team | ${ORG_NAME}, Bangladesh`;
 const DESCRIPTION =
-  'Meet the confirmed team of Future Builders Venture Studio (FBVS) in Bangladesh — founder Abdullah Al Hadi and founding partners, with their real roles.';
+  'The founding team of Future Builders Venture Studio (FBVS) is being built now in Bangladesh. Only confirmed members are listed here, with their real roles.';
 
 export default async function handler(req, res) {
-  const { panels, members } = await loadTeam();
+  if (rejectNonGetHead(req, res)) return;
+  const { panels, members, source } = await loadTeam();
   let html;
   try {
     const shell = await fetch(`${ORIGIN}/index.html`, { signal: AbortSignal.timeout(5000) });
@@ -21,11 +32,10 @@ export default async function handler(req, res) {
     html = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${esc(TITLE)}</title><meta name="description" content="${esc(DESCRIPTION)}" /><link rel="canonical" href="${ORIGIN}/team" /></head><body><div id="root"><!--SEO_STATIC_START--><!--SEO_STATIC_END--></div></body></html>`;
   }
 
-  const jsonLd = JSON.stringify(
-    { '@context': 'https://schema.org', '@graph': teamGraph(panels, members) },
-    null,
-    2
-  );
+  const jsonLd = safeJsonLd({
+    '@context': 'https://schema.org',
+    '@graph': teamGraph(panels, members),
+  });
   html = html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(TITLE)}</title>`)
     .replace(
@@ -64,8 +74,14 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  // Makes a CMS-read fallback visible instead of silently serving it.
+  res.setHeader('X-FBVS-Team-Source', source || 'unknown');
   // Short edge cache: a CMS-added teammate appears within minutes,
   // crawlers still get a fast cached page.
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400');
+  if (isHead(req)) {
+    res.status(200).end();
+    return;
+  }
   res.status(200).send(html);
 }

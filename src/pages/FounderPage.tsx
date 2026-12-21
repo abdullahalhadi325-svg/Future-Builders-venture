@@ -1,84 +1,72 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowUpRight, Compass, Globe, Layers, Mail, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Compass, Handshake, Mail, Users } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
 import { useSEO } from '../hooks/useSEO';
 import { GlassSkeleton } from '../components/GlassSkeleton';
-import { ResilientImage } from '../components/ResilientImage';
 import { Reveal } from '../components/MotionPrimitives';
-import { STUDIO_ASSETS } from '../data/seedData';
+import { OFFICIAL_EMAIL } from '../lib/forms';
+import type { VentureStatus } from '../types/studio';
 
-const MILESTONES = [
-  {
-    year: 'Cohort 01 · Active',
-    titleEn: 'Launching the Distribution-First AI Startup Lab',
-    titleBn: 'ডিস্ট্রিবিউশন-ফার্স্ট এআই স্টার্টআপ ল্যাব কোহর্ট ০১ শুরু',
-    bodyEn:
-      'Opening 3 Founding Track Lead seats via 7-Day Proof-of-Work Sprints to ship free demand-capture utilities and 14-day funded B2B MVPs.',
-    bodyBn:
-      'ফ্রি ডিমান্ড-ক্যাপচার ইউটিলিটি ও ১৪-দিনের ফান্ডেড B2B MVP নির্মাণের জন্য ৭-দিনের প্রুফ-অব-ওয়ার্ক স্প্রিন্টের মাধ্যমে ৩টি ফাউন্ডিং ট্র্যাক লিড আসন উন্মুক্ত।',
-  },
-  {
-    year: 'Studio Thesis',
-    titleEn: 'Inverting Software Risk with the Anti-Agency Model',
-    titleBn: 'অ্যান্টি-এজেন্সি মডেলে সফটওয়্যার ঝুঁকি কমানো',
-    bodyEn:
-      'Replaced traditional client-agency retainers and build-in-the-dark coding with a 4-stage loop: Free Tool → Verified Pain → 14-Day B2B MVP → Zero-Ad AI Micro-SaaS.',
-    bodyBn:
-      'প্রচলিত এজেন্সি মডেল বাদ দিয়ে ৪ ধাপের সুস্পষ্ট পদ্ধতি: ফ্রি টুল → যাচাইকৃত সমস্যা → ১৪-দিনের B2B MVP → শূন্য বিজ্ঞাপনে AI Micro-SaaS।',
-  },
-  {
-    year: 'Foundation',
-    titleEn: 'Founded Future Builders Venture Studio (FBVS) in Dhaka',
-    titleBn: 'ঢাকায় ফিউচার বিল্ডার্স ভেঞ্চার প্রতিষ্ঠা',
-    bodyEn:
-      'Established Future Builders Venture Studio (FBVS) to unite Bangladesh’s sharpest AI builders with global organic distribution and equity-aligned product ownership.',
-    bodyBn:
-      'বাংলাদেশের দক্ষ এআই নির্মাতাদের সাথে বৈশ্বিক অর্গানিক ডিস্ট্রিবিউশন এবং ইক্যুইটি-ভিত্তিক প্রোডাক্ট মালিকানা যুক্ত করতে ফিউচার বিল্ডার্স ভেঞ্চার প্রতিষ্ঠা।',
-  },
-];
+/**
+ * Guard against outdated CMS rows that still carry the old inflated
+ * wording. Until those rows are updated, plain fallback copy is shown.
+ */
+const OUTDATED_WORDING =
+  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও/i;
+
+function plainText(value: string | undefined | null, fallback: string): string {
+  const text = (value ?? '').trim();
+  return text && !OUTDATED_WORDING.test(text) ? text : fallback;
+}
+
+/** Ventures are ideas being explored or validated — none has launched. */
+const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
+  building: { en: 'Exploring', bn: 'খতিয়ে দেখা হচ্ছে' },
+  stealth: { en: 'In validation', bn: 'যাচাই চলছে' },
+  live: { en: 'In validation', bn: 'যাচাই চলছে' },
+};
 
 const PRINCIPLES = [
   {
+    icon: Users,
+    titleEn: 'Team before product',
+    titleBn: 'Product-এর আগে team',
+    bodyEn:
+      'A small founding team that can build, sell and run things comes first. The product comes after, with that team.',
+    bodyBn:
+      'আগে ছোট একটা founding team, যারা বানাতে, বিক্রি করতে আর সব সামলাতে পারে। Product আসবে তারপর, সেই team দিয়েই।',
+  },
+  {
     icon: Compass,
-    titleEn: 'Demand Before Code',
-    titleBn: 'কোডের আগে বাস্তব চাহিদা',
+    titleEn: 'Real problems first',
+    titleBn: 'আগে আসল সমস্যা',
     bodyEn:
-      'Ship a free utility tool first. Let real user pain decide what earns a full product build.',
+      'The open base — clients, sellers, founders and ordinary people — tells us what is actually hard. That decides what gets built and tested.',
     bodyBn:
-      'প্রথমে একটি ফ্রি ইউটিলিটি টুল প্রকাশ করুন। বাস্তব ব্যবহারকারীর সমস্যাই ঠিক করবে কোনটি পূর্ণ প্রোডাক্ট হবে।',
+      'সবার জন্য খোলা base — client, seller, founder, সাধারণ মানুষ — তারাই জানায় আসল কষ্টটা কোথায়। সেটাই ঠিক করে কী বানানো আর test করা হবে।',
   },
   {
-    icon: Layers,
-    titleEn: '14-Day Funded Velocity',
-    titleBn: '১৪ দিনে ফান্ডেড বাস্তবায়ন',
+    icon: Handshake,
+    titleEn: 'Honest terms',
+    titleBn: 'সৎ শর্ত',
     bodyEn:
-      'Focused B2B MVPs generate immediate cashflow so our Micro-SaaS lab scales without VC burn.',
+      'No fixed salary at Day 0, said plainly up front. Thirty percent commission on sales brought in during the first 3 months, written equity/profit-share after 90 days of real work.',
     bodyBn:
-      'নির্দিষ্ট বিটুবি এমভিপি সরাসরি আয় তৈরি করে, ফলে বিনিয়োগের অপেক্ষা ছাড়াই ল্যাব এগোয়।',
-  },
-  {
-    icon: Globe,
-    titleEn: 'Earned Ownership, Not Salaries',
-    titleBn: 'বেতন নয়, অর্জিত মালিকানা',
-    bodyEn:
-      'Builders who ship real outcomes in a 7-day sprint earn Track Lead and Venture Partner equity.',
-    bodyBn:
-      '৭-দিনের স্প্রিন্টে বাস্তব কাজ প্রমাণকারীরাই ট্র্যাক লিড ও ভেঞ্চার পার্টনার ইক্যুইটি অর্জন করেন।',
+      'Day 0-তে fixed salary নেই — এটা শুরুতেই পরিষ্কার করে বলা হয়। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।',
   },
 ];
+
+const BIO_EN =
+  'I am Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: I am building the founding team before the product, taking client work for revenue, and growing an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We will test inside that base first, then launch through it, instead of burning money on ads.';
+const BIO_BN =
+  'আমি Abdullah Al Hadi, বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: product-এর আগে founding team বানাচ্ছি, client-এর কাজ থেকে revenue আসছে, আর সবার জন্য খোলা একটা user base গড়ছি — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
 
 export function FounderPage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
   const navigate = useNavigate();
-
-  const founder =
-    data.team_members.find((m) => m.profile_slug === 'abdullah-al-hadi' || m.is_founder) ??
-    data.team_members[0];
-
-  const portraitUrl = founder?.avatar_url || STUDIO_ASSETS.founderPortrait;
+  const settings = data.site_settings;
 
   useSEO(
     t(
@@ -86,43 +74,62 @@ export function FounderPage() {
       'Abdullah Al Hadi | প্রতিষ্ঠাতা, Future Builders Venture Studio (FBVS)'
     ),
     t(
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh building its founding team first.',
-      'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশের Day-0, audience-first AI venture studio।'
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), at Day 0 in Bangladesh — building the founding team and an open user base before the product.',
+      'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশে Day 0-তে, product-এর আগে founding team আর সবার জন্য খোলা user base তৈরি করছেন।'
     ),
-    { path: '/founder/abdullah-al-hadi', ogImage: portraitUrl }
+    { path: '/founder/abdullah-al-hadi', ogImage: '/abdullah-al-hadi.jpg' }
   );
 
   if (loading) {
     return <GlassSkeleton variant="founder" />;
   }
 
+  const quote = t(
+    plainText(
+      settings.founder_quote_en,
+      'I would rather build the right team and listen to real people first than launch a product nobody asked for.'
+    ),
+    plainText(
+      settings.founder_quote_bn,
+      'কেউ চায়নি এমন product launch করার চেয়ে আমি আগে সঠিক team বানাতে আর আসল মানুষের কথা শুনতে চাই।'
+    )
+  );
+
+  const ventures = [...data.ventures]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .slice(0, 4);
+
   return (
     <div className="relative z-10 mx-auto max-w-6xl px-4 pt-32 pb-28 sm:px-6 lg:px-8">
       <div className="mb-8">
         <Link
           to="/team"
-          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition-colors hover:text-[#C6FF00]"
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-zinc-400 transition-colors hover:text-[#C6FF00]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>{t('Back to Studio Team', 'স্টুডিও টিমে ফিরুন')}</span>
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+          <span>{t('Back to the team', 'Team-এ ফিরুন')}</span>
         </Link>
       </div>
 
-      {/* Editorial Top Split */}
       <section className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
         <Reveal className="lg:col-span-5">
           <div className="obsidian-glass obsidian-glass-rim h-full overflow-hidden rounded-2xl p-2.5">
             <div className="relative h-full overflow-hidden rounded-xl">
-              <ResilientImage
-                src={portraitUrl}
-                alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)"
-                fallbackTitle="Abdullah Al Hadi"
-                className="aspect-[3/4] w-full lg:h-full lg:aspect-auto"
+              <img
+                src="/abdullah-al-hadi.jpg"
+                alt={t(
+                  'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
+                  'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                )}
+                className="aspect-[3/4] w-full object-cover object-top lg:aspect-auto lg:h-full"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/85 via-transparent to-transparent" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/85 via-transparent to-transparent"
+              />
               <div className="absolute right-4 bottom-4 left-4">
                 <p className="font-mono text-xs text-[#C6FF00]">
-                  {t('Founder & CEO · Cohort 01', 'প্রতিষ্ঠাতা ও সিইও · কোহর্ট ০১')}
+                  {t('Founder, FBVS · Bangladesh', 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')}
                 </p>
                 <p className="mt-0.5 font-display text-lg font-semibold text-[#F5F5F7]">
                   Abdullah Al Hadi · আব্দুল্লাহ আল হাদী
@@ -132,93 +139,82 @@ export function FounderPage() {
           </div>
         </Reveal>
 
-        <Reveal delay={0.08} className="flex flex-col justify-between lg:col-span-7">
+        <Reveal delay={0.08} className="flex flex-col lg:col-span-7">
           <div className="obsidian-glass obsidian-glass-rim flex h-full flex-col justify-between rounded-2xl p-6 sm:p-10">
             <div>
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
                 <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                  {t('Founder Dossier · Future Builders Venture Studio (FBVS)', 'প্রতিষ্ঠাতা পরিচিতি · ফিউচার বিল্ডার্স ভেঞ্চার')}
+                  {t('Founder · Future Builders Venture Studio (FBVS)', 'প্রতিষ্ঠাতা · Future Builders Venture Studio (FBVS)')}
                 </span>
               </div>
 
-              <h1 className="mt-4 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1.08] font-semibold tracking-tight text-[#F5F5F7]">
+              <h1 className="mt-4 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1.12] font-semibold tracking-tight text-[#F5F5F7]">
                 {t('Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদী')}
               </h1>
 
               <p className="mt-2 font-mono text-xs text-zinc-400">
-                {t(
-                  'Founder & CEO, Future Builders Venture Studio (FBVS) (also known as Abdullah Al Hady)',
-                  'প্রতিষ্ঠাতা ও সিইও, ফিউচার বিল্ডার্স ভেঞ্চার (Abdullah Al Hadi)'
-                )}
+                {t('Founder, Future Builders Venture Studio (FBVS) · Bangladesh', 'প্রতিষ্ঠাতা, Future Builders Venture Studio (FBVS) · বাংলাদেশ')}
               </p>
 
               <p
                 className={`mt-6 text-base text-zinc-300 ${
-                  lang === 'bn' ? 'font-editorial leading-relaxed' : 'leading-7'
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
                 }`}
               >
-                {t(
-                  founder?.bio_en ??
-                    'Abdullah Al Hadi is the Founder & CEO of Future Builders Venture Studio (FBVS), a Distribution-First AI Venture Studio & Startup Factory in Bangladesh.',
-                  founder?.bio_bn ??
-                    'আব্দুল্লাহ আল হাদী বাংলাদেশের ডিস্ট্রিবিউশন-ফার্স্ট এআই ভেঞ্চার স্টুডিও এবং স্টার্টআপ ফ্যাক্টরি ফিউচার বিল্ডার্স ভেঞ্চারের প্রতিষ্ঠাতা ও সিইও।'
-                )}
+                {t(BIO_EN, BIO_BN)}
               </p>
 
               <div className="mt-8 border-t border-white/[0.08] pt-6">
-                <p className="font-mono text-xs text-zinc-500">
-                  {t('Core Conviction', 'মূল দর্শন')}
-                </p>
-                <blockquote className="font-editorial mt-2.5 text-lg font-medium text-[#F5F5F7] sm:text-xl">
-                  “{t(data.site_settings.founder_quote_en, data.site_settings.founder_quote_bn)}”
+                <blockquote className="font-editorial text-lg leading-relaxed font-medium text-[#F5F5F7] sm:text-xl">
+                  &ldquo;{quote}&rdquo;
                 </blockquote>
               </div>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-6">
-              <motion.button
+              <button
                 type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => navigate('/', { state: { scrollTo: 'apply-section' } })}
-                className="btn-lime-sheen group inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2 text-xs font-semibold text-[#050505] hover:bg-[#C6FF00]"
+                onClick={() => navigate('/', { state: { scrollTo: 'join' } })}
+                className="btn-lime-sheen group inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
-                <span>{t(data.site_settings.cta_label_en || 'Apply for Cohort 01', data.site_settings.cta_label_bn || 'কোহর্ট ০১-এ আবেদন করুন')}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2} />
-              </motion.button>
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
+                <span>{t('Join FBVS', 'FBVS-এ যোগ দিন')}</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </button>
 
-              {data.site_settings.contact_email && (
-                <motion.a
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  href={`mailto:${data.site_settings.contact_email}`}
-                  className="btn-liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
-                >
-                  <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>{data.site_settings.contact_email}</span>
-                </motion.a>
-              )}
+              <button
+                type="button"
+                onClick={() => navigate('/', { state: { scrollTo: 'ventures' } })}
+                className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+              >
+                <span>{t('Explore the ideas', 'Idea গুলো দেখুন')}</span>
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+
+              <a
+                href={`mailto:${OFFICIAL_EMAIL}`}
+                className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-[#F5F5F7] hover:text-[#C6FF00]"
+              >
+                <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                <span>{OFFICIAL_EMAIL}</span>
+              </a>
             </div>
           </div>
         </Reveal>
       </section>
 
-      {/* Operating Principles */}
       <section className="mt-16 border-t border-white/[0.06] pt-16">
         <Reveal>
           <p className="font-mono text-xs text-[#C6FF00]">
-            {t('Operating Manifesto', 'পরিচালনা ম্যানিফেস্টো')}
+            {t('How I am building FBVS', 'আমি যেভাবে FBVS গড়ছি')}
           </p>
           <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
-            {lang === 'bn' ? (
-              'ফিউচার বিল্ডার্স ল্যাবের ৩টি মূলনীতি'
-            ) : (
-              <>
-                Three non-negotiable <em className="font-normal italic text-[#C6FF00]">studio rules</em>
-              </>
-            )}
+            {t('Three simple rules', 'তিনটা সহজ নিয়ম')}
           </h2>
         </Reveal>
 
@@ -226,133 +222,111 @@ export function FounderPage() {
           {PRINCIPLES.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <Reveal key={idx} delay={idx * 0.08}>
-                <motion.div
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  className="group obsidian-glass obsidian-glass-rim h-full rounded-2xl p-6"
-                >
+              <Reveal key={item.titleEn} delay={idx * 0.08}>
+                <article className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-6">
                   <div className="flex items-center justify-between">
-                    <span className="glass-icon-box">
+                    <span className="glass-icon-box" aria-hidden="true">
                       <Icon className="h-4 w-4" strokeWidth={1.5} />
                     </span>
-                    <span className="font-mono text-xs text-zinc-500">0{idx + 1}</span>
+                    <span className="font-mono text-xs text-zinc-500 tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
                   </div>
                   <h3 className="mt-5 font-display text-lg font-semibold text-[#F5F5F7]">
                     {t(item.titleEn, item.titleBn)}
                   </h3>
-                  <p className="mt-2 text-sm text-zinc-400">
+                  <p
+                    className={`mt-2 text-sm text-zinc-400 ${
+                      lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                    }`}
+                  >
                     {t(item.bodyEn, item.bodyBn)}
                   </p>
-                </motion.div>
+                </article>
               </Reveal>
             );
           })}
         </div>
       </section>
 
-      {/* Authentic Lab Focus Timeline */}
       <section className="mt-16 border-t border-white/[0.06] pt-16">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <Reveal className="lg:col-span-4">
-            <p className="font-mono text-xs text-[#C6FF00]">
-              {t('Studio Roadmap', 'স্টুডিও রোডম্যাপ')}
-            </p>
-            <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7] sm:text-3xl">
-              {t('Cohort 01 Milestones', 'কোহর্ট ০১ ধাপসমূহ')}
-            </h2>
-            <p className="mt-3 text-sm text-zinc-400">
-              {t(
-                'Transparent early-stage execution—zero inflated numbers, pure proof-of-work.',
-                'স্বচ্ছ সূচনা—কোনো বাড়িয়ে বলা সংখ্যা নয়, কেবল বাস্তব কাজের প্রমাণ।'
-              )}
-            </p>
-          </Reveal>
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs text-[#C6FF00]">
+                {t('Ideas we are exploring', 'যেসব idea খতিয়ে দেখছি')}
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
+                {t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+              </h2>
+              <p
+                className={`mt-3 max-w-2xl text-sm text-zinc-400 ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                }`}
+              >
+                {t(
+                  'These ideas are being explored or validated with people in the base. They are not launched products.',
+                  'এই idea গুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা হচ্ছে। এগুলো launch হওয়া product না।'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/', { state: { scrollTo: 'ventures' } })}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-sm font-medium text-[#C6FF00] hover:underline"
+            >
+              <span>{t('Explore the ideas', 'Idea গুলো দেখুন')}</span>
+              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </Reveal>
 
-          <div className="space-y-4 lg:col-span-8">
-            {MILESTONES.map((item, idx) => (
-              <Reveal key={item.year} delay={idx * 0.07}>
-                <motion.div
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  className="obsidian-glass obsidian-glass-rim rounded-2xl p-6"
-                >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h3 className="font-display text-lg font-semibold text-[#F5F5F7]">
-                      {t(item.titleEn, item.titleBn)}
+        {ventures.length > 0 ? (
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {ventures.map((venture, idx) => (
+              <Reveal key={venture.id} delay={idx * 0.07}>
+                <article className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-base font-semibold text-[#F5F5F7]">
+                      {t(venture.name_en, venture.name_bn)}
                     </h3>
-                    <span className="font-mono text-xs text-[#C6FF00] tabular-nums">
-                      {item.year}
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#C6FF00]/35 bg-[#C6FF00]/[0.07] px-2.5 py-1 font-mono text-[11px] font-medium text-[#C6FF00]">
+                      {t(STATUS_LABELS[venture.status].en, STATUS_LABELS[venture.status].bn)}
                     </span>
                   </div>
-                  <p className="mt-2.5 text-sm text-zinc-400">
-                    {t(item.bodyEn, item.bodyBn)}
+                  <p
+                    className={`mt-2 text-sm text-zinc-400 ${
+                      lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                    }`}
+                  >
+                    {t(
+                      plainText(
+                        venture.one_liner_en,
+                        'An idea we are exploring with people in the base. Not launched yet.'
+                      ),
+                      plainText(
+                        venture.one_liner_bn,
+                        'Base-এর মানুষের সাথে খতিয়ে দেখা একটা idea। এখনো launch হয়নি।'
+                      )
+                    )}
                   </p>
-                </motion.div>
+                </article>
               </Reveal>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Active Cohort 01 Lab Builds (auto-hides if empty in CMS) */}
-      {data.ventures.length > 0 && (
-        <section className="mt-16 border-t border-white/[0.06] pt-16">
-          <Reveal>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                  <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                    {t('Cohort 01 — Active Lab', 'কোহর্ট ০১ — সক্রিয় ল্যাব')}
-                  </span>
-                </div>
-                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
-                  {t('Products in Active Validation', 'চলমান ল্যাব প্রোডাক্টসমূহ')}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/', { state: { scrollTo: 'ventures' } })}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C6FF00] hover:opacity-80"
-              >
-                <span>{t('Explore Lab Builds', 'ল্যাব প্রোডাক্ট দেখুন')}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
+        ) : (
+          <Reveal delay={0.06}>
+            <div className="obsidian-glass obsidian-glass-rim mt-6 rounded-2xl p-6">
+              <p className="text-sm leading-6 text-zinc-400">
+                {t(
+                  'No ideas are listed yet. The team and the base come first.',
+                  'এখনো কোনো idea তালিকায় নেই। আগে team আর base।'
+                )}
+              </p>
             </div>
           </Reveal>
-
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {data.ventures.slice(0, 2).map((venture, idx) => (
-              <Reveal key={venture.id} delay={idx * 0.07}>
-                <motion.div
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  className="group obsidian-glass h-full rounded-2xl p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="glass-icon-box">
-                      <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-                    </span>
-                    <span className="font-mono text-xs text-zinc-500 tabular-nums">
-                      {venture.launch_year}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-display text-base font-semibold text-[#F5F5F7]">
-                    {t(venture.name_en, venture.name_bn)}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-                    {t(venture.one_liner_en, venture.one_liner_bn)}
-                  </p>
-                  <p className="mt-4 border-t border-white/[0.07] pt-3 font-mono text-xs text-[#C6FF00]">
-                    {t(venture.traction_metric_en, venture.traction_metric_bn)}
-                  </p>
-                </motion.div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   );
 }

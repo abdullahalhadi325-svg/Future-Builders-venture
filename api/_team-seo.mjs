@@ -7,7 +7,7 @@ export const ORIGIN = 'https://future-builders-venture.vercel.app';
 export const ORG_NAME = 'Future Builders Venture Studio (FBVS)';
 
 const FALLBACK_PANELS = [
-  { id: 'panel-exec', name_en: 'Founder & Chief Panel', name_bn: '', description_en: '', sort_order: 1 },
+  { id: 'panel-exec', name_en: 'Founder', name_bn: '', description_en: '', sort_order: 1 },
 ];
 const FALLBACK_MEMBERS = [
   {
@@ -19,7 +19,7 @@ const FALLBACK_MEMBERS = [
     role_bn: '',
     focus_en: '',
     bio_en:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
     avatar_url: '/abdullah-al-hadi.jpg',
     profile_slug: 'abdullah-al-hadi',
     is_founder: true,
@@ -33,6 +33,28 @@ export function esc(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// Serialize JSON-LD for inline <script> embedding: a literal "</script>"
+// (or any "<") inside CMS text must never break out of the script tag.
+export function safeJsonLd(value) {
+  return JSON.stringify(value, null, 2)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
+
+// Returns true when the request was rejected (caller must stop).
+export function rejectNonGetHead(req, res) {
+  const method = (req.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD') return false;
+  res.setHeader('Allow', 'GET, HEAD');
+  res.status(405).send('Method Not Allowed');
+  return true;
+}
+
+export function isHead(req) {
+  return (req.method || 'GET').toUpperCase() === 'HEAD';
 }
 
 export function slugify(member) {
@@ -84,8 +106,13 @@ export async function loadTeam() {
       if (clean.length > 0) {
         return { panels: panels.length ? panels : FALLBACK_PANELS, members: clean, source: 'supabase' };
       }
-    } catch {
-      // fall through to fallback
+    } catch (error) {
+      // Fall through to the confirmed-founder fallback; log why so a
+      // broken CMS read is visible in function logs, not silent.
+      console.warn(
+        'loadTeam: CMS read failed, serving fallback team:',
+        error instanceof Error ? error.message : String(error)
+      );
     }
   }
   return { panels: FALLBACK_PANELS, members: FALLBACK_MEMBERS, source: 'fallback' };
@@ -137,6 +164,9 @@ export function teamGraph(panels, members) {
       alternateName: 'FBVS',
       url: `${ORIGIN}/`,
       logo: `${ORIGIN}/icon-512.png`,
+      image: `${ORIGIN}/og-image.png`,
+      description:
+        'Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone, whose real problems decide what we build, test in closed/beta with that base, and launch through it. Client work is our revenue model, not our main purpose.',
       email: 'fbventure.contact@gmail.com',
       founder: { '@id': `${ORIGIN}/founder/abdullah-al-hadi#person` },
       employee: persons.map((p) => ({ '@id': p['@id'] })),

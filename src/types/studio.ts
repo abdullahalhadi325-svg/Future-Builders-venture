@@ -42,10 +42,13 @@ export interface SiteSettings {
   facebook_group_url?: string;
   whatsapp_community_url?: string;
   telegram_channel_url?: string;
+  discord_url?: string;
   enable_internal_form?: boolean;
   external_form_url?: string;
-  telegram_bot_token?: string;
-  telegram_chat_id?: string;
+  base_form_url?: string;
+  client_form_url?: string;
+  partner_form_url?: string;
+  apps_script_form_endpoint?: string;
   footer_b2b_label_en?: string;
   footer_b2b_label_bn?: string;
   footer_b2b_url?: string;
@@ -146,51 +149,10 @@ export interface Venture {
   sort_order: number;
 }
 
-export type ApplicationTrack = 'cofounder' | 'distribution_partner' | 'ai_engineer' | 'investor';
-
-export type ApplicationStatus =
-  | 'new'
-  | 'reviewing'
-  | 'shortlisted'
-  | 'archived'
-  | 'Pending'
-  | '10-Min Call'
-  | '7-Day Sprint'
-  | 'Promoted'
-  | 'Rejected';
-
-export interface StudioApplication {
-  id: string;
-  track: ApplicationTrack;
-  full_name: string;
-  email: string;
-  profile_url: string;
-  pitch: string;
-  status: ApplicationStatus;
-  created_at: string;
-}
-
-export type DailyCommitment = '1-2 hrs' | '2-4 hrs' | '4+ hrs';
-
-export interface SprintApplication {
-  id: string;
-  full_name: string;
-  whatsapp_number: string;
-  portfolio_url: string;
-  track_id: string;
-  track_name: string;
-  daily_commitment: DailyCommitment;
-  proof_of_work: string;
-  status: ApplicationStatus;
-  created_at: string;
-}
-
 export interface StudioDataset {
   site_settings: SiteSettings;
   studio_blocks: StudioBlock[];
   team_panels: TeamPanel[];
   team_members: TeamMember[];
   ventures: Venture[];
-  applications: StudioApplication[];
-  sprint_applications: SprintApplication[];
 }

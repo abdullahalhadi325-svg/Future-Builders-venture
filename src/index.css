@@ -371,3 +371,75 @@
     background: rgba(12, 12, 15, 0.92);
   }
 }
+
+/* ---- Day-0 overhaul: accessibility + mobile smoothness ---- */
+
+/* Visible keyboard focus everywhere, in brand lime. */
+:focus-visible {
+  outline: 2px solid #c6ff00;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Anchored sections clear the fixed navbar when scrolled to. */
+section[id],
+.anchor-offset {
+  scroll-margin-top: 104px;
+}
+
+/* Minimum comfortable tap target. */
+.tap-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Italic display words: keep the overhang from jamming into neighbours. */
+.italic-accent {
+  padding-right: 0.09em;
+  margin-right: -0.03em;
+}
+
+::selection {
+  background: rgba(198, 255, 0, 0.85);
+  color: #050505;
+}
+
+/* Respect reduced motion across the whole site, not just orbs. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Lighter blur on small screens keeps scrolling smooth on modest phones. */
+@media (max-width: 640px) {
+  .obsidian-glass {
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  .navbar-glass {
+    -webkit-backdrop-filter: blur(18px) saturate(150%) brightness(0.92);
+    backdrop-filter: blur(18px) saturate(150%) brightness(0.92);
+  }
+  .obsidian-glass-subtle,
+  .btn-liquid-glass,
+  .liquid-input {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+  .glass-panel,
+  .liquid-glass {
+    -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+    backdrop-filter: blur(12px) saturate(150%) !important;
+  }
+  .glass-pill,
+  .glass-icon-box {
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    backdrop-filter: blur(8px) saturate(140%);
+  }
+}

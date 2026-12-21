@@ -1,14 +1,17 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { SEED_STUDIO_DATA } from '../data/seedData';
 import type {
-  ApplicationStatus,
-  ApplicationTrack,
-  DailyCommitment,
   DataSourceMode,
   SiteSettings,
-  SprintApplication,
-  StudioApplication,
   StudioBlock,
   StudioDataset,
   TeamMember,
@@ -16,24 +19,133 @@ import type {
   Venture,
 } from '../types/studio';
 
-const LOCAL_CMS_STORAGE_KEY = 'fbv_studio_cms_v4';
+// v5: older caches held applicant rows and legacy bot-token fields.
+// Bumping the key (and purging the old ones) kills that stale data.
+const LOCAL_CMS_STORAGE_KEY = 'fbv_studio_cms_v5';
+const LEGACY_STORAGE_KEYS = [
+  'fbv_studio_cms_v1',
+  'fbv_studio_cms_v2',
+  'fbv_studio_cms_v3',
+  'fbv_studio_cms_v4',
+];
 
-interface SubmitApplicationInput {
-  track: ApplicationTrack;
-  full_name: string;
-  email: string;
-  profile_url: string;
-  pitch: string;
+type ContentTable =
+  | 'site_settings'
+  | 'studio_blocks'
+  | 'team_panels'
+  | 'team_members'
+  | 'ventures';
+
+/**
+ * Columns that exist in the live database (verified against the
+ * 2026-12-21 CMS backup), plus the three Google-Form URL columns added
+ * by supabase/content-20261221.sql / setup.sql. Anything outside the
+ * allowlist is never sent to Supabase: empty values are stripped
+ * silently, a non-empty value throws so the admin sees exactly which
+ * column is missing instead of a silent failed save.
+ */
+const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
+  site_settings: [
+    'id', 'studio_name_en', 'studio_name_bn', 'status_badge_en', 'status_badge_bn',
+    'tagline_en', 'tagline_bn', 'hero_headline_en', 'hero_headline_bn',
+    'hero_subheadline_en', 'hero_subheadline_bn', 'cta_label_en', 'cta_label_bn',
+    'cta_type', 'cta_href', 'secondary_cta_label_en', 'secondary_cta_label_bn',
+    'secondary_cta_type', 'secondary_cta_href', 'hero_image_url',
+    'hero_image_alt_en', 'hero_image_alt_bn', 'hero_card_caption_en',
+    'hero_card_caption_bn', 'hero_card_sub_en', 'hero_card_sub_bn',
+    'contact_email', 'location_en', 'location_bn', 'founder_quote_en',
+    'founder_quote_bn', 'linkedin_url', 'x_url', 'github_url', 'facebook_url',
+    'instagram_url', 'youtube_url', 'facebook_group_url',
+    'whatsapp_community_url', 'discord_url',
+    'enable_internal_form', 'external_form_url', 'base_form_url',
+    'client_form_url', 'partner_form_url', 'apps_script_form_endpoint', 'footer_b2b_label_en',
+    'footer_b2b_label_bn', 'footer_b2b_url',
+  ],
+  studio_blocks: [
+    'id', 'section', 'step_number', 'kicker_en', 'kicker_bn', 'title_en',
+    'title_bn', 'body_en', 'body_bn', 'metric_value', 'metric_unit_en',
+    'metric_unit_bn', 'deliverables_en', 'deliverables_bn', 'duration_en',
+    'duration_bn', 'sort_order', 'is_active',
+  ],
+  team_panels: [
+    'id', 'slug', 'tier', 'hierarchy_tier', 'name_en', 'name_bn',
+    'description_en', 'description_bn', 'sort_order',
+  ],
+  team_members: [
+    'id', 'panel_id', 'tier', 'name_en', 'name_bn', 'role_en', 'role_bn',
+    'stage_badge_en', 'stage_badge_bn', 'focus_en', 'focus_bn', 'bio_en',
+    'bio_bn', 'avatar_url', 'initials', 'profile_slug', 'linkedin_url',
+    'x_url', 'github_url', 'is_founder', 'sort_order',
+  ],
+  ventures: [
+    'id', 'slug', 'name_en', 'name_bn', 'one_liner_en', 'one_liner_bn',
+    'description_en', 'description_bn', 'category_en', 'category_bn',
+    'status', 'traction_metric_en', 'traction_metric_bn',
+    'distribution_channel_en', 'distribution_channel_bn', 'launch_year',
+    'image_url', 'website_url', 'featured', 'sort_order',
+  ],
+};
+
+/**
+ * Columns actually present in the live DB, learned from hydrate
+ * responses. Until a table hydrates, the allowlist above is assumed.
+ * This is what catches "form URL typed in admin but the column was
+ * never added to the live DB": the hydrated row has no such key.
+ */
+const knownColumns = new Map<ContentTable, Set<string>>();
+
+function isEmptyValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    value === false ||
+    (Array.isArray(value) && value.length === 0)
+  );
 }
 
-export interface SubmitSprintApplicationInput {
-  full_name: string;
-  whatsapp_number: string;
-  portfolio_url: string;
-  track_id: string;
-  track_name: string;
-  daily_commitment: DailyCommitment;
-  proof_of_work: string;
+/** Drop legacy secret/applicant keys wherever they might still ride along. */
+function stripLegacyKeys<T extends Record<string, unknown>>(row: T): T {
+  const next = { ...row };
+  for (const key of Object.keys(next)) {
+    if (key.startsWith('telegram_bot') || key === 'telegram_chat_id') {
+      delete next[key];
+    }
+  }
+  return next;
+}
+
+function sanitizeSettings(settings: SiteSettings): SiteSettings {
+  return stripLegacyKeys(settings as unknown as Record<string, unknown>) as unknown as SiteSettings;
+}
+
+/**
+ * Build the row that is safe to upsert. Throws a clear, admin-readable
+ * error when a non-empty value targets a column the live DB lacks.
+ */
+function prepareRow(table: ContentTable, row: Record<string, unknown>): Record<string, unknown> {
+  const clean = stripLegacyKeys(row);
+  const allowed = new Set(TABLE_COLUMNS[table]);
+  const known = knownColumns.get(table);
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(clean)) {
+    if (value === undefined) continue;
+    const inAllowlist = allowed.has(key);
+    const inLiveDb = !known || known.has(key);
+    if (inAllowlist && inLiveDb) {
+      out[key] = value;
+    } else if (!isEmptyValue(value)) {
+      throw new Error(
+        inAllowlist
+          ? `Cannot save: the live database has no "${key}" column in ${table} yet. ` +
+            'Run supabase/content-20261221.sql (or setup.sql) in the Supabase SQL editor, then save again.'
+          : `Cannot save: "${key}" is not a ${table} column, so its value would be lost. ` +
+            'Clear that field or add the column first.',
+      );
+    }
+    // Empty value for an unknown/missing column: strip silently.
+  }
+  return out;
 }
 
 interface StudioDataContextValue {
@@ -51,25 +163,30 @@ interface StudioDataContextValue {
   deleteTeamPanel: (id: string) => Promise<void>;
   upsertTeamMember: (member: TeamMember) => Promise<void>;
   deleteTeamMember: (id: string) => Promise<void>;
-  submitApplication: (input: SubmitApplicationInput) => Promise<StudioApplication>;
-  updateApplicationStatus: (id: string, status: ApplicationStatus) => Promise<void>;
-  submitSprintApplication: (input: SubmitSprintApplicationInput) => Promise<SprintApplication>;
-  updateSprintApplicationStatus: (id: string, status: ApplicationStatus) => Promise<void>;
-  deleteSprintApplication: (id: string) => Promise<void>;
   resetLocalData: () => void;
 }
 
 const StudioDataContext = createContext<StudioDataContextValue | undefined>(undefined);
 
+function purgeLegacyStorage(): void {
+  try {
+    for (const key of LEGACY_STORAGE_KEYS) window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function loadLocalDataset(): StudioDataset {
+  purgeLegacyStorage();
   try {
     const raw = window.localStorage.getItem(LOCAL_CMS_STORAGE_KEY);
-    if (!raw) {
-      return SEED_STUDIO_DATA;
-    }
+    if (!raw) return SEED_STUDIO_DATA;
     const parsed = JSON.parse(raw) as Partial<StudioDataset>;
     return {
-      site_settings: { ...SEED_STUDIO_DATA.site_settings, ...(parsed.site_settings ?? {}) },
+      site_settings: sanitizeSettings({
+        ...SEED_STUDIO_DATA.site_settings,
+        ...(parsed.site_settings ?? {}),
+      }),
       studio_blocks: Array.isArray(parsed.studio_blocks)
         ? parsed.studio_blocks
         : SEED_STUDIO_DATA.studio_blocks,
@@ -79,112 +196,130 @@ function loadLocalDataset(): StudioDataset {
       team_members: Array.isArray(parsed.team_members)
         ? parsed.team_members
         : SEED_STUDIO_DATA.team_members,
-      ventures: Array.isArray(parsed.ventures)
-        ? parsed.ventures
-        : SEED_STUDIO_DATA.ventures,
-      applications: Array.isArray(parsed.applications)
-        ? parsed.applications
-        : SEED_STUDIO_DATA.applications,
-      sprint_applications: Array.isArray(parsed.sprint_applications)
-        ? parsed.sprint_applications
-        : SEED_STUDIO_DATA.sprint_applications,
+      ventures: Array.isArray(parsed.ventures) ? parsed.ventures : SEED_STUDIO_DATA.ventures,
     };
   } catch {
     return SEED_STUDIO_DATA;
   }
 }
 
+/** Persist content tables only — never applicant data or secret fields. */
 function saveLocalDataset(dataset: StudioDataset): void {
   try {
-    window.localStorage.setItem(LOCAL_CMS_STORAGE_KEY, JSON.stringify(dataset));
+    const safe: StudioDataset = {
+      site_settings: sanitizeSettings(dataset.site_settings),
+      studio_blocks: dataset.studio_blocks,
+      team_panels: dataset.team_panels,
+      team_members: dataset.team_members,
+      ventures: dataset.ventures,
+    };
+    window.localStorage.setItem(LOCAL_CMS_STORAGE_KEY, JSON.stringify(safe));
   } catch {
     // Ignore storage quota exceptions
   }
 }
 
 export function StudioDataProvider({ children }: { children: React.ReactNode }) {
+  // Seed is honest Day-0 copy, and loading stays true until hydrate
+  // finishes so pages show their skeleton instead of flashing seed.
   const [data, setData] = useState<StudioDataset>(SEED_STUDIO_DATA);
   const [loading, setLoading] = useState<boolean>(true);
   const [sourceMode, setSourceMode] = useState<DataSourceMode>('local');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   const hydrateData = useCallback(async () => {
     setLoading(true);
     setSyncNotice(null);
+    purgeLegacyStorage();
 
     if (!isSupabaseConfigured || !supabase) {
-      // Brief non-blocking frame so Liquid Glass skeletons render smoothly without layout pop
       await new Promise((resolve) => window.setTimeout(resolve, 220));
-      const localData = loadLocalDataset();
-      setData(localData);
+      setData(loadLocalDataset());
       setSourceMode('local');
       setLoading(false);
       return;
     }
 
     try {
-      const [settingsRes, blocksRes, panelsRes, membersRes, venturesRes, appsRes, sprintAppsRes] =
+      // Content tables only. Applicant tables are never fetched: the
+      // public site has no business reading them, and RLS locks them.
+      const [settingsRes, blocksRes, panelsRes, membersRes, venturesRes] =
         await Promise.all([
           supabase.from('site_settings').select('*').limit(1),
           supabase.from('studio_blocks').select('*').order('sort_order', { ascending: true }),
           supabase.from('team_panels').select('*').order('sort_order', { ascending: true }),
           supabase.from('team_members').select('*').order('sort_order', { ascending: true }),
           supabase.from('ventures').select('*').order('sort_order', { ascending: true }),
-          supabase.from('applications').select('*').order('created_at', { ascending: false }),
-          supabase.from('sprint_applications').select('*').order('created_at', { ascending: false }),
         ]);
 
-      const fatalError =
-        settingsRes.error && blocksRes.error && panelsRes.error && membersRes.error && venturesRes.error;
-
-      if (fatalError) {
-        const localData = loadLocalDataset();
-        setData(localData);
-        setSourceMode('local');
-        setSyncNotice('Supabase connected, using local seed until tables are provisioned.');
-        setLoading(false);
-        return;
+      const results: Array<[ContentTable, { data: unknown; error: unknown }]> = [
+        ['site_settings', settingsRes],
+        ['studio_blocks', blocksRes],
+        ['team_panels', panelsRes],
+        ['team_members', membersRes],
+        ['ventures', venturesRes],
+      ];
+      const failed: string[] = [];
+      for (const [table, res] of results) {
+        if (res.error) {
+          failed.push(table);
+        } else if (Array.isArray(res.data) && res.data.length > 0) {
+          knownColumns.set(table, new Set(Object.keys(res.data[0] as object)));
+        }
       }
 
-      const fallback = loadLocalDataset();
+      // Fall back per-table to the honest seed, never to a stale cache.
       const hydrated: StudioDataset = {
         site_settings:
           !settingsRes.error && settingsRes.data && settingsRes.data.length > 0
-            ? { ...fallback.site_settings, ...(settingsRes.data[0] as SiteSettings) }
-            : fallback.site_settings,
+            ? sanitizeSettings({
+                ...SEED_STUDIO_DATA.site_settings,
+                ...(settingsRes.data[0] as SiteSettings),
+              })
+            : SEED_STUDIO_DATA.site_settings,
         studio_blocks:
           !blocksRes.error && Array.isArray(blocksRes.data)
             ? (blocksRes.data as StudioBlock[])
-            : fallback.studio_blocks,
+            : SEED_STUDIO_DATA.studio_blocks,
         team_panels:
           !panelsRes.error && Array.isArray(panelsRes.data)
             ? (panelsRes.data as TeamPanel[])
-            : fallback.team_panels,
+            : SEED_STUDIO_DATA.team_panels,
         team_members:
           !membersRes.error && Array.isArray(membersRes.data)
             ? (membersRes.data as TeamMember[])
-            : fallback.team_members,
+            : SEED_STUDIO_DATA.team_members,
         ventures:
           !venturesRes.error && Array.isArray(venturesRes.data)
             ? (venturesRes.data as Venture[])
-            : fallback.ventures,
-        applications:
-          !appsRes.error && Array.isArray(appsRes.data)
-            ? (appsRes.data as StudioApplication[])
-            : fallback.applications,
-        sprint_applications:
-          !sprintAppsRes.error && Array.isArray(sprintAppsRes.data)
-            ? (sprintAppsRes.data as SprintApplication[])
-            : fallback.sprint_applications,
+            : SEED_STUDIO_DATA.ventures,
       };
 
       setData(hydrated);
-      setSourceMode('supabase');
+      saveLocalDataset(hydrated);
+      if (failed.length === results.length) {
+        setSourceMode('local');
+        setSyncNotice(
+          'Could not load live content from Supabase, so the built-in Day-0 copy is showing. ' +
+            'Check the connection and table setup, then refresh.',
+        );
+      } else {
+        setSourceMode('supabase');
+        if (failed.length > 0) {
+          setSyncNotice(
+            `Some live content failed to load (${failed.join(', ')}); ` +
+              'built-in Day-0 copy is showing for those sections.',
+          );
+        }
+      }
     } catch {
-      const localData = loadLocalDataset();
-      setData(localData);
+      setData(SEED_STUDIO_DATA);
       setSourceMode('local');
-      setSyncNotice('Supabase unreachable; serving resilient local studio dataset.');
+      setSyncNotice(
+        'Supabase is unreachable, so the built-in Day-0 copy is showing instead of live content.',
+      );
     } finally {
       setLoading(false);
     }
@@ -192,302 +327,200 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     void hydrateData();
-
-    if (!isSupabaseConfigured || !supabase) {
-      return;
-    }
-
+    if (!isSupabaseConfigured || !supabase) return;
     const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') {
-        void hydrateData();
-      }
+      if (event === 'SIGNED_OUT') void hydrateData();
     });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
+    return () => authListener.subscription.unsubscribe();
   }, [hydrateData]);
 
-  const commitLocal = useCallback((updater: (prev: StudioDataset) => StudioDataset) => {
-    setData((prev) => {
+  /**
+   * Optimistic local update with rollback: if the Supabase write fails,
+   * the previous dataset is restored and the error is rethrown so the
+   * admin UI can toast it instead of pretending the save worked.
+   */
+  const mutate = useCallback(
+    async (
+      updater: (prev: StudioDataset) => StudioDataset,
+      write: (() => Promise<{ error: { message: string } | null }>) | null,
+      label: string,
+    ) => {
+      const prev = dataRef.current;
       const next = updater(prev);
+      setData(next);
+      dataRef.current = next;
       saveLocalDataset(next);
-      return next;
-    });
+      if (!write) return;
+      try {
+        const { error } = await write();
+        if (error) throw new Error(error.message);
+      } catch (err) {
+        setData(prev);
+        dataRef.current = prev;
+        saveLocalDataset(prev);
+        const message = err instanceof Error ? err.message : String(err);
+        throw new Error(`${label} failed and was rolled back: ${message}`);
+      }
+    },
+    [],
+  );
+
+  const upsert = useCallback(
+    (table: ContentTable, row: Record<string, unknown>) => {
+      if (!isSupabaseConfigured || !supabase) return null;
+      // prepareRow throws before any optimistic change is committed by
+      // the caller awaiting this — callers build `write` first.
+      const prepared = prepareRow(table, row);
+      const client = supabase;
+      return async () => client.from(table).upsert(prepared);
+    },
+    [],
+  );
+
+  const remove = useCallback((table: ContentTable, id: string) => {
+    if (!isSupabaseConfigured || !supabase) return null;
+    const client = supabase;
+    return async () => client.from(table).delete().eq('id', id);
   }, []);
 
   const updateSiteSettings = useCallback(
     async (next: SiteSettings) => {
-      commitLocal((prev) => ({ ...prev, site_settings: next }));
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('site_settings').upsert(next); if (error) throw new Error(`site_settings save failed: ${error.message}`);
-      }
+      const clean = sanitizeSettings(next);
+      const write = upsert('site_settings', clean as unknown as Record<string, unknown>);
+      await mutate((prev) => ({ ...prev, site_settings: clean }), write, 'Site settings save');
     },
-    [commitLocal, sourceMode]
+    [mutate, upsert],
   );
 
   const upsertStudioBlock = useCallback(
     async (block: StudioBlock) => {
-      commitLocal((prev) => {
-        const exists = prev.studio_blocks.some((b) => b.id === block.id);
-        const updated = exists
-          ? prev.studio_blocks.map((b) => (b.id === block.id ? block : b))
-          : [...prev.studio_blocks, block];
-        return {
+      const write = upsert('studio_blocks', block as unknown as Record<string, unknown>);
+      await mutate(
+        (prev) => ({
           ...prev,
-          studio_blocks: updated.sort((a, b) => a.sort_order - b.sort_order),
-        };
-      });
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('studio_blocks').upsert(block); if (error) throw new Error(`studio_blocks save failed: ${error.message}`);
-      }
+          studio_blocks: (
+            prev.studio_blocks.some((b) => b.id === block.id)
+              ? prev.studio_blocks.map((b) => (b.id === block.id ? block : b))
+              : [...prev.studio_blocks, block]
+          ).sort((a, b) => a.sort_order - b.sort_order),
+        }),
+        write,
+        'Block save',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, upsert],
   );
 
   const deleteStudioBlock = useCallback(
     async (id: string) => {
-      commitLocal((prev) => ({
-        ...prev,
-        studio_blocks: prev.studio_blocks.filter((b) => b.id !== id),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('studio_blocks').delete().eq('id', id); if (error) throw new Error(`studio_blocks delete failed: ${error.message}`);
-      }
+      await mutate(
+        (prev) => ({ ...prev, studio_blocks: prev.studio_blocks.filter((b) => b.id !== id) }),
+        remove('studio_blocks', id),
+        'Block delete',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, remove],
   );
 
   const upsertVenture = useCallback(
     async (venture: Venture) => {
-      commitLocal((prev) => {
-        const exists = prev.ventures.some((v) => v.id === venture.id);
-        const updated = exists
-          ? prev.ventures.map((v) => (v.id === venture.id ? venture : v))
-          : [...prev.ventures, venture];
-        return {
+      const write = upsert('ventures', venture as unknown as Record<string, unknown>);
+      await mutate(
+        (prev) => ({
           ...prev,
-          ventures: updated.sort((a, b) => a.sort_order - b.sort_order),
-        };
-      });
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('ventures').upsert(venture); if (error) throw new Error(`ventures save failed: ${error.message}`);
-      }
+          ventures: (
+            prev.ventures.some((v) => v.id === venture.id)
+              ? prev.ventures.map((v) => (v.id === venture.id ? venture : v))
+              : [...prev.ventures, venture]
+          ).sort((a, b) => a.sort_order - b.sort_order),
+        }),
+        write,
+        'Venture save',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, upsert],
   );
 
   const deleteVenture = useCallback(
     async (id: string) => {
-      commitLocal((prev) => ({
-        ...prev,
-        ventures: prev.ventures.filter((v) => v.id !== id),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('ventures').delete().eq('id', id); if (error) throw new Error(`ventures delete failed: ${error.message}`);
-      }
+      await mutate(
+        (prev) => ({ ...prev, ventures: prev.ventures.filter((v) => v.id !== id) }),
+        remove('ventures', id),
+        'Venture delete',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, remove],
   );
 
   const upsertTeamPanel = useCallback(
     async (panel: TeamPanel) => {
-      commitLocal((prev) => {
-        const exists = prev.team_panels.some((p) => p.id === panel.id);
-        const updated = exists
-          ? prev.team_panels.map((p) => (p.id === panel.id ? panel : p))
-          : [...prev.team_panels, panel];
-        return {
+      const write = upsert('team_panels', panel as unknown as Record<string, unknown>);
+      await mutate(
+        (prev) => ({
           ...prev,
-          team_panels: updated.sort((a, b) => a.sort_order - b.sort_order),
-        };
-      });
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('team_panels').upsert(panel); if (error) throw new Error(`team_panels save failed: ${error.message}`);
-      }
+          team_panels: (
+            prev.team_panels.some((p) => p.id === panel.id)
+              ? prev.team_panels.map((p) => (p.id === panel.id ? panel : p))
+              : [...prev.team_panels, panel]
+          ).sort((a, b) => a.sort_order - b.sort_order),
+        }),
+        write,
+        'Panel save',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, upsert],
   );
 
   const deleteTeamPanel = useCallback(
     async (id: string) => {
-      commitLocal((prev) => ({
-        ...prev,
-        team_panels: prev.team_panels.filter((p) => p.id !== id),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('team_panels').delete().eq('id', id); if (error) throw new Error(`team_panels delete failed: ${error.message}`);
-      }
+      await mutate(
+        (prev) => ({ ...prev, team_panels: prev.team_panels.filter((p) => p.id !== id) }),
+        remove('team_panels', id),
+        'Panel delete',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, remove],
   );
 
   const upsertTeamMember = useCallback(
     async (member: TeamMember) => {
-      commitLocal((prev) => {
-        const exists = prev.team_members.some((m) => m.id === member.id);
-        const updated = exists
-          ? prev.team_members.map((m) => (m.id === member.id ? member : m))
-          : [...prev.team_members, member];
-        return {
+      const write = upsert('team_members', member as unknown as Record<string, unknown>);
+      await mutate(
+        (prev) => ({
           ...prev,
-          team_members: updated.sort((a, b) => a.sort_order - b.sort_order),
-        };
-      });
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('team_members').upsert(member); if (error) throw new Error(`team_members save failed: ${error.message}`);
-      }
+          team_members: (
+            prev.team_members.some((m) => m.id === member.id)
+              ? prev.team_members.map((m) => (m.id === member.id ? member : m))
+              : [...prev.team_members, member]
+          ).sort((a, b) => a.sort_order - b.sort_order),
+        }),
+        write,
+        'Member save',
+      );
     },
-    [commitLocal, sourceMode]
+    [mutate, upsert],
   );
 
   const deleteTeamMember = useCallback(
     async (id: string) => {
-      commitLocal((prev) => ({
-        ...prev,
-        team_members: prev.team_members.filter((m) => m.id !== id),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.from('team_members').delete().eq('id', id); if (error) throw new Error(`team_members delete failed: ${error.message}`);
-      }
+      await mutate(
+        (prev) => ({ ...prev, team_members: prev.team_members.filter((m) => m.id !== id) }),
+        remove('team_members', id),
+        'Member delete',
+      );
     },
-    [commitLocal, sourceMode]
-  );
-
-  const submitApplication = useCallback(
-    async (input: SubmitApplicationInput): Promise<StudioApplication> => {
-      const record: StudioApplication = {
-        id: `app-${Date.now()}`,
-        track: input.track,
-        full_name: input.full_name.trim(),
-        email: input.email.trim(),
-        profile_url: input.profile_url.trim(),
-        pitch: input.pitch.trim(),
-        status: 'new',
-        created_at: new Date().toISOString(),
-      };
-      commitLocal((prev) => ({
-        ...prev,
-        applications: [record, ...prev.applications],
-      }));
-      if (isSupabaseConfigured && supabase) {
-        await supabase.from('applications').insert(record);
-      }
-      return record;
-    },
-    [commitLocal, sourceMode]
-  );
-
-  const updateApplicationStatus = useCallback(
-    async (id: string, status: ApplicationStatus) => {
-      commitLocal((prev) => ({
-        ...prev,
-        applications: prev.applications.map((app) =>
-          app.id === id ? { ...app, status } : app
-        ),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        await supabase.from('applications').update({ status }).eq('id', id);
-      }
-    },
-    [commitLocal, sourceMode]
-  );
-
-  const submitSprintApplication = useCallback(
-    async (input: SubmitSprintApplicationInput): Promise<SprintApplication> => {
-      const record: SprintApplication = {
-        id: `sprint-${Date.now()}`,
-        full_name: input.full_name.trim(),
-        whatsapp_number: input.whatsapp_number.trim(),
-        portfolio_url: input.portfolio_url.trim(),
-        track_id: input.track_id,
-        track_name: input.track_name,
-        daily_commitment: input.daily_commitment,
-        proof_of_work: input.proof_of_work.trim(),
-        status: 'new',
-        created_at: new Date().toISOString(),
-      };
-
-      commitLocal((prev) => ({
-        ...prev,
-        sprint_applications: [record, ...prev.sprint_applications],
-      }));
-
-      if (supabase) {
-        try {
-          await supabase.from('sprint_applications').insert(record);
-        } catch {
-          // Local copy already persisted cleanly
-        }
-      }
-
-      const token = data.site_settings.telegram_bot_token?.trim();
-      const chatId = data.site_settings.telegram_chat_id?.trim();
-      if (token && chatId) {
-        const message = [
-          'New 7-Day Sprint Evaluation Application',
-          `Name: ${record.full_name}`,
-          `WhatsApp: ${record.whatsapp_number}`,
-          `Track: ${record.track_name}`,
-          `Commitment: ${record.daily_commitment}`,
-          `Portfolio: ${record.portfolio_url}`,
-          `Proof of Work: ${record.proof_of_work}`,
-        ].join('\n');
-
-        try {
-          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: chatId,
-              text: message,
-            }),
-          });
-        } catch {
-          // Fail silently if blocked by CORS or network so submission always succeeds
-        }
-      }
-
-      return record;
-    },
-    [commitLocal, data.site_settings.telegram_bot_token, data.site_settings.telegram_chat_id]
-  );
-
-  const updateSprintApplicationStatus = useCallback(
-    async (id: string, status: ApplicationStatus) => {
-      commitLocal((prev) => ({
-        ...prev,
-        sprint_applications: prev.sprint_applications.map((app) =>
-          app.id === id ? { ...app, status } : app
-        ),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        await supabase.from('sprint_applications').update({ status }).eq('id', id);
-      }
-    },
-    [commitLocal, sourceMode]
-  );
-
-  const deleteSprintApplication = useCallback(
-    async (id: string) => {
-      commitLocal((prev) => ({
-        ...prev,
-        sprint_applications: prev.sprint_applications.filter((app) => app.id !== id),
-      }));
-      if (isSupabaseConfigured && supabase) {
-        await supabase.from('sprint_applications').delete().eq('id', id);
-      }
-    },
-    [commitLocal, sourceMode]
+    [mutate, remove],
   );
 
   const resetLocalData = useCallback(() => {
+    purgeLegacyStorage();
     try {
       window.localStorage.removeItem(LOCAL_CMS_STORAGE_KEY);
     } catch {
       // Ignore storage removal errors
     }
     setData(SEED_STUDIO_DATA);
+    dataRef.current = SEED_STUDIO_DATA;
   }, []);
 
   const value = useMemo<StudioDataContextValue>(
@@ -506,11 +539,6 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       deleteTeamPanel,
       upsertTeamMember,
       deleteTeamMember,
-      submitApplication,
-      updateApplicationStatus,
-      submitSprintApplication,
-      updateSprintApplicationStatus,
-      deleteSprintApplication,
       resetLocalData,
     }),
     [
@@ -528,13 +556,8 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       deleteTeamPanel,
       upsertTeamMember,
       deleteTeamMember,
-      submitApplication,
-      updateApplicationStatus,
-      submitSprintApplication,
-      updateSprintApplicationStatus,
-      deleteSprintApplication,
       resetLocalData,
-    ]
+    ],
   );
 
   return <StudioDataContext.Provider value={value}>{children}</StudioDataContext.Provider>;
