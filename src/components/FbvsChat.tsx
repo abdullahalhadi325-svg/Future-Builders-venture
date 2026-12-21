@@ -600,7 +600,7 @@ function MessageBody({ message }: { message: ChatMessage }) {
               href={link.href}
               target={link.href.startsWith('mailto:') ? undefined : '_blank'}
               rel="noopener noreferrer"
-              className="inline-flex min-h-[36px] items-center rounded-full border border-[#C6FF00]/50 bg-[#C6FF00]/10 px-3 py-1.5 text-[13px] font-semibold text-[#C6FF00] transition-colors hover:bg-[#C6FF00] hover:text-[#050505] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+              className="inline-flex min-h-[36px] items-center rounded-full border border-[#C6FF00]/50 bg-[#C6FF00]/10 px-3 py-1.5 text-[13px] font-semibold text-[#C6FF00] transition-colors hover:bg-[#C6FF00] hover:text-[#050505] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00]"
             >
               {link.label}
             </a>
@@ -632,7 +632,6 @@ export function FbvsChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const seenIntents = useRef<Set<string>>(new Set());
-  const [viewportH, setViewportH] = useState<number | null>(null);
 
   const greeting = useMemo(() => {
     const custom = lang === 'bn' ? settings.ai_chat_greeting_bn : settings.ai_chat_greeting_en;
@@ -766,29 +765,42 @@ export function FbvsChat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, busy, open]);
 
+  // Hard body scroll lock while open: overflow:hidden alone lets
+  // Android Chrome keep scrolling the page behind the chat (and the
+  // keyboard then shoves it around), so pin the body with
+  // position:fixed and restore the exact scroll position on close.
   useEffect(() => {
     if (!open) return;
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const onViewport = () => {
-      setViewportH(vv.height);
-      scrollToBottom(false);
+    const scrollY = window.scrollY;
+    const { body, documentElement: html } = document;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
     };
-    onViewport();
-    vv.addEventListener('resize', onViewport);
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
     return () => {
-      vv.removeEventListener('resize', onViewport);
-      setViewportH(null);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      body.style.position = prev.bodyPosition;
+      body.style.top = prev.bodyTop;
+      body.style.left = prev.bodyLeft;
+      body.style.right = prev.bodyRight;
+      body.style.width = prev.bodyWidth;
+      html.style.overflow = prev.htmlOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      window.scrollTo(0, scrollY);
     };
   }, [open]);
 
@@ -899,30 +911,18 @@ export function FbvsChat() {
   const panelFromTop = pos ? pos.y < window.innerHeight / 3 : false;
   const originX = panelOnLeft ? 'left' : 'right';
   const originY = panelFromTop ? 'top' : 'bottom';
-  // Liquid open/close: panel morphs out of the floating button corner
-  // (clip-path circle + border-radius + slight scale, springy ease).
-  const clipOrigin = `${panelOnLeft ? '8%' : '92%'} ${panelFromTop ? '6%' : '94%'}`;
+  // Liquid open/close WITHOUT clip-path (circle morph glitched into
+  // clipped/invisible fragments on Android Chrome): the solid panel
+  // scales + slides out of the floating button's corner while its
+  // border-radius relaxes. Opaque from the first frame.
+  const slideX = panelOnLeft ? -28 : 28;
+  const slideY = panelFromTop ? -28 : 28;
   const panelAnim = reduceMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
     : {
-        initial: {
-          opacity: 1,
-          clipPath: `circle(4% at ${clipOrigin})`,
-          scale: 0.96,
-          borderRadius: 48,
-        },
-        animate: {
-          opacity: 1,
-          clipPath: `circle(142% at ${clipOrigin})`,
-          scale: 1,
-          borderRadius: isMobile ? 0 : 28,
-        },
-        exit: {
-          opacity: 1,
-          clipPath: `circle(4% at ${clipOrigin})`,
-          scale: 0.96,
-          borderRadius: 48,
-        },
+        initial: { opacity: 1, scale: 0.88, x: slideX, y: slideY, borderRadius: 48 },
+        animate: { opacity: 1, scale: 1, x: 0, y: 0, borderRadius: isMobile ? 0 : 26 },
+        exit: { opacity: 1, scale: 0.9, x: slideX, y: slideY, borderRadius: 48 },
       };
 
   const timeLabel = (at: number) =>
@@ -939,7 +939,10 @@ export function FbvsChat() {
   );
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[60]">
+    <div
+      className="pointer-events-none fixed inset-0 z-[60] [-webkit-tap-highlight-color:transparent] [&_*]:[-webkit-tap-highlight-color:transparent]"
+      style={{ WebkitTapHighlightColor: 'transparent' }}
+    >
       <AnimatePresence>
         {open && (
           <motion.button
@@ -947,11 +950,11 @@ export function FbvsChat() {
             type="button"
             aria-label={lang === 'bn' ? 'চ্যাট বন্ধ করুন' : 'Close chat'}
             onClick={() => setOpen(false)}
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.2 }}
-            style={{ backgroundColor: 'rgba(3,5,3,0.72)' }} className="pointer-events-auto absolute! inset-0 cursor-default"
+            style={{ backgroundColor: 'rgba(3,5,3,0.72)' }} className="pointer-events-auto absolute! inset-0 cursor-default touch-none"
           />
         )}
         {open && (
@@ -965,9 +968,8 @@ export function FbvsChat() {
             // .obsidian-glass { position: relative } in index.css beats
             // Tailwind v4's layered .absolute utility, which left the
             // panel in-flow at the top-left, clipped off-screen.
-            className={`pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
+            className={`pointer-events-auto fixed! inset-0 flex h-[100dvh] touch-pan-y overscroll-none sm:absolute! max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
             style={{
-              ...(isMobile && viewportH ? { height: viewportH, maxHeight: viewportH } : {}),
               transformOrigin: `${originX} ${originY}`,
               // SOLID panel — no glass/translucency. Inline styles cannot be
               // overridden by unlayered .obsidian-glass in index.css (the
@@ -998,7 +1000,7 @@ export function FbvsChat() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={lang === 'bn' ? 'চ্যাট ছোট করুন' : 'Minimize chat'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00]"
               >
                 <Minus className="h-5 w-5" strokeWidth={1.5} />
               </button>
@@ -1006,7 +1008,7 @@ export function FbvsChat() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={lang === 'bn' ? 'চ্যাট বন্ধ করুন' : 'Close chat'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-[#F5F5F7] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00]"
               >
                 <X className="h-5 w-5" strokeWidth={1.5} />
               </button>
@@ -1015,12 +1017,12 @@ export function FbvsChat() {
             <div
               ref={scrollRef}
               aria-live="polite"
-              style={{ backgroundColor: '#0a0f0a' }} className="relative z-0 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 [overflow-anchor:none]"
+              style={{ backgroundColor: '#0a0f0a' }} className="relative z-0 min-h-0 flex-1 space-y-5 touch-pan-y overflow-y-auto overscroll-contain px-4 [-webkit-overflow-scrolling:touch] pb-6 pt-5 [overflow-anchor:none]"
             >
               <div className="flex items-end gap-2">
                 {avatar('h-7 w-7')}
                 <div
-                  className={`max-w-[82%] rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${lang === 'bn' ? 'font-bangla' : ''}`}
+                  className={`max-w-[85%] rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${lang === 'bn' ? 'font-bangla' : ''}`}
                 >
                   <MessageBody message={{ id: 0, role: 'assistant', text: greeting, at: Date.now() }} />
                 </div>
@@ -1035,7 +1037,7 @@ export function FbvsChat() {
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                     className="flex flex-col items-end"
                   >
-                    <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-[#C6FF00] px-4 py-3 text-sm font-medium leading-relaxed text-[#050505] shadow-[0_8px_24px_-10px_rgba(198,255,0,0.55)]">
+                    <div className="max-w-[85%] rounded-[20px] rounded-br-md bg-[#C6FF00] px-4 py-3 text-sm font-medium leading-relaxed text-[#050505] shadow-[0_8px_24px_-10px_rgba(198,255,0,0.55)]">
                       <MessageBody message={message} />
                     </div>
                     <span className="mt-1 pr-1 text-[10px] tabular-nums text-zinc-600">{timeLabel(message.at)}</span>
@@ -1049,7 +1051,7 @@ export function FbvsChat() {
                     className="flex items-end gap-2"
                   >
                     {avatar('h-7 w-7')}
-                    <div className="flex max-w-[82%] flex-col items-start">
+                    <div className="flex max-w-[85%] flex-col items-start">
                       <div className="rounded-[20px] rounded-bl-md border border-white/[0.07] bg-[#1b1b21] px-4 py-3 text-sm leading-relaxed text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                         <MessageBody message={message} />
                       </div>
@@ -1078,13 +1080,13 @@ export function FbvsChat() {
             </div>
 
             {!hasUserMessage && (
-              <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
+              <div className="flex shrink-0 flex-wrap gap-2 px-4 pb-3">
                 {SUGGESTED_QUESTIONS[lang].map((question) => (
                   <button
                     key={question}
                     type="button"
                     onClick={() => void send(question)}
-                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-[#161d16] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
+                    className={`min-h-[40px] max-w-full whitespace-normal break-words rounded-2xl text-left leading-snug border border-white/[0.1] bg-[#161d16] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00] ${lang === 'bn' ? 'font-bangla' : ''}`}
                   >
                     {question}
                   </button>
@@ -1099,7 +1101,7 @@ export function FbvsChat() {
                 void send(input);
               }}
             >
-              <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#17171d] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors focus-within:border-[#C6FF00]/50 focus-within:ring-2 focus-within:ring-[#C6FF00]/25">
+              <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#17171d] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors focus-within:border-[#C6FF00]/60">
                 <label htmlFor="fbvs-chat-input" className="sr-only">
                   {lang === 'bn' ? 'আপনার প্রশ্ন লিখুন' : 'Type your question'}
                 </label>
@@ -1110,7 +1112,6 @@ export function FbvsChat() {
                   value={input}
                   maxLength={MAX_INPUT_CHARS}
                   onChange={(event) => setInput(event.target.value)}
-                  onFocus={() => window.setTimeout(() => scrollToBottom(false), 320)}
                   placeholder={
                     lang === 'bn' ? 'FBVS সম্পর্কে জিজ্ঞেস করুন…' : 'Ask about FBVS…'
                   }
@@ -1122,7 +1123,7 @@ export function FbvsChat() {
                   type="submit"
                   disabled={busy || !input.trim()}
                   aria-label={lang === 'bn' ? 'পাঠান' : 'Send'}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] text-[#050505] shadow-[0_6px_18px_-6px_rgba(198,255,0,0.7)] transition-all hover:scale-105 disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-zinc-500 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] text-[#050505] shadow-[0_6px_18px_-6px_rgba(198,255,0,0.7)] transition-all hover:scale-105 disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-zinc-500 disabled:shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00]"
                 >
                   <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />
                 </button>
@@ -1174,7 +1175,7 @@ export function FbvsChat() {
             }
             aria-expanded={open}
             title={lang === 'bn' ? 'টেনে সরান · চেপে ধরে ছোট করুন' : 'Drag to move · long-press to minimize'}
-            className={`relative flex h-full w-full touch-none select-none items-center justify-center gap-2 rounded-full border border-white/20 bg-[#C6FF00] text-[#050505] shadow-[0_14px_36px_-10px_rgba(198,255,0,0.55),0_10px_28px_rgba(0,0,0,0.55)] transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] ${pos.minimized ? 'opacity-80 hover:opacity-100' : ''} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            className={`relative flex h-full w-full touch-none select-none items-center justify-center gap-2 rounded-full border border-white/20 bg-[#C6FF00] text-[#050505] shadow-[0_14px_36px_-10px_rgba(198,255,0,0.55),0_10px_28px_rgba(0,0,0,0.55)] transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00] ${pos.minimized ? 'opacity-80 hover:opacity-100' : ''} ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
           >
             <MessageCircle className={pos.minimized ? 'h-5 w-5' : 'h-6 w-6'} strokeWidth={2} aria-hidden="true" />
             {!pos.minimized && (
@@ -1191,7 +1192,7 @@ export function FbvsChat() {
                 event.stopPropagation();
                 savePos({ ...pos, minimized: true, x: Math.min(pos.x, Math.max(8, window.innerWidth - 54)) });
               }}
-              className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#141418] text-zinc-300 shadow-lg transition-colors hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
+              className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#141418] text-zinc-300 shadow-lg transition-colors hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6FF00]"
             >
               <Minus className="h-3.5 w-3.5" strokeWidth={2} />
             </button>
