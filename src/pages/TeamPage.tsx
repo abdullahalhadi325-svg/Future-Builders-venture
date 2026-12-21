@@ -10,9 +10,9 @@ import { founderPhotoCandidates } from '../lib/founderPhoto';
 import { Reveal } from '../components/MotionPrimitives';
 
 const OPEN_ROLES_STATEMENT_EN =
-  'Founding partner roles are open now: Builder / Developer, Growth / Sales, Designer / Content, and Operations. No fixed salary at Day 0 — 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
+  'Founding partner roles are open now: Builder / Developer, Growth / Sales, Designer / Content, and Operations. No fixed salary in the founding stage — 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
 const OPEN_ROLES_STATEMENT_BN =
-  'Founding partner role এখন খোলা আছে: Builder / Developer, Growth / Sales, Designer / Content আর Operations। Day 0-তে fixed salary নেই — প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
+  'Founding partner role এখন খোলা আছে: Builder / Developer, Growth / Sales, Designer / Content আর Operations। Founding stage-এ fixed salary নেই — প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
 
 export function TeamPage() {
   const { lang, t } = useLanguage();
@@ -25,8 +25,8 @@ export function TeamPage() {
       'টিম | Future Builders Venture Studio (FBVS) বাংলাদেশ'
     ),
     t(
-      'FBVS is at Day 0 in Bangladesh and its founding team is being built now. Only confirmed members are listed here, with their real roles.',
-      'FBVS বাংলাদেশে Day 0-তে, founding team এখন তৈরি হচ্ছে। এখানে শুধু confirmed member-দেরই আসল role সহ দেখানো হয়।'
+      'FBVS is in Bangladesh and its founding team is being built now. Only confirmed members are listed here, with their real roles.',
+      'FBVS বাংলাদেশে FBVS-তে, founding team এখন তৈরি হচ্ছে। এখানে শুধু confirmed member-দেরই আসল role সহ দেখানো হয়।'
     ),
     { path: '/team' }
   );
@@ -102,7 +102,7 @@ export function TeamPage() {
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
               <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
-                {t('Day 0 · Founding team forming', 'Day 0 · Founding team তৈরি হচ্ছে')}
+                {t('513+ users · Growing every week', '513+ user · প্রতি সপ্তাহে বাড়ছে')}
               </span>
             </div>
             <h1 className="mt-4 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1.12] font-semibold tracking-tight text-[#F5F5F7]">
@@ -124,8 +124,8 @@ export function TeamPage() {
               }`}
             >
               {t(
-                'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Only confirmed members are listed here, with their real roles — nobody is added before they actually join.',
-                'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে। এখানে শুধু confirmed member-দেরই আসল role সহ দেখানো হয় — সত্যি যোগ দেওয়ার আগে কাউকে তালিকায় তোলা হয় না।'
+                'Future Builders Venture Studio (FBVS) is in Bangladesh. Only confirmed members are listed here, with their real roles — nobody is added before they actually join.',
+                'Future Builders Venture Studio (FBVS) বাংলাদেশে FBVS-তে। এখানে শুধু confirmed member-দেরই আসল role সহ দেখানো হয় — সত্যি যোগ দেওয়ার আগে কাউকে তালিকায় তোলা হয় না।'
               )}
             </p>
             <p

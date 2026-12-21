@@ -122,7 +122,7 @@ function rebuildJsonLd(args: {
         logo: `${CANONICAL_ORIGIN}/icon-512.png`,
         image: `${CANONICAL_ORIGIN}${DEFAULT_OG_IMAGE}`,
         description:
-          'Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.',
+          'Future Builders Venture Studio (FBVS) is a venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.',
         email: 'fbventure.contact@gmail.com',
         founder: { '@id': personId },
         areaServed: 'BD',
@@ -154,7 +154,7 @@ function rebuildJsonLd(args: {
         email: 'fbventure.contact@gmail.com',
         nationality: { '@type': 'Country', name: 'Bangladesh' },
         description:
-          'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
+          'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a venture studio in Bangladesh building its founding team before its first product.',
       },
       webPage,
     ],

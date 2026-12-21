@@ -367,7 +367,7 @@ function saveLocalDataset(dataset: StudioDataset): void {
 }
 
 export function StudioDataProvider({ children }: { children: React.ReactNode }) {
-  // Seed is honest Day-0 copy, and loading stays true until hydrate
+  // Seed is production copy, and loading stays true until hydrate
   // finishes so pages show their skeleton instead of flashing seed.
   const [data, setData] = useState<StudioDataset>(SEED_STUDIO_DATA);
   const [loading, setLoading] = useState<boolean>(true);
@@ -493,7 +493,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       if (failed.length === results.length) {
         setSourceMode('local');
         setSyncNotice(
-          'Could not load live content from Supabase, so the built-in Day-0 copy is showing. ' +
+          'Could not load live content from Supabase, so the built-in copy is showing. ' +
             'CMS saves are blocked until live content loads — check the connection and table setup, then retry.',
         );
       } else {
@@ -501,7 +501,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         if (failed.length > 0) {
           setSyncNotice(
             `Some live content failed to load (${failed.join(', ')}); ` +
-              'built-in Day-0 copy is showing for those sections and CMS saves for them are blocked until a retry succeeds.',
+              'built-in copy is showing for those sections and CMS saves for them are blocked until a retry succeeds.',
           );
         }
       }
@@ -514,7 +514,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         >,
       );
       setSyncNotice(
-        'Supabase is unreachable, so the built-in Day-0 copy is showing instead of live content. ' +
+        'Supabase is unreachable, so the built-in copy is showing instead of live content. ' +
           'CMS saves are blocked until live content loads — retry when the connection is back.',
       );
     } finally {
@@ -812,7 +812,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         >,
       );
       setSyncNotice(
-        'Local copy reset to built-in Day-0 copy. CMS saves are blocked until live content is reloaded.',
+        'Local copy reset to built-in copy. CMS saves are blocked until live content is reloaded.',
       );
     }
   }, []);

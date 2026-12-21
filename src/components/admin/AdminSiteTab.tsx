@@ -369,7 +369,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
           {field(`Tagline (EN)${NOT_SHOWN}`, 'tagline_en')}
           {field(`Tagline (BN)${NOT_SHOWN}`, 'tagline_bn', { bn: true })}
           {field('Status Badge (EN)', 'status_badge_en', {
-            placeholder: 'Day-0 — building the founding team',
+            placeholder: '513+ users · Growing every week',
           })}
           {field('Status Badge (BN)', 'status_badge_bn', { bn: true })}
           {field('Contact Email', 'contact_email', {
@@ -494,7 +494,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
         <h3 className="font-mono text-xs text-[#C6FF00]">04. Hero Video (YouTube)</h3>
         <p className="mt-2 text-xs leading-relaxed text-zinc-400">
           FBVS সম্পর্কে video hero-তে autoplay হবে (sound ছাড়া, tap করলে sound)। Link না দিলে
-          Day 0 card দেখাবে। Ratio: YouTube 16:9, Shorts/Reels 9:16, square 1:1, portrait 4:5।
+          stats card দেখাবে। Ratio: YouTube 16:9, Shorts/Reels 9:16, square 1:1, portrait 4:5।
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {field('Hero Video YouTube URL', 'hero_video_url', {
@@ -538,11 +538,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
             placeholder: 'Empty = hidden',
           })}
           {field('Video-র নিচের লেখা (BN)', 'hero_video_caption_bn', {
-            bn: true, placeholder: 'Day 0-তে FBVS',
+            bn: true, placeholder: 'FBVS-এর ভেতরে',
             help: 'Video-র নিচে দেখাবে। খালি রাখলে লেখা দেখাবে না।',
           })}
           {field('Video caption below (EN)', 'hero_video_caption_en', {
-            placeholder: 'FBVS at Day 0',
+            placeholder: 'Inside FBVS',
           })}
         </div>
       </section>

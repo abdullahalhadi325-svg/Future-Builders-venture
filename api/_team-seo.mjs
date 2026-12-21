@@ -19,7 +19,7 @@ const FALLBACK_MEMBERS = [
     role_bn: '',
     focus_en: '',
     bio_en:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a venture studio in Bangladesh building its founding team before its first product.',
     avatar_url: '/abdullah-al-hadi.jpg',
     profile_slug: 'abdullah-al-hadi',
     is_founder: true,
@@ -192,7 +192,7 @@ export function teamGraph(panels, members) {
       logo: `${ORIGIN}/icon-512.png`,
       image: `${ORIGIN}/og-image.png`,
       description:
-        'Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone, whose real problems decide what we build, test in closed/beta with that base, and launch through it. Client work is our revenue model, not our main purpose.',
+        'Future Builders Venture Studio (FBVS) is a venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone, whose real problems decide what we build, test in closed/beta with that base, and launch through it. Client work is our revenue model, not our main purpose.',
       email: 'fbventure.contact@gmail.com',
       founder: { '@id': `${ORIGIN}/founder/abdullah-al-hadi#person` },
       employee: persons.map((p) => ({ '@id': p['@id'] })),

@@ -372,7 +372,7 @@
   }
 }
 
-/* ---- Day-0 overhaul: accessibility + mobile smoothness ---- */
+/* ---- Production: accessibility + mobile smoothness ---- */
 
 /* Visible keyboard focus everywhere, in brand lime. */
 :focus-visible {

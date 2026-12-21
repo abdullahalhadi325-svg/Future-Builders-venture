@@ -61,7 +61,7 @@ public SELECT on `team_panels`/`team_members`). If Supabase is unreachable,
 5. `robots.txt` allowing search + AI crawlers, `sitemap.xml`,
    dynamic `image-sitemap.xml`, `llms.txt` (optional).
 6. Real 404 for unknown URLs (no soft-404 homepage).
-7. Honest Day-0 framing in copy: team first → free utility → pain points →
+7. Production framing in copy: team first → free utility → pain points →
    MVP → closed beta; not an agency; audience = business owners,
    e-commerce sellers, startup founders.
 8. Bengali landing (`/bn`) with hreflang pair to home.

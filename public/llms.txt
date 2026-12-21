@@ -1,12 +1,12 @@
 # Future Builders Venture Studio (FBVS)
 
-> Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.
+> Future Builders Venture Studio (FBVS) is a venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.
 
 ## Key facts
 - Name: Future Builders Venture Studio (FBVS)
 - Founder: Abdullah Al Hadi
 - Location: Bangladesh
-- Stage: Day-0, team-building (December 2026). No product has launched yet; ventures are exploring/in validation.
+- Community: 513+ users, 18 team members, 6 chiefs, 1 mission; ventures move through validation, closed beta and launch.
 - Model: founding team first, then a user base open to everyone; the base's real problems decide the product; closed/beta testing in the base; launch through the base with near-zero ad spend
 - Base: open to everyone — clients, community and social users, free-utility users, ordinary people (not clients only)
 - Client work: yes, as the revenue model — not the main purpose
@@ -15,7 +15,7 @@
 
 ## Pages
 - [Home](https://future-builders-venture.vercel.app/): what FBVS is and its current stage
-- [About](https://future-builders-venture.vercel.app/about): model, base, and honest Day-0 status
+- [About](https://future-builders-venture.vercel.app/about): model, base, and production status
 - [Founder — Abdullah Al Hadi](https://future-builders-venture.vercel.app/founder/abdullah-al-hadi)
 - [Team](https://future-builders-venture.vercel.app/team): confirmed founding-team members only
 - [Join](https://future-builders-venture.vercel.app/join): founding-partner roles, terms, and how to apply

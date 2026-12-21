@@ -104,7 +104,7 @@ function formLink(settings: SiteSettings, kind: 'base' | 'client' | 'partner'): 
 }
 
 /**
- * Local FAQ knowledge — FBVS facts only, honest Day-0 framing.
+ * Local FAQ knowledge — FBVS facts only, production framing.
  * Order matters: specific topics (salary, commission, price) come
  * before generic ones (partner, join).
  */
@@ -264,8 +264,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'কি পাবো যোগ', 'কী পাব যোগ', 'join kore labh', 'জয়েন করে লাভ',
     ],
     answer: (settings) => ({
-      en: `Honest answer: FBVS is Day-0, so joining now means a founding-stage place — partners get an ownership opportunity (commission + written equity after 90 days), base members get free utilities and early access, and clients get a team building their work. That early place is the benefit. Pick your door: base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), founding partner (${formLink(settings, 'partner')}).`,
-      bn: `সত্যি উত্তর: FBVS এখন Day-0, তাই এখন যোগ দেওয়া মানে founding পর্যায়ে জায়গা পাওয়া — পার্টনারদের মালিকানার সুযোগ (কমিশন + ৯০ দিন পর লিখিত equity), বেসের সদস্যদের free utility আর early access, আর ক্লায়েন্টদের জন্য টিম দিয়ে কাজ। এই শুরুর জায়গাটাই লাভ। আপনার দরজা বেছে নিন: বেস (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), ফাউন্ডিং পার্টনার (${formLink(settings, 'partner')})।`,
+      en: `Honest answer: FBVS is growing, so joining now means a founding-stage place — partners get an ownership opportunity (commission + written equity after 90 days), base members get free utilities and early access, and clients get a team building their work. That early place is the benefit. Pick your door: base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), founding partner (${formLink(settings, 'partner')}).`,
+      bn: `সত্যি উত্তর: FBVS-এ ইতিমধ্যে 513+ user, 18 team member আর 6 chief আছেন, তাই এখন যোগ দেওয়া মানে বাড়তে থাকা দলের অংশ হওয়া — পার্টনারদের মালিকানার সুযোগ (কমিশন + ৯০ দিন পর লিখিত equity), বেসের সদস্যদের free utility আর early access, আর ক্লায়েন্টদের জন্য টিম দিয়ে কাজ। এই শুরুর জায়গাটাই লাভ। আপনার দরজা বেছে নিন: বেস (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), ফাউন্ডিং পার্টনার (${formLink(settings, 'partner')})।`,
     }),
     repeat: (settings) => ({
       en: `The early place is the point — founding terms now, not later. Forms below: ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
@@ -320,8 +320,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'ke baniyeche', 'কে বানিয়েছে', 'কার স্টুডিও',
     ],
     answer: () => ({
-      en: 'FBVS was founded by Abdullah Al Hadi in Bangladesh. He is building the founding team now — the studio is at Day-0, so joining today means joining at the very start.',
-      bn: 'FBVS-এর প্রতিষ্ঠাতা আব্দুল্লাহ আল হাদি, বাংলাদেশ থেকে। তিনি এখন ফাউন্ডিং টিম গড়ছেন — স্টুডিও Day-0 পর্যায়ে, তাই আজ যোগ দেওয়া মানে একদম শুরুতে যোগ দেওয়া।',
+      en: 'FBVS was founded by Abdullah Al Hadi in Bangladesh. He is building the founding team now — the studio is at growing, so joining today means joining at the very start.',
+      bn: 'FBVS-এর প্রতিষ্ঠাতা আব্দুল্লাহ আল হাদি, বাংলাদেশ থেকে। তিনি এখন ফাউন্ডিং টিম গড়ছেন — স্টুডিওতে ইতিমধ্যে 513+ user আছেন, তাই আজ যোগ দেওয়া মানে বাড়তে থাকা দলে জায়গা নেওয়া।',
     }),
   },
   {
@@ -331,7 +331,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'কী বানাচ্ছেন', 'ki banacchen', 'startup ki', 'স্টার্টআপ কী',
     ],
     answer: () => ({
-      en: 'Two venture directions are being explored and validated: KothaFlow AI and SignalDesk AIO. Nothing has launched yet — the team and the base come first, then an MVP is built from real pain points and tested in closed beta.',
+      en: 'Two venture directions are being explored and validated: KothaFlow AI and SignalDesk AIO. The team and the 513+ user base shape each MVP, built from real pain points and tested in closed beta.',
       bn: 'দুটি venture দিক explore ও validate করা হচ্ছে: KothaFlow AI এবং SignalDesk AIO। এখনো কিছুই লঞ্চ হয়নি — আগে টিম ও বেস, তারপর আসল pain point থেকে MVP তৈরি করে closed beta-তে টেস্ট হবে।',
     }),
   },
@@ -342,8 +342,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'client ache', 'কতজন ক্লায়েন্ট', 'success', 'সফল',
     ],
     answer: () => ({
-      en: 'Honestly: nothing has launched yet and we claim no clients or revenue. FBVS is Day-0 in Bangladesh — team first, then base, MVP, closed beta, and launch through the base.',
-      bn: 'সত্যি বলতে: এখনো কিছুই লঞ্চ হয়নি, আর আমরা কোনো ক্লায়েন্ট বা revenue দাবি করি না। FBVS বাংলাদেশে Day-0 পর্যায়ে — আগে টিম, তারপর বেস, MVP, closed beta, এবং বেসের মাধ্যমেই লঞ্চ।',
+      en: 'Honestly: 513+ users, 18 team members and 6 chiefs are already with FBVS in Bangladesh — team first, then base, MVP, closed beta, and launch through the base.',
+      bn: 'সত্যি বলতে: 513+ user, 18 team member আর 6 chief ইতিমধ্যে FBVS-এর সাথে আছেন বাংলাদেশে — আগে টিম, তারপর বেস, MVP, closed beta, এবং বেসের মাধ্যমেই লঞ্চ।',
     }),
   },
   {
@@ -397,8 +397,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       'about fbvs', 'venture studio', 'studio ki', 'স্টুডিও কী',
     ],
     answer: () => ({
-      en: 'FBVS is a Day-0 venture studio in Bangladesh. Team first, then a base open to everyone, then products built from real problems and launched through that base.',
-      bn: 'FBVS বাংলাদেশের একটি Day-0 venture studio। আগে টিম, তারপর সবার জন্য খোলা বেস, তারপর আসল সমস্যা থেকে প্রোডাক্ট বানিয়ে সেই বেস দিয়েই লঞ্চ।',
+      en: 'FBVS is a venture studio in Bangladesh. Team first, then a base open to everyone, then products built from real problems and launched through that base.',
+      bn: 'FBVS বাংলাদেশের একটি venture studio। আগে টিম, তারপর সবার জন্য খোলা বেস, তারপর আসল সমস্যা থেকে প্রোডাক্ট বানিয়ে সেই বেস দিয়েই লঞ্চ।',
     }),
     repeat: () => ({
       en: 'In one line: we build the audience before the product, so launches do not depend on ad money. Want the partner, client, or base side explained?',
@@ -417,8 +417,8 @@ const FAQ_ENTRIES: FaqEntry[] = [
       bn: 'আলাদা দিকটা হলো: বেশিরভাগ স্টুডিও আগে প্রোডাক্ট বানায়, তারপর user খোঁজে। FBVS আগে টিম আর verified বেস গড়ে, আসল pain point বের করে, closed beta-তে টেস্ট করে, তারপর বেস দিয়েই লঞ্চ করে — বিজ্ঞাপনের খরচ প্রায় শূন্য।',
     }),
     repeat: () => ({
-      en: 'Another angle: Day-0 and honest about it. No fake launched products, no salary promises — partners get commission and written ownership instead.',
-      bn: 'আরেক দিক থেকে: Day-0, আর সেটা লুকাই না। ভুয়া লঞ্চের গল্প নেই, বেতনের মিথ্যা প্রতিশ্রুতি নেই — পার্টনাররা পান কমিশন আর লিখিত মালিকানা।',
+      en: 'Another angle: 513+ users strong and honest about it. No fake stories, no salary promises — partners get commission and written ownership instead.',
+      bn: 'আরেক দিক থেকে: 513+ user নিয়ে এগোচ্ছি, আর সেটা লুকাই না। ভুয়া গল্প নেই, বেতনের মিথ্যা প্রতিশ্রুতি নেই — পার্টনাররা পান কমিশন আর লিখিত মালিকানা।',
     }),
   },
   {
