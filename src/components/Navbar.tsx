@@ -141,7 +141,7 @@ export function Navbar() {
   return (
     <header className="fixed top-0 right-0 left-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div className="mx-auto max-w-6xl">
-        <div className="obsidian-glass obsidian-glass-rim relative z-20 flex h-14 items-center justify-between gap-4 rounded-full px-3.5 sm:h-[60px] sm:gap-8 sm:px-5">
+        <div className="navbar-glass obsidian-glass-rim relative z-20 flex h-14 items-center justify-between gap-4 rounded-full px-3.5 sm:h-[60px] sm:gap-8 sm:px-5">
           {/* Zone 1: Brand Mark + Single-Line Wordmark */}
           <motion.button
             type="button"
