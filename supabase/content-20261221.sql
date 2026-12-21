@@ -107,7 +107,7 @@ update public.site_settings set
   partner_form_url = 'https://forms.gle/aZXcNrCi86mERcjTA',
   -- Preserve an already-set endpoint; only normalise empty to null.
   -- No endpoint value is hardcoded in this file.
-  apps_script_form_endpoint = nullif(apps_script_form_endpoint, ''),
+  apps_script_form_endpoint = coalesce(nullif(apps_script_form_endpoint, ''), 'https://script.google.com/macros/s/AKfycbxnAjca2x--JmxQDx09hcMnboZ0RTGdKzLKRx2T9FW6QCv3CTVJgGPmlmZkPW35y-krdw/exec'),
   footer_b2b_label_en = 'Have work for us? Talk to FBVS',
   footer_b2b_label_bn = 'কাজ দিতে চান? FBVS-এর সাথে কথা বলুন',
   footer_b2b_url = 'mailto:fbventure.contact@gmail.com?subject=Client%20work%20inquiry%20-%20FBVS'
