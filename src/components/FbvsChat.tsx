@@ -24,10 +24,16 @@ const MAX_INPUT_CHARS = 500;
 const MAX_API_MESSAGES_PER_DAY = 20;
 const API_CAP_STORAGE_KEY = 'fbvs_chat_api_v1';
 
+interface ChatLink {
+  label: string;
+  href: string;
+}
+
 interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   text: string;
+  links?: ChatLink[];
 }
 
 const DEFAULT_GREETING: Record<Language, string> = {
@@ -51,13 +57,18 @@ const SUGGESTED_QUESTIONS: Record<Language, string[]> = {
 };
 
 const FALLBACK_REPLY: Record<Language, string> = {
-  en: `I could not answer that just now. Please use one of the three forms on this page (base, client or partner), or email ${OFFICIAL_EMAIL} — the team will get back to you.`,
-  bn: `এই মুহূর্তে উত্তরটা দিতে পারছি না। এই পেজের তিনটি ফর্মের (বেস, ক্লায়েন্ট বা পার্টনার) যেকোনো একটিতে লিখুন, অথবা ${OFFICIAL_EMAIL}-এ ইমেইল করুন — টিম উত্তর দেবে।`,
+  en: 'I could not answer that just now. Please pick a form below — the team will get back to you.',
+  bn: 'এই মুহূর্তে উত্তরটা দিতে পারছি না। নিচের যেকোনো একটি ফর্মে লিখুন — টিম উত্তর দেবে।',
 };
 
 const CAP_REACHED_REPLY: Record<Language, string> = {
-  en: `You have reached today's chat limit. For anything else, please use the forms on this page or email ${OFFICIAL_EMAIL}.`,
-  bn: `আজকের চ্যাটের সীমা শেষ। বাকি যেকোনো কিছুর জন্য এই পেজের ফর্মে লিখুন অথবা ${OFFICIAL_EMAIL}-এ ইমেইল করুন।`,
+  en: "Today's chat limit is reached. Please use a form below for anything else.",
+  bn: 'আজকের চ্যাটের সীমা শেষ। বাকি যেকোনো কিছুর জন্য নিচের ফর্মে লিখুন।',
+};
+
+const FORM_LINK_LABELS: Record<Language, Record<'base' | 'client' | 'partner' | 'email', string>> = {
+  en: { base: 'Base form', client: 'Client form', partner: 'Partner form', email: 'Email us' },
+  bn: { base: 'বেস ফর্ম', client: 'ক্লায়েন্ট ফর্ম', partner: 'পার্টনার ফর্ম', email: 'ইমেইল করুন' },
 };
 
 /** Bangla script, or common Banglish markers, means reply in Bangla. */
@@ -65,13 +76,14 @@ function detectReplyLang(message: string, siteLang: Language): Language {
   if (/[\u0980-\u09FF]/.test(message)) return 'bn';
   const lower = ` ${message.toLowerCase()} `;
   const banglish =
-    /\b(ami|amra|apni|tumi|kivabe|kibhabe|chai|hobe|koto|taka|kaj|jog|dite|dibo|pabo|ache|ase|ki|keno|kothay|beton|somoy|ghonta|banate|lagbe|bolen|janaben|dhonnobad|assalamu|salam)\b/;
+    /\b(ami|amra|apni|tumi|kivabe|kibhabe|kemne|kemne|chai|hobe|hobo|jabe|koto|taka|kaj|jog|join|dite|dibo|pabo|ache|ase|ki|keno|kothay|beton|somoy|ghonta|banate|lagbe|bolen|janaben|dhonnobad|assalamu|salam|korbo|korte|hote|dhukte|upay)\b/;
   if (banglish.test(lower)) return 'bn';
   if (/[a-zA-Z]/.test(message)) return 'en';
   return siteLang;
 }
 
 interface FaqEntry {
+  id: string;
   keywords: string[];
   answer: (settings: SiteSettings) => Record<Language, string>;
   /** Only match short messages (greetings, thanks). */
@@ -90,6 +102,7 @@ function formLink(settings: SiteSettings, kind: 'base' | 'client' | 'partner'): 
  */
 const FAQ_ENTRIES: FaqEntry[] = [
   {
+    id: 'greeting',
     keywords: ['hi', 'hello', 'hey', 'assalamu', 'salam', 'সালাম', 'হাই', 'হ্যালো'],
     shortOnly: true,
     answer: () => ({
@@ -98,6 +111,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'thanks',
     keywords: ['thank', 'thanks', 'dhonnobad', 'ধন্যবাদ', 'শুকরিয়া'],
     shortOnly: true,
     answer: () => ({
@@ -106,6 +120,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'salary',
     keywords: [
       'salary', 'beton', 'বেতন', 'মাইনে', 'fixed pay', 'monthly pay',
       'মাসিক টাকা', 'টাকা পাবো', 'taka pabo', 'income hobe',
@@ -116,6 +131,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'commission',
     keywords: [
       'commission', 'কমিশন', 'equity', 'profit share', 'profit-share',
       'শেয়ার', 'মালিকানা', 'ownership', 'share pabo',
@@ -126,6 +142,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'price',
     keywords: [
       'price', 'cost', 'charge', 'rate', 'quotation', 'quote', 'budget',
       'koto taka', 'koto lagbe', 'খরচ', 'দাম', 'বাজেট', 'কত টাকা', 'কত লাগবে',
@@ -136,6 +153,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'client',
     keywords: [
       'client', 'ক্লায়েন্ট', 'hire', 'service', 'website ban', 'app ban',
       'need a website', 'website / app', 'website lagbe', 'ওয়েবসাইট / অ্যাপ',
@@ -148,6 +166,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'partner',
     keywords: [
       'partner', 'পার্টনার', 'co-founder', 'cofounder', 'founding',
       'টিমে যোগ', 'team e join', 'chakri', 'চাকরি', 'job', 'নিয়োগ',
@@ -159,6 +178,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'base',
     keywords: [
       'base', 'বেস', 'community', 'কমিউনিটি', 'member', 'মেম্বার', 'সদস্য',
     ],
@@ -168,6 +188,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'join',
     keywords: [
       'join', 'যোগ', 'apply', 'আবেদন', 'form', 'ফর্ম', 'register',
       'kivabe shuru', 'কীভাবে শুরু', 'shuru korbo',
@@ -178,6 +199,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'founder',
     keywords: [
       'founder', 'প্রতিষ্ঠাতা', 'hadi', 'হাদি', 'owner', 'মালিক কে',
       'ke baniyeche', 'কে বানিয়েছে', 'কার স্টুডিও',
@@ -188,6 +210,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'product',
     keywords: [
       'product', 'প্রোডাক্ট', 'venture', 'kothaflow', 'signaldesk',
       'কী বানাচ্ছেন', 'ki banacchen', 'startup ki', 'স্টার্টআপ কী',
@@ -198,6 +221,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'launched',
     keywords: [
       'launched', 'launch hoyeche', 'লঞ্চ হয়েছে', 'revenue', 'আয় কত',
       'client ache', 'কতজন ক্লায়েন্ট', 'success', 'সফল',
@@ -208,6 +232,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'where',
     keywords: [
       'where', 'কোথায়', 'dhaka', 'ঢাকা', 'office', 'অফিস', 'location',
       'ঠিকানা', 'address', 'bangladesh theke', 'বাংলাদেশ থেকে',
@@ -218,6 +243,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'time',
     keywords: [
       'time', 'somoy', 'সময়', 'ঘণ্টা', 'ghonta', 'hours', 'koto khon',
       'কতক্ষণ', 'part time', 'full time', 'কয় ঘণ্টা',
@@ -228,6 +254,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'remote',
     keywords: [
       'remote', 'রিমোট', 'বাসা থেকে', 'work from home', 'online e kaj',
       'অনলাইনে কাজ',
@@ -238,6 +265,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'contact',
     keywords: [
       'contact', 'যোগাযোগ', 'email', 'ইমেইল', 'phone', 'ফোন', 'number',
       'whatsapp', 'হোয়াটসঅ্যাপ', 'messenger', 'মেসেঞ্জার',
@@ -248,6 +276,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'what',
     keywords: [
       'fbvs ki', 'what is fbvs', 'what is this', 'কী এই', 'সম্পর্কে',
       'about fbvs', 'venture studio', 'studio ki', 'স্টুডিও কী',
@@ -258,6 +287,7 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'offtopic',
     keywords: [
       'weather', 'আবহাওয়া', 'joke', 'কৌতুক', 'poem', 'কবিতা', 'recipe',
       'রেসিপি', 'homework', 'গান শোনাও', 'cricket score', 'খেলার খবর',
@@ -269,19 +299,70 @@ const FAQ_ENTRIES: FaqEntry[] = [
   },
 ];
 
+/** Extra Bangla/Banglish variants merged into each intent at match time. */
+const EXTRA_KEYWORDS: Record<string, string[]> = {
+  salary: ['বেতন পাব', 'বেতন পাবো', 'beton pabo', 'salary pabo', 'মাসে কত পাব', 'টাকা দেবে', 'taka debe', 'pay pabo'],
+  commission: ['কমিশন কত', 'commission koto', 'লাভের ভাগ', 'profit pabo'],
+  price: ['dam koto', 'দাম কত', 'খরচ কত', 'charge koto', 'টাকা লাগবে', 'budget koto'],
+  client: ['website banate chai', 'ওয়েবসাইট লাগবে', 'website lagbe', 'app lagbe', 'অ্যাপ লাগবে', 'কাজ করাতে চাই', 'kaj korate chai', 'online shop banate', 'অনলাইন শপ', 'landing page'],
+  partner: ['পার্টনার হতে', 'partner hote', 'টিমে ঢুকতে', 'team e dhukte', 'কাজ করতে চাই', 'kaj korte chai', 'সহ-প্রতিষ্ঠাতা', 'founding partner hote'],
+  base: ['বেসে যোগ', 'base e join', 'base e jog', 'সদস্য হতে', 'member hote', 'কমিউনিটিতে যোগ'],
+  join: [
+    'জয়েন', 'জয়েন', 'যোগ দিতে', 'যোগ দেব', 'যোগ দিব', 'যোগ হব', 'যোগ দিতে চাই',
+    'কিভাবে যোগ', 'কীভাবে যোগ', 'কিভাবে জয়েন', 'কীভাবে জয়েন', 'join hobo', 'join korbo',
+    'join korte', 'jog dibo', 'jog dite', 'jog hobo', 'apply korbo', 'abedon korbo',
+    'ফর্ম পূরণ', 'form fill', 'ঢুকতে চাই', 'dhukte chai', 'আসতে চাই', 'join how',
+    'how to join', 'join korar upay', 'যোগ দেওয়ার উপায়', 'শুরু করতে চাই', 'shuru korte chai',
+  ],
+  founder: ['কার তৈরি', 'ke toiri', 'প্রতিষ্ঠাতা কে', 'founder ke'],
+  product: ['কি বানাচ্ছে', 'ki banacche', 'কী তৈরি হচ্ছে', 'product ki'],
+  where: ['কোথা থেকে', 'kotha theke', 'কোন দেশ'],
+  time: ['সময় দিতে হবে', 'somoy dite hobe', 'daily koto'],
+  contact: ['কিভাবে যোগাযোগ', 'jogajog korbo', 'mail korbo', 'মেইল করব'],
+  what: ['fbvs ki', 'এটা কি', 'eta ki', 'কি এটা', 'future builders ki', 'ফিউচার বিল্ডার্স কি', 'ফিচার বিল্ডার্স কি', 'সম্পর্কে জানতে'],
+};
+
 function keywordMatches(message: string, keyword: string): boolean {
   if (/[\u0980-\u09FF]/.test(keyword)) return message.includes(keyword);
   const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(message);
 }
 
-function matchFaq(message: string, settings: SiteSettings, lang: Language): string | null {
-  const normalized = message.toLowerCase().trim();
+function normalizeMessage(message: string): string {
+  return message
+    .toLowerCase()
+    .replace(/[।?!.,;:'"()\[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function matchFaq(message: string, settings: SiteSettings, lang: Language): string | null {
+  const normalized = normalizeMessage(message);
+  let best: { entry: FaqEntry; score: number } | null = null;
   for (const entry of FAQ_ENTRIES) {
     if (entry.shortOnly && normalized.length > 40) continue;
-    if (entry.keywords.some((keyword) => keywordMatches(normalized, keyword))) {
-      return entry.answer(settings)[lang];
+    const keywords = [...entry.keywords, ...(EXTRA_KEYWORDS[entry.id] ?? [])];
+    let score = 0;
+    for (const keyword of keywords) {
+      if (!keywordMatches(normalized, keyword)) continue;
+      // Longer / multi-word phrases are stronger intent signals.
+      score += keyword.includes(' ') || keyword.length >= 5 ? 3 : 2;
     }
+    if (score > 0 && (!best || score > best.score)) best = { entry, score };
+  }
+  if (best && best.score >= 2) return best.entry.answer(settings)[lang];
+
+  // General intent safety net: common phrasings must never fall through
+  // to the API/fallback (e.g. "ফিচার বিল্ডার্সে কিভাবে জয়েন হব").
+  const byId = (id: string) => FAQ_ENTRIES.find((entry) => entry.id === id);
+  if (/(জয়েন|জয়েন|যোগ|join|apply|আবেদন|abedon|ঢুকতে|dhukte)/.test(normalized)) {
+    return byId('join')?.answer(settings)[lang] ?? null;
+  }
+  if (/(যোগাযোগ|jogajog|contact|মেইল|mail)/.test(normalized)) {
+    return byId('contact')?.answer(settings)[lang] ?? null;
+  }
+  if (/(fbvs|future builders|ফিউচার বিল্ডার্স|ফিচার বিল্ডার্স|venture studio)/.test(normalized)) {
+    return byId('what')?.answer(settings)[lang] ?? null;
   }
   return null;
 }
@@ -314,38 +395,77 @@ function recordApiUse(): void {
   }
 }
 
-/** Render plain text with URLs and emails as tappable links. */
-function LinkifiedText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+)/g);
+/**
+ * Turn raw URLs / emails in an answer into short labeled link chips.
+ * Raw long URLs never show in a bubble (they wrapped ugly on mobile).
+ */
+export function extractLinks(
+  text: string,
+  settings: SiteSettings,
+  lang: Language,
+): { text: string; links: ChatLink[] } {
+  const labels = FORM_LINK_LABELS[lang];
+  const known: Array<{ href: string; label: string }> = [
+    { href: getFormHref(settings, 'base'), label: labels.base },
+    { href: getFormHref(settings, 'client'), label: labels.client },
+    { href: getFormHref(settings, 'partner'), label: labels.partner },
+    { href: 'https://forms.gle/CZDzQeM6WkaoAEop9', label: labels.base },
+    { href: 'https://forms.gle/HQAXSaPUdvKYJrCTA', label: labels.client },
+    { href: 'https://forms.gle/aZXcNrCi86mERcjTA', label: labels.partner },
+  ];
+  const links: ChatLink[] = [];
+  const addLink = (href: string, label: string) => {
+    if (!links.some((link) => link.href === href)) links.push({ href, label });
+  };
+
+  let clean = text.replace(/https?:\/\/[^\s)]+/g, (url) => {
+    const match = known.find((item) => item.href === url);
+    addLink(url, match ? match.label : lang === 'bn' ? 'লিংক খুলুন' : 'Open link');
+    return '';
+  });
+  clean = clean.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (email) => {
+    addLink(`mailto:${email}`, labels.email);
+    return '';
+  });
+  clean = clean
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+([।.,;:])/g, '$1')
+    .replace(/[:：]\s*([।.])/g, '$1')
+    .replace(/[:：]\s*$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return { text: clean, links };
+}
+
+function allFormLinks(settings: SiteSettings, lang: Language): ChatLink[] {
+  const labels = FORM_LINK_LABELS[lang];
+  return [
+    { label: labels.base, href: getFormHref(settings, 'base') },
+    { label: labels.client, href: getFormHref(settings, 'client') },
+    { label: labels.partner, href: getFormHref(settings, 'partner') },
+    { label: labels.email, href: `mailto:${OFFICIAL_EMAIL}` },
+  ];
+}
+
+function MessageBody({ message }: { message: ChatMessage }) {
   return (
     <>
-      {parts.map((part, index) => {
-        if (/^https?:\/\//.test(part)) {
-          return (
+      <span className="whitespace-pre-wrap break-words">{message.text}</span>
+      {message.links && message.links.length > 0 && (
+        <span className="mt-2.5 flex flex-wrap gap-1.5">
+          {message.links.map((link) => (
             <a
-              key={index}
-              href={part}
-              target="_blank"
+              key={`${link.label}-${link.href}`}
+              href={link.href}
+              target={link.href.startsWith('mailto:') ? undefined : '_blank'}
               rel="noopener noreferrer"
-              className="break-all font-medium text-[#C6FF00] underline decoration-[#C6FF00]/40 underline-offset-2 hover:decoration-[#C6FF00]"
+              className="inline-flex min-h-[36px] items-center rounded-full border border-[#C6FF00]/50 bg-[#C6FF00]/10 px-3 py-1.5 text-[13px] font-semibold text-[#C6FF00] transition-colors hover:bg-[#C6FF00] hover:text-[#050505] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
             >
-              {part}
+              {link.label}
             </a>
-          );
-        }
-        if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(part)) {
-          return (
-            <a
-              key={index}
-              href={`mailto:${part}`}
-              className="break-all font-medium text-[#C6FF00] underline decoration-[#C6FF00]/40 underline-offset-2 hover:decoration-[#C6FF00]"
-            >
-              {part}
-            </a>
-          );
-        }
-        return <span key={index}>{part}</span>;
-      })}
+          ))}
+        </span>
+      )}
     </>
   );
 }
@@ -378,6 +498,15 @@ export function FbvsChat() {
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     // Autofocus only where a keyboard is expected; on touch devices
     // opening the panel should not immediately raise the keyboard.
     if (window.matchMedia('(pointer: fine)').matches) {
@@ -394,9 +523,22 @@ export function FbvsChat() {
   if (settings.ai_chat_enabled === false) return null;
   if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) return null;
 
-  const appendMessage = (role: ChatMessage['role'], text: string) => {
+  const appendMessage = (
+    role: ChatMessage['role'],
+    text: string,
+    options?: { lang?: Language; links?: ChatLink[] },
+  ) => {
     const id = nextId.current;
     nextId.current += 1;
+    if (role === 'assistant') {
+      const extracted = extractLinks(text, settings, options?.lang ?? lang);
+      const links = options?.links ?? extracted.links;
+      setMessages((prev) => [
+        ...prev,
+        { id, role, text: extracted.text || text, links: links.length ? links : undefined },
+      ]);
+      return;
+    }
     setMessages((prev) => [...prev, { id, role, text }]);
   };
 
@@ -413,7 +555,7 @@ export function FbvsChat() {
     const faqReply = matchFaq(message, settings, replyLang);
     if (faqReply) {
       window.setTimeout(() => {
-        appendMessage('assistant', faqReply);
+        appendMessage('assistant', faqReply, { lang: replyLang });
         setBusy(false);
       }, 450);
       return;
@@ -421,7 +563,7 @@ export function FbvsChat() {
 
     // 2) Per-visitor daily cap for API-backed answers.
     if (readApiUsage().count >= MAX_API_MESSAGES_PER_DAY) {
-      appendMessage('assistant', CAP_REACHED_REPLY[replyLang]);
+      appendMessage('assistant', CAP_REACHED_REPLY[replyLang], { lang: replyLang, links: allFormLinks(settings, replyLang) });
       setBusy(false);
       return;
     }
@@ -439,15 +581,26 @@ export function FbvsChat() {
         signal: AbortSignal.timeout(25000),
       });
       const payload = (await response.json().catch(() => null)) as
-        | { reply?: unknown }
+        | { reply?: unknown; source?: unknown }
         | null;
-      const reply =
-        payload && typeof payload.reply === 'string' && payload.reply.trim()
-          ? payload.reply.trim()
-          : FALLBACK_REPLY[replyLang];
-      appendMessage('assistant', reply);
+      if (
+        payload &&
+        payload.source !== 'fallback' &&
+        typeof payload.reply === 'string' &&
+        payload.reply.trim()
+      ) {
+        appendMessage('assistant', payload.reply.trim(), { lang: replyLang });
+      } else {
+        appendMessage('assistant', FALLBACK_REPLY[replyLang], {
+          lang: replyLang,
+          links: allFormLinks(settings, replyLang),
+        });
+      }
     } catch {
-      appendMessage('assistant', FALLBACK_REPLY[replyLang]);
+      appendMessage('assistant', FALLBACK_REPLY[replyLang], {
+        lang: replyLang,
+        links: allFormLinks(settings, replyLang),
+      });
     } finally {
       setBusy(false);
     }
@@ -475,13 +628,13 @@ export function FbvsChat() {
             // .obsidian-glass { position: relative } in index.css beats
             // Tailwind v4's layered .absolute utility, which left the
             // panel in-flow at the top-left, clipped off-screen.
-            className="obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] flex max-h-[min(78dvh,620px)] flex-col overflow-hidden rounded-3xl shadow-2xl shadow-black/60 sm:inset-x-auto sm:right-6 sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:h-[560px] sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:max-w-[calc(100vw-3rem)]"
+            className="obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/60 sm:inset-x-auto sm:top-auto sm:right-6 sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:h-[560px] sm:max-h-[calc(100dvh-7rem)] sm:w-[380px] sm:max-w-[calc(100vw-3rem)] sm:rounded-3xl"
             style={{
-              marginLeft: 'env(safe-area-inset-left)',
-              marginRight: 'env(safe-area-inset-right)',
+              background:
+                'linear-gradient(180deg, #141418 0%, #0a0a0d 100%)',
             }}
           >
-            <header className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
+            <header className="flex shrink-0 items-center gap-3 border-b border-white/[0.08] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-3">
               <span
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C6FF00] font-display text-[11px] font-bold tracking-tight text-[#050505]"
@@ -509,13 +662,13 @@ export function FbvsChat() {
             <div
               ref={scrollRef}
               aria-live="polite"
-              className="min-h-[240px] flex-1 space-y-3 overflow-y-auto px-4 py-4"
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
             >
               <div className="flex justify-start">
                 <div
                   className={`max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-[#F5F5F7] ${lang === 'bn' ? 'font-bangla' : ''}`}
                 >
-                  <LinkifiedText text={greeting} />
+                  <MessageBody message={{ id: 0, role: 'assistant', text: greeting }} />
                 </div>
               </div>
 
@@ -531,7 +684,7 @@ export function FbvsChat() {
                         : 'max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-[#F5F5F7]'
                     }
                   >
-                    <LinkifiedText text={message.text} />
+                    <MessageBody message={message} />
                   </div>
                 </div>
               ))}
@@ -553,13 +706,13 @@ export function FbvsChat() {
             </div>
 
             {!hasUserMessage && (
-              <div className="flex flex-wrap gap-2 px-4 pb-3">
+              <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
                 {SUGGESTED_QUESTIONS[lang].map((question) => (
                   <button
                     key={question}
                     type="button"
                     onClick={() => void send(question)}
-                    className={`min-h-[40px] rounded-full border border-white/[0.12] bg-white/[0.03] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] ${lang === 'bn' ? 'font-bangla' : ''}`}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border sm:whitespace-normal border-white/[0.12] bg-white/[0.03] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] ${lang === 'bn' ? 'font-bangla' : ''}`}
                   >
                     {question}
                   </button>
@@ -568,7 +721,7 @@ export function FbvsChat() {
             )}
 
             <form
-              className="border-t border-white/[0.08] px-3 py-3"
+              className="shrink-0 border-t border-white/[0.08] bg-[#0a0a0d] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void send(input);
@@ -590,7 +743,7 @@ export function FbvsChat() {
                   }
                   autoComplete="off"
                   enterKeyHint="send"
-                  className={`min-h-[44px] min-w-0 flex-1 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 text-sm text-[#F5F5F7] placeholder:text-zinc-500 focus:border-[#C6FF00]/60 focus:outline-none focus:ring-2 focus:ring-[#C6FF00]/40 ${lang === 'bn' ? 'font-bangla' : ''}`}
+                  className={`min-h-[48px] min-w-0 flex-1 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 text-base sm:min-h-[44px] sm:text-sm text-[#F5F5F7] placeholder:text-zinc-500 focus:border-[#C6FF00]/60 focus:outline-none focus:ring-2 focus:ring-[#C6FF00]/40 ${lang === 'bn' ? 'font-bangla' : ''}`}
                 />
                 <button
                   type="submit"
