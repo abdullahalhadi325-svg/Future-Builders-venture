@@ -226,6 +226,53 @@ const FAQ_ENTRIES: FaqEntry[] = [
     }),
   },
   {
+    id: 'why-partner',
+    keywords: [
+      'কেন পার্টনার', 'পার্টনার কেন', 'পার্টনার হলে লাভ', 'পার্টনার হলে কি পাব',
+      'why partner', 'partner hole labh', 'partner hole ki pabo', 'founding partner কেন',
+    ],
+    answer: (settings) => ({
+      en: `Because this is the founding stage: partners who build now earn 30% commission on work they bring in the first 3 months and written equity/profit-share after 90 days. Later joiners will not get founding terms. Apply: ${formLink(settings, 'partner')}`,
+      bn: `কারণ এটা founding পর্যায়: এখন যারা গড়বেন, প্রথম ৩ মাসে আনা কাজে ৩০% কমিশন আর ৯০ দিন পর লিখিত equity/profit-share পাবেন। পরে যোগ দিলে founding শর্ত আর মিলবে না। আবেদন করুন: ${formLink(settings, 'partner')}`,
+    }),
+    repeat: (settings) => ({
+      en: `Short version: founding terms and ownership are for the people who start now. ${formLink(settings, 'partner')}`,
+      bn: `সংক্ষেপে: founding শর্ত আর মালিকানার সুযোগ তাদেরই, যারা এখন শুরু করবেন। ${formLink(settings, 'partner')}`,
+    }),
+  },
+  {
+    id: 'why-base',
+    keywords: [
+      'কেন বেস', 'বেসে কেন', 'বেসে যোগ দিলে', 'base e join korle', 'why base',
+      'base e labh', 'বেসে লাভ', 'সদস্য হলে লাভ',
+    ],
+    answer: (settings) => ({
+      en: `Base members get free utilities and early access, test products in closed beta before launch, and shape what gets built from real pain points. It is free and open to everyone: ${formLink(settings, 'base')}`,
+      bn: `বেসের সদস্যরা free utility আর early access পাবেন, লঞ্চের আগে closed beta-তে প্রোডাক্ট টেস্ট করবেন, আর আসল pain point দিয়ে কী বানানো হবে তাতে মত দিতে পারবেন। সম্পূর্ণ free, সবার জন্য খোলা: ${formLink(settings, 'base')}`,
+    }),
+    repeat: (settings) => ({
+      en: `Free to join, early access, and a say in what we build. ${formLink(settings, 'base')}`,
+      bn: `যোগ দেওয়া free, early access পাবেন, আর কী বানাব তাতে মতও দিতে পারবেন। ${formLink(settings, 'base')}`,
+    }),
+  },
+  {
+    id: 'why-join',
+    keywords: [
+      'কেন জয়েন', 'কেন জয়েন', 'কেন যোগ', 'কেন ঢুকব', 'why join', 'why should i join',
+      'labh ki', 'লাভ কি', 'লাভ কী', 'benefit', 'সুবিধা পাব', 'যোগ দিলে কি',
+      'যোগ দিলে কী', 'জয়েন করলে কি', 'জয়েন করলে কী', 'join korle ki', 'jog dile ki',
+      'কি পাবো যোগ', 'কী পাব যোগ', 'join kore labh', 'জয়েন করে লাভ',
+    ],
+    answer: (settings) => ({
+      en: `Honest answer: FBVS is Day-0, so joining now means a founding-stage place — partners get an ownership opportunity (commission + written equity after 90 days), base members get free utilities and early access, and clients get a team building their work. That early place is the benefit. Pick your door: base (${formLink(settings, 'base')}), client work (${formLink(settings, 'client')}), founding partner (${formLink(settings, 'partner')}).`,
+      bn: `সত্যি উত্তর: FBVS এখন Day-0, তাই এখন যোগ দেওয়া মানে founding পর্যায়ে জায়গা পাওয়া — পার্টনারদের মালিকানার সুযোগ (কমিশন + ৯০ দিন পর লিখিত equity), বেসের সদস্যদের free utility আর early access, আর ক্লায়েন্টদের জন্য টিম দিয়ে কাজ। এই শুরুর জায়গাটাই লাভ। আপনার দরজা বেছে নিন: বেস (${formLink(settings, 'base')}), ক্লায়েন্ট কাজ (${formLink(settings, 'client')}), ফাউন্ডিং পার্টনার (${formLink(settings, 'partner')})।`,
+    }),
+    repeat: (settings) => ({
+      en: `The early place is the point — founding terms now, not later. Forms below: ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
+      bn: `শুরুর জায়গাটাই আসল — founding শর্ত এখনই, পরে নয়। ফর্ম নিচে: ${formLink(settings, 'base')} ${formLink(settings, 'client')} ${formLink(settings, 'partner')}`,
+    }),
+  },
+  {
     id: 'partner',
     keywords: [
       'partner', 'পার্টনার', 'co-founder', 'cofounder', 'founding',
@@ -481,6 +528,18 @@ export function matchFaqDetailed(
   // Name introductions first ("আমার নাম আব্দুল্লাহ আল হাদী").
   const nameReply = detectNameIntro(message, lang);
   if (nameReply) return { id: 'name-intro', text: nameReply };
+
+  // "কেন জয়েন হব" is a why question, not how-to-join — answer the why
+  // (with form chips) before form/join handling grabs it.
+  if (/(কেন পার্টনার|পার্টনার কেন|পার্টনার হলে লাভ|why partner|partner hole labh)/.test(normalized)) {
+    return reply(byId('why-partner'));
+  }
+  if (/(কেন বেস|বেসে কেন|বেসে যোগ দিলে|why base|base e join korle)/.test(normalized)) {
+    return reply(byId('why-base'));
+  }
+  if (/(কেন জয়েন|কেন জয়েন|কেন যোগ|কেন ঢুকব|why join|why should i join|labh ki|লাভ কি|লাভ কী|benefit|যোগ দিলে কি|যোগ দিলে কী|জয়েন করলে কি|join korle ki|jog dile ki)/.test(normalized)) {
+    return reply(byId('why-join'));
+  }
 
   // A form/link request always wins over location etc.
   // ("কোথায় করব ফর্মটা দাও" must give forms, not the office answer.)
