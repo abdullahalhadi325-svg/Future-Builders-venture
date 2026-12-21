@@ -157,7 +157,7 @@ export async function compressAndUploadAvatar(
       throw new Error('Supabase Storage upload succeeded but no public URL was returned.');
     }
     return {
-      publicUrl: data.publicUrl,
+      publicUrl: `${data.publicUrl}?v=${Date.now().toString(36)}`,
       fileName,
       uploadedToStorage: true,
       bytes: webpBlob.size,

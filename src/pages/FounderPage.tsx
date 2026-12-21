@@ -7,6 +7,7 @@ import { useSEO } from '../hooks/useSEO';
 import { GlassSkeleton } from '../components/GlassSkeleton';
 import { Reveal } from '../components/MotionPrimitives';
 import { getContactEmail } from '../lib/forms';
+import { founderPhotoCandidates } from '../lib/founderPhoto';
 import type { VentureStatus } from '../types/studio';
 
 /**
@@ -92,13 +93,10 @@ export function FounderPage() {
   const founderMember = data.team_members.find(
     (member) => member.profile_slug === 'abdullah-al-hadi' || member.is_founder
   );
-  const founderImgCandidates = [
-    founderMember?.avatar_url?.trim() ?? '',
-    plainText(settings.hero_image_url, ''),
-    '/abdullah-al-hadi.jpg',
-  ].filter(
-    (src, index, all) =>
-      /^(https?:\/\/|\/(?!\/))/.test(src) && all.indexOf(src) === index
+  const founderImgCandidates = founderPhotoCandidates(
+    settings,
+    data.team_members,
+    founderMember,
   );
   const founderImgSrc =
     founderImgCandidates.find((src) => !failedImgSrcs.includes(src)) ?? '';

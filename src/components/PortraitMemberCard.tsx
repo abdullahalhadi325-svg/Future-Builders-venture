@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Github, Globe, Instagram, Linkedin, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useStudioData } from '../context/StudioDataContext';
+import { founderPhotoCandidates } from '../lib/founderPhoto';
 import type { MemberTier, TeamMember } from '../types/studio';
 
 interface PortraitMemberCardProps {
@@ -78,6 +80,7 @@ interface MemberLink {
 
 export function PortraitMemberCard({ member, tierOverride }: PortraitMemberCardProps) {
   const { lang, t } = useLanguage();
+  const { data } = useStudioData();
   const [failedSrcs, setFailedSrcs] = useState<string[]>([]);
 
   const tier: MemberTier = tierOverride ?? member.tier ?? 3;
@@ -114,9 +117,7 @@ export function PortraitMemberCard({ member, tierOverride }: PortraitMemberCardP
   const cmsAvatar =
     /^(https?:\/\/|\/(?!\/))/.test(rawCmsAvatar) ? rawCmsAvatar : '';
   const avatarCandidates = isFounderCard
-    ? [cmsAvatar, '/abdullah-al-hadi.jpg'].filter(
-        (src, index, all) => src && all.indexOf(src) === index,
-      )
+    ? founderPhotoCandidates(data.site_settings, data.team_members, member)
     : [cmsAvatar].filter(Boolean);
   const avatarUrl = avatarCandidates.find((src) => !failedSrcs.includes(src)) ?? '';
 

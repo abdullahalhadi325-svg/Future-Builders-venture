@@ -6,6 +6,7 @@ import { useStudioData } from '../context/StudioDataContext';
 import { useSEO } from '../hooks/useSEO';
 import { GlassSkeleton } from '../components/GlassSkeleton';
 import { PortraitMemberCard } from '../components/PortraitMemberCard';
+import { founderPhotoCandidates } from '../lib/founderPhoto';
 import { Reveal } from '../components/MotionPrimitives';
 
 const OPEN_ROLES_STATEMENT_EN =
@@ -171,7 +172,7 @@ export function TeamPage() {
                   </div>
                 ) : (
                   <img
-                    src="/abdullah-al-hadi.jpg"
+                    src={founderPhotoCandidates(data.site_settings, data.team_members)[0]}
                     alt={t(
                       'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
                       'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'

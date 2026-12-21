@@ -416,10 +416,10 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-200">Founder Page Photo</p>
+              <p className="text-xs font-medium text-zinc-200">Founder Photo (everywhere)</p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
-                This is the big photo on the Founder page (/founder/abdullah-al-hadi) — it is
-                not the homepage hero. Upload from gallery (auto WebP, up to 1600px) or paste
+                One founder photo everywhere: homepage card, team page and founder page.
+                Upload from gallery (auto WebP, up to 1600px) or paste
                 an image URL below. Use a real photo — no stock office shots.
               </p>
               {heroUploadMsg && (
@@ -440,13 +440,13 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >
                   <ImageUp className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>{uploadingHero ? 'Uploading...' : 'Upload Founder Page Photo'}</span>
+                  <span>{uploadingHero ? 'Uploading...' : 'Upload Founder Photo'}</span>
                 </button>
               </div>
             </div>
           </div>
           <div className="mt-4">
-            {field('Founder Page Photo URL', 'hero_image_url', { mono: true, placeholder: 'https://… or /abdullah-al-hadi.jpg', help: 'Shown on the Founder page only. Empty = the built-in founder photo.' })}
+            {field('Founder Photo URL', 'hero_image_url', { mono: true, placeholder: 'https://… or /abdullah-al-hadi.jpg', help: 'Founder photo everywhere: homepage, team page and founder page. Empty = the built-in founder photo.' })}
           </div>
         </div>
       </section>
