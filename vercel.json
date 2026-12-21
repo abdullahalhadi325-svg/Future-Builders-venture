@@ -24,11 +24,33 @@
   "rewrites": [
     {
       "source": "/team",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Gg]ooglebot|[Bb]ingbot|[Dd]uck[Dd]uck[Bb]ot|[Bb]aiduspider|[Yy]andex|[Ff]acebookexternalhit|[Tt]witterbot|[Ll]inked[Ii]n[Bb]ot|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Dd]iscord[Bb]ot|[Ss]lackbot|[Aa]pplebot|[Pp]interest|[Rr]edditbot).*"
+        }
+      ],
       "destination": "/api/team"
     },
     {
       "source": "/team/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Gg]ooglebot|[Bb]ingbot|[Dd]uck[Dd]uck[Bb]ot|[Bb]aiduspider|[Yy]andex|[Ff]acebookexternalhit|[Tt]witterbot|[Ll]inked[Ii]n[Bb]ot|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Dd]iscord[Bb]ot|[Ss]lackbot|[Aa]pplebot|[Pp]interest|[Rr]edditbot).*"
+        }
+      ],
       "destination": "/api/team"
+    },
+    {
+      "source": "/team",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/team/",
+      "destination": "/index.html"
     },
     {
       "source": "/image-sitemap.xml",

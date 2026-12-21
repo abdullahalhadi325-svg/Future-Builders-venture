@@ -15,6 +15,7 @@
  */
 
 var NOTIFY_EMAIL = 'abdullahalhadidev@gmail.com';
+var SHEET_ID = '1TY44MINKnUCNFn_bBi5bwB1MuNDEasxWd_WMXr8rSQg';
 var MAX_VALUE_CHARS = 2000;
 
 var FORMS = {
@@ -26,13 +27,13 @@ var FORMS = {
     fields: ['name', 'whatsapp', 'email', 'who', 'biggestProblem', 'testInvite'],
   },
   client: {
-    sheet: 'Client work',
+    sheet: 'Client Work',
     label: 'Client work inquiry',
     required: ['name', 'businessName', 'whatsapp', 'workNeeded', 'businessType', 'budgetRange'],
     fields: ['name', 'businessName', 'whatsapp', 'email', 'workNeeded', 'businessType', 'budgetRange', 'timeline', 'link'],
   },
   partner: {
-    sheet: 'Founding partner',
+    sheet: 'Founding Partner',
     label: 'Founding partner application',
     required: ['name', 'whatsapp', 'email', 'area', 'dailyTime', 'currentWork', 'whyFbvs'],
     fields: ['name', 'whatsapp', 'email', 'area', 'dailyTime', 'currentWork', 'workLink', 'whyFbvs', 'termsAccepted'],
@@ -143,7 +144,7 @@ function doGet() {
 }
 
 function getSheet_(form) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = ss.getSheetByName(form.sheet);
   if (!sheet) sheet = ss.insertSheet(form.sheet);
   if (sheet.getLastRow() === 0) {

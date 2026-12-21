@@ -134,8 +134,35 @@ function stripLegacyKeys<T extends Record<string, unknown>>(row: T): T {
   return next;
 }
 
+const FOUNDER_PHOTO_URL = '/abdullah-al-hadi.jpg';
+
+/**
+ * True for image URLs pointing into the old source-tree assets folder
+ * (relative or absolute). Those files no longer ship in the build, so
+ * a live CMS row still carrying one renders a broken image. Matched
+ * by path segments so valid https URLs are never touched.
+ */
+function isLegacyAssetUrl(value: unknown): boolean {
+  if (typeof value !== 'string' || value === '') return false;
+  let path = value.split(/[?#]/)[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Keep the raw path; segment check below still applies.
+  }
+  const segments = path.split('/');
+  return segments.some(
+    (segment, i) => segment === 'src' && segments[i + 1] === 'assets',
+  );
+}
+
 function sanitizeSettings(settings: SiteSettings): SiteSettings {
-  return stripLegacyKeys(settings as unknown as Record<string, unknown>) as unknown as SiteSettings;
+  const clean = stripLegacyKeys(
+    settings as unknown as Record<string, unknown>,
+  ) as unknown as SiteSettings;
+  return isLegacyAssetUrl(clean.hero_image_url)
+    ? { ...clean, hero_image_url: FOUNDER_PHOTO_URL }
+    : clean;
 }
 
 function sanitizeMembers(members: TeamMember[]): TeamMember[] {
@@ -143,9 +170,21 @@ function sanitizeMembers(members: TeamMember[]): TeamMember[] {
     const clean = stripLegacyKeys(
       m as unknown as Record<string, unknown>,
     ) as unknown as TeamMember;
-    // DB FK is ON DELETE SET NULL; normalize null -> '' for the UI.
-    return { ...clean, panel_id: clean.panel_id ?? '' };
+    return {
+      ...clean,
+      // DB FK is ON DELETE SET NULL; normalize null -> '' for the UI.
+      panel_id: clean.panel_id ?? '',
+      avatar_url: isLegacyAssetUrl(clean.avatar_url)
+        ? FOUNDER_PHOTO_URL
+        : clean.avatar_url,
+    };
   });
+}
+
+function sanitizeVentures(ventures: Venture[]): Venture[] {
+  return ventures.map((v) =>
+    isLegacyAssetUrl(v.image_url) ? { ...v, image_url: '' } : v,
+  );
 }
 
 /**
@@ -239,7 +278,9 @@ function loadLocalDataset(): StudioDataset {
           ? parsed.team_members
           : SEED_STUDIO_DATA.team_members,
       ),
-      ventures: Array.isArray(parsed.ventures) ? parsed.ventures : SEED_STUDIO_DATA.ventures,
+      ventures: sanitizeVentures(
+        Array.isArray(parsed.ventures) ? parsed.ventures : SEED_STUDIO_DATA.ventures,
+      ),
     };
   } catch {
     return SEED_STUDIO_DATA;
@@ -254,7 +295,7 @@ function saveLocalDataset(dataset: StudioDataset): void {
       studio_blocks: dataset.studio_blocks,
       team_panels: dataset.team_panels,
       team_members: sanitizeMembers(dataset.team_members),
-      ventures: dataset.ventures,
+      ventures: sanitizeVentures(dataset.ventures),
     };
     window.localStorage.setItem(LOCAL_CMS_STORAGE_KEY, JSON.stringify(safe));
   } catch {
@@ -370,10 +411,11 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
             ? (membersRes.data as TeamMember[])
             : SEED_STUDIO_DATA.team_members,
         ),
-        ventures:
+        ventures: sanitizeVentures(
           !venturesRes.error && Array.isArray(venturesRes.data)
             ? (venturesRes.data as Venture[])
             : SEED_STUDIO_DATA.ventures,
+        ),
       };
 
       setData(hydrated);
@@ -555,7 +597,8 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const upsertVenture = useCallback(
-    async (venture: Venture) => {
+    async (rawVenture: Venture) => {
+      const venture = sanitizeVentures([rawVenture])[0];
       const write = upsert('ventures', venture as unknown as Record<string, unknown>);
       await mutate(
         'ventures',
@@ -628,7 +671,8 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const upsertTeamMember = useCallback(
-    async (member: TeamMember) => {
+    async (rawMember: TeamMember) => {
+      const member = sanitizeMembers([rawMember])[0];
       const write = upsert('team_members', member as unknown as Record<string, unknown>);
       await mutate(
         'team_members',
