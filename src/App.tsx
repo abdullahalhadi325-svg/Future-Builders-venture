@@ -8,12 +8,27 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { PageTransition, ScrollProgressBar } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
-import { TeamPage } from './pages/TeamPage';
-import { FounderPage } from './pages/FounderPage';
-import { AboutPage, BnPage, JoinPage, NotFoundPage } from './pages/InfoPages';
 
-// Admin (and its CMS tabs) load only when /admin is visited, so public
-// visitors never download that code.
+// Team, Founder, Info and Admin routes load only when visited, so
+// home visitors never download that code.
+const TeamPage = lazy(() =>
+  import('./pages/TeamPage').then((module) => ({ default: module.TeamPage }))
+);
+const FounderPage = lazy(() =>
+  import('./pages/FounderPage').then((module) => ({ default: module.FounderPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.AboutPage }))
+);
+const JoinPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.JoinPage }))
+);
+const BnPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.BnPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/InfoPages').then((module) => ({ default: module.NotFoundPage }))
+);
 const Admin = lazy(() =>
   import('./pages/Admin').then((module) => ({ default: module.Admin }))
 );
@@ -24,6 +39,15 @@ interface NavigationScrollState {
 
 // Fixed navbar height allowance so section headings are not hidden under it.
 const SCROLL_OFFSET_PX = 88;
+
+/** Malformed percent-encoding in a shared URL must never crash the app. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 function findScrollTarget(target: string): HTMLElement | null {
   const candidates =
@@ -48,7 +72,7 @@ function ScrollToTop() {
     }
 
     const navState = location.state as NavigationScrollState | null;
-    const hashTarget = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+    const hashTarget = location.hash ? safeDecode(location.hash.slice(1)) : '';
     const explicitScrollTarget = navState?.scrollTo || hashTarget || undefined;
     const pathnameChanged = previousPathname.current !== location.pathname;
     previousPathname.current = location.pathname;
@@ -105,16 +129,19 @@ function ScrollToTop() {
   return null;
 }
 
-function AdminFallback() {
+function RouteFallback({ label = 'Loading…' }: { label?: string }) {
   return (
     <div
       role="status"
       aria-busy="true"
-      aria-label="Loading Studio CMS"
-      className="relative z-10 mx-auto max-w-7xl px-4 pt-28 pb-24 sm:px-6 lg:px-8"
+      aria-label={label}
+      className="relative z-10 mx-auto min-h-[60vh] max-w-6xl px-4 pt-32 pb-24 sm:px-6 lg:px-8"
     >
       <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-6">
-        <p className="font-mono text-xs text-zinc-400">Loading Studio CMS…</p>
+        <div aria-hidden="true" className="glass-skeleton h-4 w-40 rounded-full" />
+        <div aria-hidden="true" className="glass-skeleton mt-4 h-10 w-3/4 max-w-md rounded-xl" />
+        <div aria-hidden="true" className="glass-skeleton mt-4 h-4 w-2/3 max-w-sm rounded-full" />
+        <p className="mt-6 font-mono text-xs text-zinc-400">{label}</p>
       </div>
     </div>
   );
@@ -138,7 +165,9 @@ function AnimatedRoutes() {
           path="/team"
           element={
             <PageTransition>
-              <TeamPage />
+              <Suspense fallback={<RouteFallback />}>
+                <TeamPage />
+              </Suspense>
             </PageTransition>
           }
         />
@@ -151,22 +180,60 @@ function AnimatedRoutes() {
           path="/founder/abdullah-al-hadi"
           element={
             <PageTransition>
-              <FounderPage />
+              <Suspense fallback={<RouteFallback />}>
+                <FounderPage />
+              </Suspense>
             </PageTransition>
           }
         />
-        <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
-        <Route path="/join" element={<PageTransition><JoinPage /></PageTransition>} />
-        <Route path="/bn" element={<PageTransition><BnPage /></PageTransition>} />
+        <Route
+          path="/about"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <AboutPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/join"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <JoinPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/bn"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback label="লোড হচ্ছে…" />}>
+                <BnPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
         <Route
           path="/admin"
           element={
-            <Suspense fallback={<AdminFallback />}>
+            <Suspense fallback={<RouteFallback label="Loading Studio CMS…" />}>
               <Admin />
             </Suspense>
           }
         />
-        <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
+        <Route
+          path="*"
+          element={
+            <PageTransition>
+              <Suspense fallback={<RouteFallback />}>
+                <NotFoundPage />
+              </Suspense>
+            </PageTransition>
+          }
+        />
       </Routes>
     </AnimatePresence>
   );

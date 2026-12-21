@@ -9,9 +9,9 @@ import { PortraitMemberCard } from '../components/PortraitMemberCard';
 import { Reveal } from '../components/MotionPrimitives';
 
 const OPEN_ROLES_STATEMENT_EN =
-  'Founding partner roles are open now: Builder / Developer, Growth / Sales, Designer / Content, and Operations. No fixed salary at Day 0 — 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work.';
+  'Founding partner roles are open now: Builder / Developer, Growth / Sales, Designer / Content, and Operations. No fixed salary at Day 0 — 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
 const OPEN_ROLES_STATEMENT_BN =
-  'Founding partner role এখন খোলা আছে: Builder / Developer, Growth / Sales, Designer / Content আর Operations। Day 0-তে fixed salary নেই — প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।';
+  'Founding partner role এখন খোলা আছে: Builder / Developer, Growth / Sales, Designer / Content আর Operations। Day 0-তে fixed salary নেই — প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
 
 export function TeamPage() {
   const { lang, t } = useLanguage();
@@ -99,7 +99,7 @@ export function TeamPage() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-              <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
+              <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
                 {t('Day 0 · Founding team forming', 'Day 0 · Founding team তৈরি হচ্ছে')}
               </span>
             </div>
@@ -273,7 +273,7 @@ export function TeamPage() {
                   state={{ door: 'base' }}
                   className="btn-liquid-glass inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
                 >
-                  <span>{t('Join the base', 'Base-এ যোগ দাও')}</span>
+                  <span>{t('Join the base', 'Base-এ যোগ দিন')}</span>
                   <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
                 <Link

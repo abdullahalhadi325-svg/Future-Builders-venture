@@ -127,7 +127,8 @@ export function personId(member) {
 export function personSchema(member) {
   const slug = slugify(member);
   const image = absoluteUrl(member.avatar_url);
-  const sameAs = [member.linkedin_url, member.x_url, member.github_url]
+  // X is unconfirmed: x_url is deliberately never emitted.
+  const sameAs = [member.linkedin_url, member.github_url]
     .map(absoluteUrl)
     .filter(Boolean);
   const person = {

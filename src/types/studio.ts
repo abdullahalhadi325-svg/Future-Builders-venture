@@ -34,7 +34,8 @@ export interface SiteSettings {
   founder_quote_en: string;
   founder_quote_bn: string;
   linkedin_url: string;
-  x_url: string;
+  /** Legacy column still in DB; never shown/sent (X unconfirmed). */
+  x_url?: string;
   github_url: string;
   facebook_url?: string;
   instagram_url?: string;
@@ -96,6 +97,7 @@ export interface TeamPanel {
 
 export interface TeamMember {
   id: string;
+  /** FK team_panels(id) ON DELETE SET NULL in DB; '' locally = no panel. */
   panel_id: string;
   tier?: MemberTier;
   name_en: string;

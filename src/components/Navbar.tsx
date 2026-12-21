@@ -241,7 +241,7 @@ export function Navbar() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.22 }}
                 onClick={() => setMobileOpen(false)}
-                className="fixed inset-0 z-10 bg-[#050505]/90 backdrop-blur-2xl md:hidden"
+                className="fixed inset-0 z-10 bg-[#050505]/90 backdrop-blur-md md:hidden"
                 aria-hidden="true"
               />
 
@@ -252,7 +252,7 @@ export function Navbar() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -12, scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                className="obsidian-glass-rim relative z-20 mt-2 rounded-2xl border border-white/[0.1] bg-[#0A0A0D]/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_48px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:hidden"
+                className="obsidian-glass-rim relative z-20 mt-2 rounded-2xl border border-white/[0.1] bg-[#0A0A0D]/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_48px_rgba(0,0,0,0.9)] backdrop-blur-md md:hidden"
               >
                 <nav aria-label={t('Mobile', 'মোবাইল')} className="flex flex-col gap-1">
                   {NAV_ITEMS.map((item, index) => {

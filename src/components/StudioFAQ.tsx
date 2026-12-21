@@ -24,8 +24,8 @@ const STUDIO_FAQS: FaqItem[] = [
     id: 'agency',
     qEn: 'Is FBVS an agency? Why take client work at all?',
     qBn: 'FBVS কি agency? Client-এর কাজই বা কেন নেওয়া হয়?',
-    aEn: 'Client work is not the main purpose, but yes, we take it. Websites, tools and automation for businesses bring in revenue that pays our bills while we build our own products. It is the revenue model, not the reason FBVS exists.',
-    aBn: 'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নিই। ব্যবসার জন্য website, tool আর automation বানিয়ে যে revenue আসে, তা দিয়েই আমাদের খরচ চলে, পাশাপাশি নিজেদের product গড়ি। এটা revenue model, FBVS থাকার কারণ না।',
+    aEn: 'Client work is not the main purpose, but yes, we will take it. Websites, tools and automation for businesses will bring in revenue that will pay the bills while we build our own products. It is the revenue model, not the reason FBVS exists.',
+    aBn: 'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নেব। ব্যবসার জন্য website, tool আর automation বানিয়ে যে revenue আসবে, তা দিয়েই আমাদের খরচ চলবে, পাশাপাশি নিজেদের product গড়ব। এটা revenue model, FBVS থাকার কারণ না।',
   },
   {
     id: 'base',
@@ -45,8 +45,8 @@ const STUDIO_FAQS: FaqItem[] = [
     id: 'terms',
     qEn: 'Is there a fixed salary for founding partners?',
     qBn: 'Founding partner-দের কি fixed salary আছে?',
-    aEn: 'No. At Day 0 there is no fixed salary, for anyone. In the first 3 months you earn 30% commission on sales you bring in. After 90 days of real work, equity or profit-share is put in writing. Please apply only if that is honestly fine with you.',
-    aBn: 'না। Day 0-তে কারো জন্যই fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission পাবেন। 90 দিন সত্যিকারের কাজের পর equity বা profit-share লিখিতভাবে দেওয়া হবে। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+    aEn: 'No. At Day 0 there is no fixed salary, for anyone. The terms are: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Please apply only if that is honestly fine with you.',
+    aBn: 'না। Day 0-তে কারো জন্যই fixed salary নেই। শর্ত হলো: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
   },
   {
     id: 'product-status',
@@ -60,7 +60,7 @@ const STUDIO_FAQS: FaqItem[] = [
     qEn: 'How do I join, hire FBVS, or apply?',
     qBn: 'যোগ দিতে, কাজ দিতে বা apply করতে কী করতে হবে?',
     aEn: 'There are three doors on this site. Join the base if you want to be part of the community and testing. Use Client work if your business needs a website, a tool or automation. Use Founding partner if you want to build FBVS from Day 0 on the terms above. Each door has a short form right on this site, and you can always email fbventure.contact@gmail.com instead.',
-    aBn: 'এই site-এ তিনটা দরজা আছে। Community আর testing-এর অংশ হতে চাইলে Base-এ যোগ দাও। ব্যবসার জন্য website, tool বা automation লাগলে Client-এর কাজ। উপরের শর্তে Day 0 থেকে FBVS গড়তে চাইলে Founding partner। প্রতিটা দরজায় এই site-এই ছোট একটা form আছে, আর চাইলে fbventure.contact@gmail.com-এ email-ও করতে পারেন।',
+    aBn: 'এই site-এ তিনটা দরজা আছে। Community আর testing-এর অংশ হতে চাইলে Base-এ যোগ দিন। ব্যবসার জন্য website, tool বা automation লাগলে Client-এর কাজ। উপরের শর্তে Day 0 থেকে FBVS গড়তে চাইলে Founding partner। প্রতিটা দরজায় এই site-এই ছোট একটা form আছে, আর চাইলে fbventure.contact@gmail.com-এ email-ও করতে পারেন।',
   },
 ];
 
@@ -108,7 +108,7 @@ export function StudioFAQ() {
                     className="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
                   >
                     <span className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs text-zinc-500 tabular-nums">
+                      <span className="font-mono text-xs text-zinc-400 tabular-nums">
                         {String(idx + 1).padStart(2, '0')}.
                       </span>
                       <span

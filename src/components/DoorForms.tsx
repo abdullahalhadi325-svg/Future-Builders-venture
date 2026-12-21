@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, Loader2, Mail, TriangleAlert } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronDown, Loader2, Mail, TriangleAlert } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getFormHref, isExternalHref, OFFICIAL_EMAIL } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
@@ -12,7 +12,8 @@ import type { SiteSettings } from '../types/studio';
  * Submissions POST as JSON (Content-Type: text/plain, so no CORS preflight)
  * to the Google Apps Script endpoint configured in the CMS
  * (settings.apps_script_form_endpoint), which writes to Hadi's Google
- * Sheet / form responses. Success is shown only after a real ok response.
+ * Sheet / form responses. Success is shown only after the parsed
+ * response payload says ok === true.
  * On any failure — or when no endpoint is configured yet — the visitor
  * gets an honest error plus email and native-form fallbacks. Never a
  * fake success.
@@ -56,11 +57,10 @@ const WHO_OPTIONS: FieldOption[] = [
 ];
 
 const BUDGET_OPTIONS: FieldOption[] = [
-  { value: 'under-10k', labelEn: 'Under ৳10k', labelBn: '৳10k-এর নিচে' },
-  { value: '10-30k', labelEn: '৳10–30k', labelBn: '৳10–30k' },
-  { value: '30-100k', labelEn: '৳30–100k', labelBn: '৳30–100k' },
-  { value: '100k-plus', labelEn: '৳100k+', labelBn: '৳100k+' },
-  { value: 'not-sure', labelEn: 'Not sure yet', labelBn: 'এখনো ঠিক জানি না' },
+  { value: 'small', labelEn: 'Small job', labelBn: 'ছোট কাজ' },
+  { value: 'medium', labelEn: 'Medium job', labelBn: 'মাঝারি কাজ' },
+  { value: 'large', labelEn: 'Large job', labelBn: 'বড় কাজ' },
+  { value: 'discuss', labelEn: 'Discuss and decide', labelBn: 'আলোচনা করে ঠিক করব' },
 ];
 
 const AREA_OPTIONS: FieldOption[] = [
@@ -102,8 +102,17 @@ const EMAIL_FIELD: FieldDef = {
 const FIELDS: Record<Door, FieldDef[]> = {
   base: [
     NAME_FIELD,
-    WHATSAPP_FIELD,
-    { ...EMAIL_FIELD, labelEn: 'Email (optional)', labelBn: 'Email (না দিলেও চলবে)' },
+    {
+      ...WHATSAPP_FIELD,
+      required: false,
+      labelEn: 'WhatsApp number (or email below)',
+      labelBn: 'WhatsApp নম্বর (অথবা নিচে email দিন)',
+    },
+    {
+      ...EMAIL_FIELD,
+      labelEn: 'Email (or WhatsApp above)',
+      labelBn: 'Email (অথবা উপরে WhatsApp নম্বর দিন)',
+    },
     {
       id: 'who',
       labelEn: 'Who are you?',
@@ -160,7 +169,7 @@ const FIELDS: Record<Door, FieldDef[]> = {
       placeholderBn: 'যেমন: পোশাকের page, restaurant, agency',
     },
     {
-      id: 'budget',
+      id: 'budgetRange',
       labelEn: 'Budget range',
       labelBn: 'Budget কতটুকু',
       type: 'select',
@@ -232,9 +241,9 @@ const FIELDS: Record<Door, FieldDef[]> = {
     {
       id: 'termsAccepted',
       labelEn:
-        'I understand and accept: no fixed salary at Day 0; 30% commission on sales I bring in the first 3 months; written equity/profit-share after 90 days of real work.',
+        'I understand and accept: no fixed salary at Day 0; 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
       labelBn:
-        'আমি বুঝেছি এবং মেনে নিচ্ছি: Day 0-তে fixed salary নেই; প্রথম 3 মাসে নিজের আনা sales-এর 30% commission; 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।',
+        'আমি বুঝেছি এবং মেনে নিচ্ছি: Day 0-তে fixed salary নেই; প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
       type: 'checkbox',
       required: true,
     },
@@ -243,51 +252,73 @@ const FIELDS: Record<Door, FieldDef[]> = {
 
 const DOOR_META: Record<
   Door,
-  { titleEn: string; titleBn: string; bodyEn: string; bodyBn: string; submitEn: string; submitBn: string; successEn: string; successBn: string }
+  { titleEn: string; titleBn: string; bodyEn: string; bodyBn: string; submitEn: string; submitBn: string; successEn: string; successBn: string; privacyEn: string; privacyBn: string }
 > = {
   base: {
     titleEn: 'Join the base',
-    titleBn: 'Base-এ যোগ দাও',
+    titleBn: 'Base-এ যোগ দিন',
     bodyEn:
       'Free, and open to everyone. Tell us who you are and what problem you face. When we test something, you hear it first.',
     bodyBn:
       'সবার জন্য খোলা, একদম free। আপনি কে, কোন সমস্যায় আছেন সেটা জানান। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
     submitEn: 'Join the base',
-    submitBn: 'Base-এ যোগ দাও',
+    submitBn: 'Base-এ যোগ দিন',
     successEn: 'You are in the base. When we test something, you will hear it first.',
     successBn: 'আপনি base-এ যোগ দিয়েছেন। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
+    privacyEn:
+      'Only Hadi sees this: it is saved in his Google Sheet and emailed to abdullahalhadidev@gmail.com, only to reply to you and invite you to tests. No spam, ever.',
+    privacyBn:
+      'এটা শুধু Hadi দেখবেন: তাঁর Google Sheet-এ জমা হবে এবং abdullahalhadidev@gmail.com-এ email যাবে, শুধু আপনাকে উত্তর দেওয়া ও test-এ ডাকার জন্য। কখনো spam না।',
   },
   client: {
     titleEn: 'Client work',
     titleBn: 'Client-এর কাজ',
     bodyEn:
-      'Need a website, a tool or automation for your business? This work pays our bills while we build. Tell us what you need.',
+      'Need a website, a tool or automation for your business? This client work will pay the bills while we build our own products. Tell us what you need.',
     bodyBn:
-      'আপনার ব্যবসার জন্য website, tool বা automation লাগবে? এই কাজ থেকেই আমাদের খরচ চলে, পাশাপাশি আমরা নিজেদের product গড়ি। কী লাগবে জানান।',
+      'আপনার ব্যবসার জন্য website, tool বা automation লাগবে? এই client কাজ থেকে revenue আসবে, যা দিয়ে আমাদের খরচ চলবে, পাশাপাশি আমরা নিজেদের product গড়ব। কী লাগবে জানান।',
     submitEn: 'Send client work request',
     submitBn: 'Client-এর কাজের অনুরোধ পাঠান',
     successEn: 'Got it. We will reply on WhatsApp or email about your work.',
     successBn: 'পেয়েছি। আপনার কাজ নিয়ে WhatsApp বা email-এ উত্তর দেব।',
+    privacyEn:
+      'Only Hadi sees this: it is saved in his Google Sheet and emailed to abdullahalhadidev@gmail.com, only to reply about your work. No spam, ever.',
+    privacyBn:
+      'এটা শুধু Hadi দেখবেন: তাঁর Google Sheet-এ জমা হবে এবং abdullahalhadidev@gmail.com-এ email যাবে, শুধু আপনার কাজ নিয়ে উত্তর দেওয়ার জন্য। কখনো spam না।',
   },
   partner: {
     titleEn: 'Founding partner',
     titleBn: 'Founding partner',
     bodyEn:
-      'No fixed salary at Day 0. You earn 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work. Apply only if that is honestly fine with you.',
+      'No fixed salary at Day 0. You earn 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Apply only if that is honestly fine with you.',
     bodyBn:
-      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
     submitEn: 'Apply as founding partner',
     submitBn: 'Founding partner হিসেবে apply করুন',
     successEn: 'Application received. If it looks like a fit, we will contact you.',
     successBn: 'Application পেয়েছি। মানানসই মনে হলে যোগাযোগ করব।',
+    privacyEn:
+      'Only Hadi sees this: it is saved in his Google Sheet and emailed to abdullahalhadidev@gmail.com, only to review your application. No spam, ever.',
+    privacyBn:
+      'এটা শুধু Hadi দেখবেন: তাঁর Google Sheet-এ জমা হবে এবং abdullahalhadidev@gmail.com-এ email যাবে, শুধু আপনার application দেখার জন্য। কখনো spam না।',
   },
 };
 
 const DOORS: Door[] = ['base', 'client', 'partner'];
 const MIN_FILL_MS = 2500;
+const FETCH_TIMEOUT_MS = 45000;
+const APPS_SCRIPT_ENDPOINT_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/;
+
+function maxLengthFor(field: FieldDef): number {
+  if (field.type === 'textarea') return 2000;
+  if (field.type === 'email') return 254;
+  if (field.type === 'tel') return 32;
+  if (field.type === 'url') return 500;
+  return 200;
+}
 
 type Values = Record<string, string | boolean>;
-type Status = 'idle' | 'submitting' | 'success' | 'error';
+type Status = 'idle' | 'submitting' | 'success' | 'error' | 'ambiguous';
 
 interface DoorFormsProps {
   settings: SiteSettings;
@@ -301,17 +332,20 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>('idle');
   const [honeypot, setHoneypot] = useState('');
+  // Mount-once: switching doors must not restart the min-fill timer,
+  // or a person who reads one door then submits another trips it.
   const shownAtRef = useRef<number>(Date.now());
+  const submittingRef = useRef(false);
 
   useEffect(() => {
-    setDoor(initialDoor);
+    if (!submittingRef.current) setDoor(initialDoor);
   }, [initialDoor]);
 
   const switchDoor = useCallback((next: Door) => {
+    if (submittingRef.current) return;
     setDoor(next);
     setErrors({});
     setStatus('idle');
-    shownAtRef.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -334,10 +368,10 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
     if (status === 'error') setStatus('idle');
   };
 
-  const validate = (): Record<string, string> => {
+  const validate = (targetDoor: Door): Record<string, string> => {
     const found: Record<string, string> = {};
-    const current = values[door];
-    for (const field of FIELDS[door]) {
+    const current = values[targetDoor];
+    for (const field of FIELDS[targetDoor]) {
       const raw = current[field.id];
       const text = typeof raw === 'string' ? raw.trim() : '';
       if (field.type === 'checkbox') {
@@ -367,13 +401,25 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         found[field.id] = t('That link does not look right.', 'Link-টা ঠিক মনে হচ্ছে না।');
       }
     }
+    if (targetDoor === 'base') {
+      const whatsapp = typeof current.whatsapp === 'string' ? current.whatsapp.trim() : '';
+      const email = typeof current.email === 'string' ? current.email.trim() : '';
+      if (!whatsapp && !email) {
+        const message = t(
+          'Give a WhatsApp number or an email — at least one, so we can reach you.',
+          'WhatsApp নম্বর বা email দিন — অন্তত একটা, যাতে আপনার কাছে পৌঁছাতে পারি।'
+        );
+        found.whatsapp = message;
+        found.email = message;
+      }
+    }
     return found;
   };
 
-  const answersForSubmit = (): Record<string, string | boolean> => {
+  const answersForSubmit = (targetDoor: Door): Record<string, string | boolean> => {
     const answers: Record<string, string | boolean> = {};
-    for (const field of FIELDS[door]) {
-      const raw = values[door][field.id];
+    for (const field of FIELDS[targetDoor]) {
+      const raw = values[targetDoor][field.id];
       if (field.type === 'checkbox') {
         answers[field.id] = raw === true;
       } else if (typeof raw === 'string' && raw.trim()) {
@@ -402,71 +448,80 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (status === 'submitting') return;
+    if (submittingRef.current) return;
+    // Capture the door (and answers) at submit start: nothing that
+    // happens while the request is in flight may change what was sent.
+    const submittedDoor = door;
+    const submittedLang = lang;
 
-    const found = validate();
+    const found = validate(submittedDoor);
     if (Object.keys(found).length > 0) {
       setErrors(found);
-      const firstId = FIELDS[door].find((f) => found[f.id])?.id;
-      if (firstId) document.getElementById(`door-${door}-${firstId}`)?.focus();
+      const firstId = FIELDS[submittedDoor].find((f) => found[f.id])?.id;
+      if (firstId) document.getElementById(`door-${submittedDoor}-${firstId}`)?.focus();
       return;
     }
 
-    // Spam guards: honeypot filled or submitted impossibly fast.
-    // Never claim success for these — just do not send.
+    // Spam guards: honeypot filled (autofill can do this to a real
+    // person) or submitted impossibly fast. Do not send, never claim
+    // success — but clear the honeypot and leave the mount-once timer
+    // alone so a human can simply press send again and get through.
     if (honeypot.trim() !== '' || Date.now() - shownAtRef.current < MIN_FILL_MS) {
+      setHoneypot('');
       setStatus('error');
       return;
     }
 
     const endpoint = (settings.apps_script_form_endpoint ?? '').trim();
-    if (!/^https:\/\//i.test(endpoint)) {
+    if (!APPS_SCRIPT_ENDPOINT_RE.test(endpoint)) {
       setStatus('error');
       return;
     }
 
+    const answers = answersForSubmit(submittedDoor);
+    submittingRef.current = true;
     setStatus('submitting');
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          formType: door,
-          answers: answersForSubmit(),
-          language: lang,
+          formType: submittedDoor,
+          answers,
+          language: submittedLang,
           source: 'fbvs-website',
           submittedAt: new Date().toISOString(),
         }),
         signal: controller.signal,
       });
 
+      // Success requires the parsed payload to say ok === true.
+      // An HTTP 200 with anything else proves nothing was saved.
       let payloadOk: boolean | null = null;
       try {
-        const text = await response.text();
-        if (text.trim()) {
-          const parsed = JSON.parse(text) as Record<string, unknown>;
-          if (typeof parsed.ok === 'boolean') payloadOk = parsed.ok;
-          else if (typeof parsed.success === 'boolean') payloadOk = parsed.success;
-          else if (typeof parsed.result === 'string') {
-            payloadOk = /^(ok|success)$/i.test(parsed.result);
-          }
-        }
+        const parsed = JSON.parse(await response.text()) as Record<string, unknown>;
+        if (typeof parsed.ok === 'boolean') payloadOk = parsed.ok;
       } catch {
-        // Non-JSON body: fall back to the HTTP status alone.
         payloadOk = null;
       }
 
-      if (response.ok && payloadOk !== false) {
+      if (response.ok && payloadOk === true) {
         setStatus('success');
-      } else {
+      } else if (payloadOk === false) {
+        // The endpoint answered and refused: definitely not received.
         setStatus('error');
+      } else {
+        // No trustworthy answer (timeout, network drop, non-JSON):
+        // the row may already be saved, so say exactly that.
+        setStatus('ambiguous');
       }
     } catch {
-      setStatus('error');
+      setStatus('ambiguous');
     } finally {
       window.clearTimeout(timeout);
+      submittingRef.current = false;
     }
   };
 
@@ -474,12 +529,12 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
   const nativeHref = getFormHref(settings, door);
   const hasNativeForm = isExternalHref(nativeHref);
   const inputClass =
-    'liquid-input min-h-[48px] w-full rounded-xl px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-zinc-500';
+    'liquid-input min-h-[48px] w-full rounded-xl px-4 py-3 text-base text-[#F5F5F7] placeholder:text-zinc-500';
 
   return (
     <div id="join-form" className="anchor-offset">
       <div
-        role="tablist"
+        role="group"
         aria-label={t('Choose how to join FBVS', 'FBVS-এ কীভাবে যুক্ত হবেন বেছে নিন')}
         className="btn-liquid-glass flex flex-wrap items-center gap-1 rounded-2xl p-1.5 sm:inline-flex sm:rounded-full"
       >
@@ -489,12 +544,10 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
             <button
               key={item}
               type="button"
-              role="tab"
-              id={`door-tab-${item}`}
-              aria-selected={active}
-              aria-controls={`door-panel-${item}`}
+              aria-pressed={active}
+              disabled={status === 'submitting'}
               onClick={() => switchDoor(item)}
-              className={`inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none ${
+              className={`inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-wait disabled:opacity-60 sm:flex-none ${
                 active ? 'bg-[#C6FF00] text-[#050505]' : 'text-zinc-300 hover:text-[#F5F5F7]'
               }`}
             >
@@ -504,12 +557,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
         })}
       </div>
 
-      <div
-        role="tabpanel"
-        id={`door-panel-${door}`}
-        aria-labelledby={`door-tab-${door}`}
-        className="obsidian-glass obsidian-glass-rim mt-5 rounded-2xl p-6 sm:p-8"
-      >
+      <div className="obsidian-glass obsidian-glass-rim mt-5 rounded-2xl p-6 sm:p-8">
         <h3 className="font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
           {t(meta.titleEn, meta.titleBn)}
         </h3>
@@ -556,6 +604,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                   type="text"
                   tabIndex={-1}
                   autoComplete="off"
+                  maxLength={200}
                   value={honeypot}
                   onChange={(e) => setHoneypot(e.target.value)}
                 />
@@ -570,6 +619,9 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                 const wide = field.type === 'textarea' || field.type === 'checkbox';
                 const label = t(field.labelEn, field.labelBn);
                 const placeholder = t(field.placeholderEn ?? '', field.placeholderBn ?? '');
+                const requiredMark =
+                  Boolean(field.required) ||
+                  (door === 'base' && (field.id === 'whatsapp' || field.id === 'email'));
 
                 if (field.type === 'checkbox') {
                   return (
@@ -583,7 +635,8 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           type="checkbox"
                           checked={value === true}
                           onChange={(e) => setValue(field.id, e.target.checked)}
-                          aria-invalid={Boolean(errors[field.id])}
+                          aria-required={field.required || undefined}
+                          aria-invalid={errors[field.id] ? true : undefined}
                           aria-describedby={errors[field.id] ? errorId : undefined}
                           className="mt-0.5 h-5 w-5 shrink-0 accent-[#C6FF00]"
                         />
@@ -593,7 +646,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                           }`}
                         >
                           {label}
-                          {field.required && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                          {requiredMark && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
                         </span>
                       </label>
                       {errors[field.id] && (
@@ -614,45 +667,57 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                       }`}
                     >
                       {label}
-                      {field.required && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
+                      {requiredMark && <span aria-hidden="true" className="text-[#C6FF00]"> *</span>}
                     </label>
                     {field.type === 'textarea' ? (
                       <textarea
                         id={fieldId}
                         rows={field.rows ?? 3}
+                        maxLength={maxLengthFor(field)}
                         value={typeof value === 'string' ? value : ''}
                         onChange={(e) => setValue(field.id, e.target.value)}
                         placeholder={placeholder || undefined}
-                        aria-invalid={Boolean(errors[field.id])}
+                        aria-required={field.required || undefined}
+                        aria-invalid={errors[field.id] ? true : undefined}
                         aria-describedby={errors[field.id] ? errorId : undefined}
                         className={`${inputClass} resize-y leading-6`}
                       />
                     ) : field.type === 'select' ? (
-                      <select
-                        id={fieldId}
-                        value={typeof value === 'string' ? value : ''}
-                        onChange={(e) => setValue(field.id, e.target.value)}
-                        aria-invalid={Boolean(errors[field.id])}
-                        aria-describedby={errors[field.id] ? errorId : undefined}
-                        className={`${inputClass} appearance-none bg-[#0A0A0D]`}
-                      >
-                        <option value="">{t('Choose one', 'একটা বেছে নিন')}</option>
-                        {field.options?.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {t(option.labelEn, option.labelBn)}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative">
+                        <select
+                          id={fieldId}
+                          value={typeof value === 'string' ? value : ''}
+                          onChange={(e) => setValue(field.id, e.target.value)}
+                          aria-required={field.required || undefined}
+                          aria-invalid={errors[field.id] ? true : undefined}
+                          aria-describedby={errors[field.id] ? errorId : undefined}
+                          className={`${inputClass} appearance-none bg-[#0A0A0D] pr-11`}
+                        >
+                          <option value="">{t('Choose one', 'একটা বেছে নিন')}</option>
+                          {field.options?.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {t(option.labelEn, option.labelBn)}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-zinc-400"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </div>
                     ) : (
                       <input
                         id={fieldId}
                         type={field.type}
                         inputMode={field.type === 'tel' ? 'tel' : undefined}
                         autoComplete={field.autoComplete}
+                        maxLength={maxLengthFor(field)}
                         value={typeof value === 'string' ? value : ''}
                         onChange={(e) => setValue(field.id, e.target.value)}
                         placeholder={placeholder || undefined}
-                        aria-invalid={Boolean(errors[field.id])}
+                        aria-required={requiredMark || undefined}
+                        aria-invalid={errors[field.id] ? true : undefined}
                         aria-describedby={errors[field.id] ? errorId : undefined}
                         className={inputClass}
                       />
@@ -667,7 +732,7 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
               })}
             </div>
 
-            {status === 'error' && (
+            {(status === 'error' || status === 'ambiguous') && (
               <div
                 role="alert"
                 className="mt-6 rounded-2xl border border-red-400/35 bg-red-400/[0.06] p-5"
@@ -676,17 +741,24 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                   <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={1.5} aria-hidden="true" />
                   <div>
                     <p className="font-display text-base font-semibold text-[#F5F5F7]">
-                      {t('That did not send. Sorry.', 'এটা পাঠানো যায়নি। দুঃখিত।')}
+                      {status === 'ambiguous'
+                        ? t('We could not confirm that sent.', 'এটা পৌঁছেছে কিনা নিশ্চিত হতে পারিনি।')
+                        : t('That did not send. Sorry.', 'এটা পাঠানো যায়নি। দুঃখিত।')}
                     </p>
                     <p
                       className={`mt-1 text-sm text-zinc-300 ${
                         lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
                       }`}
                     >
-                      {t(
-                        'Nothing was received, so please use one of these instead — your answers are kept in the email link.',
-                        'কিছুই পৌঁছায়নি, তাই এর যেকোনো একটা ব্যবহার করুন — email link-এ আপনার উত্তরগুলো রাখা আছে।'
-                      )}
+                      {status === 'ambiguous'
+                        ? t(
+                            'It may already have been received, so please do not send it again right away. Check your email, and if you hear nothing back, contact us below — your answers are kept in the email link.',
+                            'এটা হয়তো ইতিমধ্যে পৌঁছে গেছে, তাই এখনই আবার পাঠাবেন না। আপনার email দেখুন, আর কোনো উত্তর না পেলে নিচে যোগাযোগ করুন — email link-এ আপনার উত্তরগুলো রাখা আছে।'
+                          )
+                        : t(
+                            'Nothing was received. Please press send again, or use one of these instead — your answers are kept in the email link.',
+                            'কিছুই পৌঁছায়নি। আবার send চাপুন, অথবা এর যেকোনো একটা ব্যবহার করুন — email link-এ আপনার উত্তরগুলো রাখা আছে।'
+                          )}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-3">
                       <a
@@ -736,11 +808,12 @@ export function DoorForms({ settings, initialDoor = 'base' }: DoorFormsProps) {
                   </>
                 )}
               </button>
-              <p className="text-xs leading-5 text-zinc-500">
-                {t(
-                  'We only use this to reply to you. No spam, ever.',
-                  'এটা শুধু আপনাকে উত্তর দেওয়ার জন্য। কখনো spam না।'
-                )}
+              <p
+                className={`max-w-md text-xs text-zinc-500 ${
+                  lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-5'
+                }`}
+              >
+                {t(meta.privacyEn, meta.privacyBn)}
               </p>
             </div>
 

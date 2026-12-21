@@ -3,30 +3,15 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Github, Instagram } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { useLanguage } from '../context/LanguageContext';
+import { useStudioData } from '../context/StudioDataContext';
 import { OFFICIAL_EMAIL } from '../lib/forms';
 import type { FormKind } from '../lib/forms';
 
-function XMarkIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M4 4l16 16" />
-      <path d="M20 4L4 20" />
-    </svg>
-  );
-}
-
 /**
- * Only verified FBVS accounts are linked here. CMS social fields are
- * deliberately ignored so placeholder accounts can never appear.
+ * Only the verified FBVS accounts are ever linked: Facebook (share
+ * link), Instagram and GitHub — no X. CMS social fields are used
+ * when they match those verified accounts; anything else (empty,
+ * placeholder, or a different handle) falls back to the verified URL.
  */
 const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementType }[] = [
   {
@@ -38,7 +23,7 @@ const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementT
   {
     id: 'instagram',
     label: 'Instagram',
-    url: 'https://instagram.com/futurebuildersvs',
+    url: 'https://www.instagram.com/futurebuildersvs',
     icon: Instagram,
   },
   {
@@ -47,16 +32,21 @@ const VERIFIED_SOCIALS: { id: string; label: string; url: string; icon: ElementT
     url: 'https://github.com/futurebuildersvs',
     icon: Github,
   },
-  {
-    id: 'x',
-    label: 'X (studio account)',
-    url: 'https://x.com/futurebuildersv',
-    icon: XMarkIcon,
-  },
 ];
 
+const VERIFIED_PATTERNS: Record<string, RegExp> = {
+  facebook: /^https:\/\/(www\.)?facebook\.com\/share\/1AQhZvKXAo\/?$/,
+  instagram: /^https:\/\/(www\.)?instagram\.com\/futurebuildersvs\/?$/,
+  github: /^https:\/\/(www\.)?github\.com\/futurebuildersvs\/?$/,
+};
+
+function verifiedSocialUrl(id: string, cmsUrl: string | undefined, fallback: string): string {
+  const candidate = (cmsUrl ?? '').trim();
+  return candidate && VERIFIED_PATTERNS[id]?.test(candidate) ? candidate : fallback;
+}
+
 const DOOR_LINKS: { kind: FormKind; labelEn: string; labelBn: string }[] = [
-  { kind: 'base', labelEn: 'Join the base', labelBn: 'Base-এ যোগ দাও' },
+  { kind: 'base', labelEn: 'Join the base', labelBn: 'Base-এ যোগ দিন' },
   { kind: 'client', labelEn: 'Client work', labelBn: 'Client-এর কাজ' },
   { kind: 'partner', labelEn: 'Founding partner', labelBn: 'Founding partner' },
 ];
@@ -71,6 +61,20 @@ const PAGE_LINKS = [
 
 export function Footer() {
   const { lang, t } = useLanguage();
+  const { data } = useStudioData();
+  const settings = data.site_settings;
+  const socials = VERIFIED_SOCIALS.map((social) => ({
+    ...social,
+    url: verifiedSocialUrl(
+      social.id,
+      social.id === 'facebook'
+        ? settings.facebook_url
+        : social.id === 'instagram'
+          ? settings.instagram_url
+          : settings.github_url,
+      social.url
+    ),
+  }));
 
   return (
     <footer className="relative z-10 border-t border-white/[0.08] bg-[#050505]/95">
@@ -89,11 +93,11 @@ export function Footer() {
               }`}
             >
               {t(
-                'Day 0 in Bangladesh. We are building the founding team and an open user base first, and taking client work for revenue while we build.',
-                'বাংলাদেশে Day 0। আগে founding team আর সবার জন্য খোলা user base গড়ছি, পাশাপাশি client-এর কাজ থেকে revenue আসছে।'
+                'Day 0 in Bangladesh. We are building the founding team and an open user base first, and client work will pay the bills while we build.',
+                'বাংলাদেশে Day 0। আগে founding team আর সবার জন্য খোলা user base গড়ছি, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
               )}
             </p>
-            <p className="mt-2 font-mono text-xs text-zinc-500">
+            <p className="mt-2 font-mono text-xs text-zinc-400">
               {t('Bangladesh', 'বাংলাদেশ')}
             </p>
             <p className="mt-2 text-sm">
@@ -122,11 +126,11 @@ export function Footer() {
 
           <div className="flex flex-col items-start gap-6 md:items-end">
             <div>
-              <p className="font-mono text-xs text-zinc-500 md:text-right">
+              <p className="font-mono text-xs text-zinc-400 md:text-right">
                 {t('Official FBVS accounts', 'FBVS-এর অফিশিয়াল অ্যাকাউন্ট')}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 md:justify-end">
-                {VERIFIED_SOCIALS.map((social) => {
+                {socials.map((social) => {
                   const Icon = social.icon;
                   return (
                     <a
@@ -174,7 +178,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-white/[0.06] pt-6 text-xs text-zinc-500">
+        <div className="mt-12 border-t border-white/[0.06] pt-6 text-xs text-zinc-400">
           <p>
             © {new Date().getFullYear()} Future Builders Venture Studio (FBVS).{' '}
             {t('All rights reserved.', 'সর্বস্বত্ব সংরক্ষিত।')}

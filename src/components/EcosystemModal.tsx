@@ -24,13 +24,13 @@ const DOORS: Door[] = [
     kind: 'base',
     icon: Users,
     titleEn: 'Join the base',
-    titleBn: 'Base-এ যোগ দাও',
+    titleBn: 'Base-এ যোগ দিন',
     bodyEn:
       'Free, and open to everyone. Tell us who you are and what problem you face. When we test something, you hear it first.',
     bodyBn:
       'সবার জন্য খোলা, একদম free। আপনি কে, কোন সমস্যায় আছেন সেটা জানান। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
     ctaEn: 'Join the base',
-    ctaBn: 'Base-এ যোগ দাও',
+    ctaBn: 'Base-এ যোগ দিন',
   },
   {
     kind: 'client',
@@ -38,7 +38,7 @@ const DOORS: Door[] = [
     titleEn: 'Client work',
     titleBn: 'Client-এর কাজ',
     bodyEn:
-      'Need a website, a tool or automation for your business? This work pays our bills while we build. Tell us what you need.',
+      'Need a website, a tool or automation for your business? This work will pay the bills while we build. Tell us what you need.',
     bodyBn:
       'আপনার ব্যবসার জন্য website, tool বা automation লাগবে? এই কাজ থেকেই আমাদের খরচ চলে, পাশাপাশি আমরা নিজেদের product গড়ি। কী লাগবে জানান।',
     ctaEn: 'Tell us what you need',

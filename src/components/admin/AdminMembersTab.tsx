@@ -16,9 +16,8 @@ const inputCls =
   'mt-1 w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-sm text-[#F5F5F7] placeholder-zinc-600 focus:border-[#C6FF00] focus:outline-none';
 
 // Only socials that exist as live team_members columns.
-const SOCIAL_FIELDS: { key: 'linkedin_url' | 'x_url' | 'github_url'; label: string; placeholder: string }[] = [
+const SOCIAL_FIELDS: { key: 'linkedin_url' | 'github_url'; label: string; placeholder: string }[] = [
   { key: 'linkedin_url', label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/username' },
-  { key: 'x_url', label: 'X URL', placeholder: 'https://x.com/username' },
   { key: 'github_url', label: 'GitHub URL', placeholder: 'https://github.com/username' },
 ];
 
@@ -52,7 +51,7 @@ function toLiveMember(member: TeamMember): TeamMember {
     initials: member.initials,
     profile_slug: member.profile_slug ?? '',
     linkedin_url: member.linkedin_url ?? '',
-    x_url: member.x_url ?? '',
+    x_url: '',
     github_url: member.github_url ?? '',
     is_founder: member.is_founder ?? false,
     sort_order: member.sort_order,
@@ -139,7 +138,7 @@ export function AdminMembersTab({
           bio_en: draft.bio_en.trim(),
           bio_bn: draft.bio_bn.trim() || draft.bio_en.trim(),
           linkedin_url: (draft.linkedin_url ?? '').trim(),
-          x_url: (draft.x_url ?? '').trim(),
+          x_url: '',
           github_url: (draft.github_url ?? '').trim(),
         })
       );

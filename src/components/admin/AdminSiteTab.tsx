@@ -2,6 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImageUp, Save } from 'lucide-react';
 import { compressAndUploadAvatar } from '../../utils/imageUpload';
 import type { SiteSettings } from '../../types/studio';
+import { useStudioData } from '../../context/StudioDataContext';
+
+/** Fields saved to CMS but not rendered anywhere on the public site yet. */
+const NOT_SHOWN = ' (site-এ দেখায় না)';
+const APPS_SCRIPT_EXEC_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/;
+
+/** DB fields can come back null despite the TS types — never .trim() raw. */
+function trim(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
 
 interface AdminSiteTabProps {
   settings: SiteSettings;
@@ -23,7 +33,7 @@ type TextKey =
   | 'hero_image_url'
   | 'apps_script_form_endpoint'
   | 'base_form_url' | 'client_form_url' | 'partner_form_url'
-  | 'facebook_url' | 'instagram_url' | 'github_url' | 'x_url';
+  | 'facebook_url' | 'instagram_url' | 'github_url';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
@@ -32,17 +42,38 @@ function errorMessage(error: unknown): string {
 }
 
 export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) {
+  const { blockedTables, retryLoad, loading } = useStudioData();
+  const siteSaveBlocked = blockedTables.includes('site_settings');
   const [form, setForm] = useState<SiteSettings>(settings);
+  const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [heroUploadMsg, setHeroUploadMsg] = useState<string | null>(null);
   const heroFileRef = useRef<HTMLInputElement | null>(null);
 
+  const markDirty = () => {
+    dirtyRef.current = true;
+    setDirty(true);
+  };
+
+  // Sync from CMS only when there are no in-progress edits (first load,
+  // after a save, after a retry). A background refresh must never wipe
+  // what the admin is typing; explicit Reset below discards edits.
   useEffect(() => {
-    setForm(settings);
+    if (!dirtyRef.current) setForm(settings);
   }, [settings]);
 
-  const set = (key: TextKey, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+  const set = (key: TextKey, value: string) => {
+    markDirty();
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const resetEdits = () => {
+    dirtyRef.current = false;
+    setDirty(false);
+    setForm(settings);
+  };
 
   const field = (
     label: string,
@@ -86,6 +117,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
     setHeroUploadMsg(null);
     try {
       const res = await compressAndUploadAvatar(file, 'studio-hero', 'fbvs');
+      markDirty();
       setForm((prev) => ({ ...prev, hero_image_url: res.publicUrl }));
       setHeroUploadMsg(`${res.fileName} (${Math.max(1, Math.round(res.bytes / 1024))} KB WebP)`);
       onNotify('Hero image uploaded — press Save Site Settings to publish it.');
@@ -100,20 +132,27 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const formUrls: [string, string][] = [
-      ['Apps Script form endpoint', form.apps_script_form_endpoint ?? ''],
-      ['Base form URL', form.base_form_url ?? ''],
-      ['Client work form URL', form.client_form_url ?? ''],
-      ['Founding partner form URL', form.partner_form_url ?? ''],
+    const appsScriptEndpoint = trim(form.apps_script_form_endpoint);
+    if (appsScriptEndpoint && !APPS_SCRIPT_EXEC_RE.test(appsScriptEndpoint)) {
+      onNotify(
+        'Apps Script form endpoint must look like https://script.google.com/macros/s/…/exec (the deployed Web App URL), or be left empty. Nothing was saved.',
+        'error'
+      );
+      return;
+    }
+    const formUrls: [string, unknown][] = [
+      ['Base form URL', form.base_form_url],
+      ['Client work form URL', form.client_form_url],
+      ['Founding partner form URL', form.partner_form_url],
     ];
     for (const [label, value] of formUrls) {
-      const trimmed = value.trim();
+      const trimmed = trim(value);
       if (trimmed && !/^https:\/\//i.test(trimmed)) {
         onNotify(`${label} must be a full https:// link, or left empty.`, 'error');
         return;
       }
     }
-    if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
+    if (trim(form.contact_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trim(form.contact_email))) {
       onNotify('Contact email does not look like a valid email address.', 'error');
       return;
     }
@@ -124,46 +163,49 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
     // round-tripped from here anymore.
     const payload: SiteSettings = {
       id: form.id,
-      studio_name_en: form.studio_name_en.trim(),
-      studio_name_bn: form.studio_name_bn.trim(),
-      status_badge_en: (form.status_badge_en ?? '').trim(),
-      status_badge_bn: (form.status_badge_bn ?? '').trim(),
-      tagline_en: form.tagline_en.trim(),
-      tagline_bn: form.tagline_bn.trim(),
-      hero_headline_en: form.hero_headline_en.trim(),
-      hero_headline_bn: form.hero_headline_bn.trim(),
-      hero_subheadline_en: form.hero_subheadline_en.trim(),
-      hero_subheadline_bn: form.hero_subheadline_bn.trim(),
-      cta_label_en: form.cta_label_en.trim(),
-      cta_label_bn: form.cta_label_bn.trim(),
-      cta_href: form.cta_href,
-      secondary_cta_label_en: form.secondary_cta_label_en.trim(),
-      secondary_cta_label_bn: form.secondary_cta_label_bn.trim(),
-      secondary_cta_href: form.secondary_cta_href,
-      hero_image_url: form.hero_image_url.trim(),
-      contact_email: form.contact_email.trim(),
-      location_en: form.location_en.trim(),
-      location_bn: form.location_bn.trim(),
-      founder_quote_en: form.founder_quote_en.trim(),
-      founder_quote_bn: form.founder_quote_bn.trim(),
-      facebook_url: (form.facebook_url ?? '').trim(),
-      instagram_url: (form.instagram_url ?? '').trim(),
-      github_url: form.github_url.trim(),
-      x_url: form.x_url.trim(),
-      linkedin_url: form.linkedin_url,
-      apps_script_form_endpoint: (form.apps_script_form_endpoint ?? '').trim(),
-      base_form_url: (form.base_form_url ?? '').trim(),
-      client_form_url: (form.client_form_url ?? '').trim(),
-      partner_form_url: (form.partner_form_url ?? '').trim(),
+      studio_name_en: trim(form.studio_name_en),
+      studio_name_bn: trim(form.studio_name_bn),
+      status_badge_en: trim(form.status_badge_en),
+      status_badge_bn: trim(form.status_badge_bn),
+      tagline_en: trim(form.tagline_en),
+      tagline_bn: trim(form.tagline_bn),
+      hero_headline_en: trim(form.hero_headline_en),
+      hero_headline_bn: trim(form.hero_headline_bn),
+      hero_subheadline_en: trim(form.hero_subheadline_en),
+      hero_subheadline_bn: trim(form.hero_subheadline_bn),
+      cta_label_en: trim(form.cta_label_en),
+      cta_label_bn: trim(form.cta_label_bn),
+      cta_href: trim(form.cta_href),
+      secondary_cta_label_en: trim(form.secondary_cta_label_en),
+      secondary_cta_label_bn: trim(form.secondary_cta_label_bn),
+      secondary_cta_href: trim(form.secondary_cta_href),
+      hero_image_url: trim(form.hero_image_url),
+      contact_email: trim(form.contact_email),
+      location_en: trim(form.location_en),
+      location_bn: trim(form.location_bn),
+      founder_quote_en: trim(form.founder_quote_en),
+      founder_quote_bn: trim(form.founder_quote_bn),
+      facebook_url: trim(form.facebook_url),
+      instagram_url: trim(form.instagram_url),
+      github_url: trim(form.github_url),
+      // x_url intentionally not sent: X account unconfirmed, no admin
+      // field. A legacy DB value is left untouched and never crashes.
+      linkedin_url: trim(form.linkedin_url),
+      apps_script_form_endpoint: appsScriptEndpoint,
+      base_form_url: trim(form.base_form_url),
+      client_form_url: trim(form.client_form_url),
+      partner_form_url: trim(form.partner_form_url),
       // Legacy single-form field: kept as-is (no input) because
       // src/lib/forms.ts still uses it as the partner-form fallback
       // until partner_form_url is filled in.
-      external_form_url: form.external_form_url ?? '',
+      external_form_url: trim(form.external_form_url),
     };
 
     setSaving(true);
     try {
       await onSave(payload);
+      dirtyRef.current = false;
+      setDirty(false);
       onNotify('Site settings & links saved.');
     } catch (error) {
       onNotify(`Save failed: ${errorMessage(error)}`, 'error');
@@ -185,9 +227,18 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
             Synced to <code className="font-mono text-zinc-300">site_settings</code> across EN & BN.
           </p>
         </div>
+        {dirty && (
+          <button
+            type="button"
+            onClick={resetEdits}
+            className="inline-flex min-h-[40px] items-center rounded-full border border-white/[0.14] px-4 py-2 text-xs font-medium text-zinc-300 hover:text-[#F5F5F7]"
+          >
+            Unsaved edits — reset
+          </button>
+        )}
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || siteSaveBlocked}
           className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C6FF00] px-5 py-2 text-xs font-semibold text-[#050505] transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" strokeWidth={2} />
@@ -195,14 +246,30 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
         </button>
       </div>
 
+      {siteSaveBlocked && (
+        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] p-4 text-xs leading-relaxed text-amber-200">
+          Live site settings did not load from Supabase, so saving is blocked — otherwise the
+          built-in copy could overwrite live data. You can keep editing here; retry the load,
+          then save.
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void retryLoad()}
+            className="ml-3 inline-flex min-h-[32px] items-center rounded-full border border-amber-300/40 px-3 py-1 font-medium text-amber-100 disabled:opacity-60"
+          >
+            {loading ? 'Retrying...' : 'Retry load'}
+          </button>
+        </div>
+      )}
+
       {/* Identity */}
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
         <h3 className="font-mono text-xs text-[#C6FF00]">01. Identity</h3>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {field('Studio Name (EN)', 'studio_name_en')}
-          {field('Studio Name (BN)', 'studio_name_bn', { bn: true })}
-          {field('Tagline (EN)', 'tagline_en')}
-          {field('Tagline (BN)', 'tagline_bn', { bn: true })}
+          {field(`Studio Name (EN)${NOT_SHOWN}`, 'studio_name_en')}
+          {field(`Studio Name (BN)${NOT_SHOWN}`, 'studio_name_bn', { bn: true })}
+          {field(`Tagline (EN)${NOT_SHOWN}`, 'tagline_en')}
+          {field(`Tagline (BN)${NOT_SHOWN}`, 'tagline_bn', { bn: true })}
           {field('Status Badge (EN)', 'status_badge_en', {
             placeholder: 'Day-0 — building the founding team',
           })}
@@ -210,11 +277,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
           {field('Contact Email', 'contact_email', {
             type: 'email',
             placeholder: 'fbventure.contact@gmail.com',
-            help: 'Official public email shown on the site.',
+            help: 'Used for the email fallback on the join/client/partner forms.',
           })}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {field('Location (EN)', 'location_en', { placeholder: 'Bangladesh' })}
-            {field('Location (BN)', 'location_bn', { bn: true, placeholder: 'বাংলাদেশ' })}
+            {field(`Location (EN)${NOT_SHOWN}`, 'location_en', { placeholder: 'Bangladesh' })}
+            {field(`Location (BN)${NOT_SHOWN}`, 'location_bn', { bn: true, placeholder: 'বাংলাদেশ' })}
           </div>
           {field('Founder Quote (EN)', 'founder_quote_en', { textarea: 2 })}
           {field('Founder Quote (BN)', 'founder_quote_bn', { bn: true, textarea: 2 })}
@@ -229,10 +296,10 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
           {field('Hero Headline (BN)', 'hero_headline_bn', { bn: true })}
           {field('Hero Subheadline (EN)', 'hero_subheadline_en', { textarea: 3 })}
           {field('Hero Subheadline (BN)', 'hero_subheadline_bn', { bn: true, textarea: 3 })}
-          {field('Primary CTA Label (EN)', 'cta_label_en')}
-          {field('Primary CTA Label (BN)', 'cta_label_bn', { bn: true })}
-          {field('Secondary CTA Label (EN)', 'secondary_cta_label_en')}
-          {field('Secondary CTA Label (BN)', 'secondary_cta_label_bn', { bn: true })}
+          {field(`Primary CTA Label (EN)${NOT_SHOWN}`, 'cta_label_en')}
+          {field(`Primary CTA Label (BN)${NOT_SHOWN}`, 'cta_label_bn', { bn: true })}
+          {field(`Secondary CTA Label (EN)${NOT_SHOWN}`, 'secondary_cta_label_en')}
+          {field(`Secondary CTA Label (BN)${NOT_SHOWN}`, 'secondary_cta_label_bn', { bn: true })}
         </div>
 
         <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
@@ -251,7 +318,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-200">Hero Image</p>
+              <p className="text-xs font-medium text-zinc-200">Hero Image{NOT_SHOWN}</p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
                 Upload from gallery (auto WebP) or paste an image URL below. Use a real photo —
                 no stock office shots.
@@ -280,7 +347,7 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
             </div>
           </div>
           <div className="mt-4">
-            {field('Hero Image URL', 'hero_image_url', { mono: true, placeholder: 'https://…' })}
+            {field(`Hero Image URL${NOT_SHOWN}`, 'hero_image_url', { mono: true, placeholder: 'https://…' })}
           </div>
         </div>
       </section>
@@ -326,16 +393,16 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
         <h3 className="font-mono text-xs text-[#C6FF00]">04. Official Socials</h3>
         <p className="mt-2 text-xs text-zinc-400">
-          Only channels that actually exist. Blank links are hidden on the site.
+          Saved to the CMS, but the site footer links are currently fixed in code, so editing
+          these does not change the site yet{NOT_SHOWN}. Only channels that actually exist.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {field('Facebook URL', 'facebook_url', { type: 'url', placeholder: 'https://facebook.com/…' })}
-          {field('Instagram URL', 'instagram_url', {
+          {field(`Facebook URL${NOT_SHOWN}`, 'facebook_url', { type: 'url', placeholder: 'https://facebook.com/…' })}
+          {field(`Instagram URL${NOT_SHOWN}`, 'instagram_url', {
             type: 'url',
             placeholder: 'https://instagram.com/futurebuildersvs',
           })}
-          {field('GitHub URL', 'github_url', { type: 'url', placeholder: 'https://github.com/…' })}
-          {field('X URL', 'x_url', { type: 'url', placeholder: 'https://x.com/…' })}
+          {field(`GitHub URL${NOT_SHOWN}`, 'github_url', { type: 'url', placeholder: 'https://github.com/…' })}
         </div>
       </section>
     </form>

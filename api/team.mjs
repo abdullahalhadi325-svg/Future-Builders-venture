@@ -19,12 +19,31 @@ const TITLE = `Team | ${ORG_NAME}, Bangladesh`;
 const DESCRIPTION =
   'The founding team of Future Builders Venture Studio (FBVS) is being built now in Bangladesh. Only confirmed members are listed here, with their real roles.';
 
+// Fetch the SPA shell from the deployment actually serving this request
+// (preview deployments included), derived from the forwarded host.
+// Canonical/OG URLs below always stay on the production ORIGIN.
+function fetchOrigin(req) {
+  const headers = req.headers || {};
+  const first = (value) =>
+    String(Array.isArray(value) ? value[0] : value || '')
+      .split(',')[0]
+      .trim();
+  const host = first(headers['x-forwarded-host']) || first(headers.host);
+  const proto = first(headers['x-forwarded-proto']) || 'https';
+  if (/^[a-zA-Z0-9.-]+(?::\d+)?$/.test(host) && (proto === 'https' || proto === 'http')) {
+    return `${proto}://${host}`;
+  }
+  return ORIGIN;
+}
+
 export default async function handler(req, res) {
   if (rejectNonGetHead(req, res)) return;
   const { panels, members, source } = await loadTeam();
   let html;
   try {
-    const shell = await fetch(`${ORIGIN}/index.html`, { signal: AbortSignal.timeout(5000) });
+    const shell = await fetch(`${fetchOrigin(req)}/index.html`, {
+      signal: AbortSignal.timeout(5000),
+    });
     if (!shell.ok) throw new Error(`shell ${shell.status}`);
     html = await shell.text();
   } catch {
@@ -36,41 +55,59 @@ export default async function handler(req, res) {
     '@context': 'https://schema.org',
     '@graph': teamGraph(panels, members),
   });
+  // Replacer functions everywhere: a string replacement would interpret
+  // "$&" / "$'" etc. inside CMS content as substitution patterns.
   html = html
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(TITLE)}</title>`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(TITLE)}</title>`)
     .replace(
       /<meta name="description" content="[^"]*" \/>/,
-      `<meta name="description" content="${esc(DESCRIPTION)}" />`
+      () => `<meta name="description" content="${esc(DESCRIPTION)}" />`
     )
-    .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${ORIGIN}/team" />`)
-    .replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '')
-    .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${ORIGIN}/team" />`)
-    .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(TITLE)}" />`)
+    .replace(
+      /<link rel="canonical" href="[^"]*" \/>/,
+      () => `<link rel="canonical" href="${ORIGIN}/team" />`
+    )
+    .replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, () => '')
+    .replace(
+      /<meta property="og:url" content="[^"]*" \/>/,
+      () => `<meta property="og:url" content="${ORIGIN}/team" />`
+    )
+    .replace(
+      /<meta property="og:title" content="[^"]*" \/>/,
+      () => `<meta property="og:title" content="${esc(TITLE)}" />`
+    )
     .replace(
       /<meta property="og:description" content="[^"]*" \/>/,
-      `<meta property="og:description" content="${esc(DESCRIPTION)}" />`
+      () => `<meta property="og:description" content="${esc(DESCRIPTION)}" />`
     )
-    .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(TITLE)}" />`)
+    .replace(
+      /<meta name="twitter:title" content="[^"]*" \/>/,
+      () => `<meta name="twitter:title" content="${esc(TITLE)}" />`
+    )
     .replace(
       /<meta name="twitter:description" content="[^"]*" \/>/,
-      `<meta name="twitter:description" content="${esc(DESCRIPTION)}" />`
+      () => `<meta name="twitter:description" content="${esc(DESCRIPTION)}" />`
     );
 
   if (html.includes('<!--SEO_JSONLD_START-->')) {
     html = html.replace(
       /<!--SEO_JSONLD_START-->[\s\S]*?<!--SEO_JSONLD_END-->/,
-      `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
+      () =>
+        `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
     );
   } else {
-    html = html.replace('</head>', `<script type="application/ld+json">\n${jsonLd}\n</script></head>`);
+    html = html.replace(
+      '</head>',
+      () => `<script type="application/ld+json">\n${jsonLd}\n</script></head>`
+    );
   }
   if (html.includes('<!--SEO_STATIC_START-->')) {
     html = html.replace(
       /<!--SEO_STATIC_START-->[\s\S]*?<!--SEO_STATIC_END-->/,
-      `<!--SEO_STATIC_START-->\n${teamBody(panels, members)}\n      <!--SEO_STATIC_END-->`
+      () => `<!--SEO_STATIC_START-->\n${teamBody(panels, members)}\n      <!--SEO_STATIC_END-->`
     );
   } else {
-    html = html.replace('</body>', `${teamBody(panels, members)}</body>`);
+    html = html.replace('</body>', () => `${teamBody(panels, members)}</body>`);
   }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

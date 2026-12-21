@@ -13,7 +13,7 @@ import type { VentureStatus } from '../types/studio';
  * wording. Until those rows are updated, plain fallback copy is shown.
  */
 const OUTDATED_WORDING =
-  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও/i;
+  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও|p[a]ys (our|the) bills|br[i]ngs? in revenue|e[a]rn revenue|comm[i]ssion on sales|হাদ[ী]|x[.]com|revenue আ[স]ে|revenue আ[স]ছে|খরচ চ[ল]ে/i;
 
 function plainText(value: string | undefined | null, fallback: string): string {
   const text = (value ?? '').trim();
@@ -24,7 +24,7 @@ function plainText(value: string | undefined | null, fallback: string): string {
 const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
   building: { en: 'Exploring', bn: 'খতিয়ে দেখা হচ্ছে' },
   stealth: { en: 'In validation', bn: 'যাচাই চলছে' },
-  live: { en: 'In validation', bn: 'যাচাই চলছে' },
+  live: { en: 'Live', bn: 'Live (চালু)' },
 };
 
 const PRINCIPLES = [
@@ -51,16 +51,16 @@ const PRINCIPLES = [
     titleEn: 'Honest terms',
     titleBn: 'সৎ শর্ত',
     bodyEn:
-      'No fixed salary at Day 0, said plainly up front. Thirty percent commission on sales brought in during the first 3 months, written equity/profit-share after 90 days of real work.',
+      'No fixed salary at Day 0, said plainly up front. 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
     bodyBn:
-      'Day 0-তে fixed salary নেই — এটা শুরুতেই পরিষ্কার করে বলা হয়। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।',
+      'Day 0-তে fixed salary নেই — এটা শুরুতেই পরিষ্কার করে বলা হয়। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
   },
 ];
 
 const BIO_EN =
-  'I am Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: I am building the founding team before the product, taking client work for revenue, and growing an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We will test inside that base first, then launch through it, instead of burning money on ads.';
+  'I am Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: I am building the founding team before the product, client work will pay the bills, and I am growing an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We will test inside that base first, then launch through it, instead of burning money on ads.';
 const BIO_BN =
-  'আমি Abdullah Al Hadi, বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: product-এর আগে founding team বানাচ্ছি, client-এর কাজ থেকে revenue আসছে, আর সবার জন্য খোলা একটা user base গড়ছি — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
+  'আমি Abdullah Al Hadi, বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: product-এর আগে founding team বানাচ্ছি, client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা একটা user base গড়ছি — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
 
 export function FounderPage() {
   const { lang, t } = useLanguage();
@@ -77,7 +77,7 @@ export function FounderPage() {
       'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), at Day 0 in Bangladesh — building the founding team and an open user base before the product.',
       'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশে Day 0-তে, product-এর আগে founding team আর সবার জন্য খোলা user base তৈরি করছেন।'
     ),
-    { path: '/founder/abdullah-al-hadi', ogImage: '/abdullah-al-hadi.jpg' }
+    { path: '/founder/abdullah-al-hadi' }
   );
 
   if (loading) {
@@ -98,6 +98,7 @@ export function FounderPage() {
   const ventures = [...data.ventures]
     .sort((a, b) => a.sort_order - b.sort_order)
     .slice(0, 4);
+  const anyLiveVenture = ventures.some((v) => v.status === 'live');
 
   return (
     <div className="relative z-10 mx-auto max-w-6xl px-4 pt-32 pb-28 sm:px-6 lg:px-8">
@@ -116,10 +117,16 @@ export function FounderPage() {
           <div className="obsidian-glass obsidian-glass-rim h-full overflow-hidden rounded-2xl p-2.5">
             <div className="relative h-full overflow-hidden rounded-xl">
               <img
-                src="/abdullah-al-hadi.jpg"
+                src={plainText(settings.hero_image_url, '/abdullah-al-hadi.jpg')}
                 alt={t(
-                  'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
-                  'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                  plainText(
+                    settings.hero_image_alt_en,
+                    'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
+                  ),
+                  plainText(
+                    settings.hero_image_alt_bn,
+                    'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                  )
                 )}
                 className="aspect-[3/4] w-full object-cover object-top lg:aspect-auto lg:h-full"
               />
@@ -132,7 +139,7 @@ export function FounderPage() {
                   {t('Founder, FBVS · Bangladesh', 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')}
                 </p>
                 <p className="mt-0.5 font-display text-lg font-semibold text-[#F5F5F7]">
-                  Abdullah Al Hadi · আব্দুল্লাহ আল হাদী
+                  Abdullah Al Hadi · আব্দুল্লাহ আল হাদি
                 </p>
               </div>
             </div>
@@ -144,13 +151,13 @@ export function FounderPage() {
             <div>
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
+                <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
                   {t('Founder · Future Builders Venture Studio (FBVS)', 'প্রতিষ্ঠাতা · Future Builders Venture Studio (FBVS)')}
                 </span>
               </div>
 
               <h1 className="mt-4 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1.12] font-semibold tracking-tight text-[#F5F5F7]">
-                {t('Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদী')}
+                {t('Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদি')}
               </h1>
 
               <p className="mt-2 font-mono text-xs text-zinc-400">
@@ -228,7 +235,7 @@ export function FounderPage() {
                     <span className="glass-icon-box" aria-hidden="true">
                       <Icon className="h-4 w-4" strokeWidth={1.5} />
                     </span>
-                    <span className="font-mono text-xs text-zinc-500 tabular-nums">
+                    <span className="font-mono text-xs text-zinc-400 tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                   </div>
@@ -257,17 +264,24 @@ export function FounderPage() {
                 {t('Ideas we are exploring', 'যেসব idea খতিয়ে দেখছি')}
               </p>
               <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
-                {t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+                {anyLiveVenture
+                  ? t('Ideas, and what is live', 'Idea, আর যা live আছে')
+                  : t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
               </h2>
               <p
                 className={`mt-3 max-w-2xl text-sm text-zinc-400 ${
                   lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
                 }`}
               >
-                {t(
-                  'These ideas are being explored or validated with people in the base. They are not launched products.',
-                  'এই idea গুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা হচ্ছে। এগুলো launch হওয়া product না।'
-                )}
+                {anyLiveVenture
+                  ? t(
+                      'Each one is labelled honestly: exploring, in validation, or live.',
+                      'প্রতিটাই সোজাসাপটা লেখা আছে: খতিয়ে দেখা হচ্ছে, যাচাই চলছে, অথবা live।'
+                    )
+                  : t(
+                      'These ideas are being explored or validated with people in the base. They are not launched products.',
+                      'এই idea গুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা হচ্ছে। এগুলো launch হওয়া product না।'
+                    )}
               </p>
             </div>
             <button

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -24,7 +23,7 @@ function Shell({
     <div className="relative z-10 mx-auto max-w-5xl px-4 pt-32 pb-24 sm:px-6">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-        <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">{eyebrow}</span>
+        <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">{eyebrow}</span>
       </div>
       <h1 className="mt-6 max-w-3xl font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7] sm:text-5xl">
         {title}
@@ -63,7 +62,7 @@ function InlineLink({ to, children }: { to: string; children: ReactNode }) {
 }
 
 const DEFINITION_EN =
-  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product. Client work brings in revenue, and an open user base — clients, sellers, founders and ordinary people — will decide what we build, test and launch.';
+  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product. Client work will bring in revenue, and an open user base — clients, sellers, founders and ordinary people — will decide what we build, test and launch.';
 const DEFINITION_BN =
   'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। Product-এর আগে আমরা founding team বানাচ্ছি। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব, test করব আর launch করব।';
 
@@ -102,8 +101,8 @@ export function AboutPage() {
       <Section heading={t('Is FBVS an agency?', 'FBVS কি agency?')}>
         <p>
           {t(
-            'Client work is not the main purpose, but yes, we take it. Websites, tools and automation for businesses are our revenue model — that money pays the bills while we build our own products. FBVS exists to build those products, not only to serve clients.',
-            'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নিই। ব্যবসার জন্য website, tool আর automation — এটাই আমাদের revenue model, সেই টাকায় খরচ চলে, পাশাপাশি নিজেদের product গড়ি। FBVS আছে নিজের product বানানোর জন্য, শুধু client-এর কাজ করার জন্য না।'
+            'Client work is not the main purpose, but yes, we will take it. Websites, tools and automation for businesses are our revenue model — that money will pay the bills while we build our own products. FBVS exists to build those products, not only to serve clients.',
+            'Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নেব। ব্যবসার জন্য website, tool আর automation — এটাই আমাদের revenue model, সেই টাকায় খরচ চলবে, পাশাপাশি নিজেদের product গড়ব। FBVS আছে নিজের product বানানোর জন্য, শুধু client-এর কাজ করার জন্য না।'
           )}
         </p>
       </Section>
@@ -122,8 +121,8 @@ export function AboutPage() {
           <li>{t('Build a small founding team first.', 'আগে ছোট একটা founding team তৈরি।')}</li>
           <li>
             {t(
-              'Grow an open base, while client work brings in revenue.',
-              'সবার জন্য খোলা base বড় করা, পাশাপাশি client-এর কাজ থেকে revenue।'
+              'Grow an open base, while client work will bring in revenue.',
+              'সবার জন্য খোলা base বড় করা, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
             )}
           </li>
           <li>
@@ -187,8 +186,8 @@ export function JoinPage() {
     >
       <p className={`max-w-3xl ${lang === 'bn' ? 'font-bangla leading-relaxed' : ''}`}>
         {t(
-          'FBVS is at Day 0 in Bangladesh: the founding team is being built first, client work brings in revenue, and an open base of clients, sellers, founders and ordinary people will decide what we build. Pick the door that fits you and fill the short form right here.',
-          'FBVS বাংলাদেশে Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসছে, আর client, seller, founder, সাধারণ মানুষ — সবার জন্য খোলা base-এর আসল সমস্যাই ঠিক করবে আমরা কী বানাব। যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন।'
+          'FBVS is at Day 0 in Bangladesh: the founding team is being built first, client work will bring in revenue, and an open base of clients, sellers, founders and ordinary people will decide what we build. Pick the door that fits you and fill the short form right here.',
+          'FBVS বাংলাদেশে Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর client, seller, founder, সাধারণ মানুষ — সবার জন্য খোলা base-এর আসল সমস্যাই ঠিক করবে আমরা কী বানাব। যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন।'
         )}
       </p>
 
@@ -204,14 +203,8 @@ export function JoinPage() {
           <li>{t('No fixed salary at Day 0 — for anyone.', 'Day 0-তে fixed salary নেই — কারো জন্যই না।')}</li>
           <li>
             {t(
-              '30% commission on sales you bring in during the first 3 months.',
-              'প্রথম 3 মাসে নিজের আনা sales-এর 30% commission।'
-            )}
-          </li>
-          <li>
-            {t(
-              'Written equity/profit-share after 90 days of real work.',
-              '90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।'
+              '30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
+              'প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।'
             )}
           </li>
           <li>
@@ -262,13 +255,11 @@ export function JoinPage() {
 }
 
 export function BnPage() {
-  const { setLang } = useLanguage();
   const { data } = useStudioData();
 
-  // This page is the Bangla front door: switch the whole site to Bangla.
-  useEffect(() => {
-    setLang('bn');
-  }, [setLang]);
+  // Bangla front door. LanguageContext shows Bangla while on /bn
+  // without overwriting the visitor's saved language preference;
+  // the navbar toggle still overrides and sticks.
 
   useSEO(
     'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio',
@@ -294,11 +285,11 @@ export function BnPage() {
         </p>
       </Section>
 
-      <Section heading="Client-এর কাজ কেন নেওয়া হয়?">
+      <Section heading="Client-এর কাজ কেন নেওয়া হবে?">
         <p className="font-bangla leading-relaxed">
-          Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নিই। ব্যবসার জন্য website, tool আর
-          automation বানিয়ে যে revenue আসে, তা দিয়েই আমাদের খরচ চলে। পাশাপাশি আমরা নিজেদের
-          product গড়ি — FBVS আছে সেই product বানানোর জন্যই।
+          Client-এর কাজ মূল উদ্দেশ্য না, তবে হ্যাঁ, আমরা এই কাজ নেব। ব্যবসার জন্য website, tool আর
+          automation বানিয়ে যে revenue আসবে, তা দিয়েই আমাদের খরচ চলবে। পাশাপাশি আমরা নিজেদের
+          product গড়ব — FBVS আছে সেই product বানানোর জন্যই।
         </p>
       </Section>
 
@@ -314,8 +305,7 @@ export function BnPage() {
       <Section heading="Founding partner হতে চাইলে শর্ত কী?">
         <ul className="list-disc space-y-2 pl-6 font-bangla leading-relaxed">
           <li>Day 0-তে fixed salary নেই — কারো জন্যই না।</li>
-          <li>প্রথম 3 মাসে নিজের আনা sales-এর 30% commission।</li>
-          <li>90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।</li>
+          <li>প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।</li>
           <li>এখন খোলা role: Builder / Developer, Growth / Sales, Designer / Content আর Operations।</li>
         </ul>
         <p className="font-bangla leading-relaxed">
@@ -353,7 +343,7 @@ export function NotFoundPage() {
     <div className="relative z-10 mx-auto max-w-3xl px-4 pt-36 pb-24 sm:px-6">
       <div className="obsidian-glass obsidian-glass-rim rounded-2xl p-8 sm:p-10">
         <BrandMark size={40} />
-        <p className="mt-6 font-mono text-xs tracking-[0.2em] text-white/60 uppercase">404</p>
+        <p className="mt-6 font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">404</p>
         <h1 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-[#F5F5F7]">
           {t('This page does not exist', 'এই page-টা নেই')}
         </h1>

@@ -1,10 +1,12 @@
 -- Future Builders Venture Studio (FBVS) — Supabase schema + security model
 -- =====================================================================
--- DO NOT RUN blindly. Review first, then run in the Supabase SQL editor.
--- Safe to re-run: creates tables/columns if missing, replaces policies,
--- seeds only rows that do not exist yet (on conflict do nothing).
--- To overwrite live copy with the honest Day-0 text, run
--- supabase/content-20261221.sql instead (or after this).
+-- FRESH-INSTALL REFERENCE ONLY. Canonical run order: setup.sql only on
+-- an empty DB, then content-20261221.sql; never setup.sql on live.
+-- RUN content-20261221.sql LIVE instead (live RLS is already fixed).
+--
+-- Whole file runs in one transaction and ends with a pg_policies
+-- verification SELECT. Seeds insert only missing rows
+-- (on conflict do nothing) and never overwrite existing copy.
 --
 -- Security model:
 --   * Content tables (site_settings, studio_blocks, team_panels,
@@ -15,7 +17,9 @@
 --     The website no longer reads or writes them (forms are Google Forms
 --     whose URLs live in site_settings.base/client/partner_form_url).
 --   * No bot-token columns: a token must never sit in a publicly
---     readable table. Legacy token columns are dropped below.
+--     readable table, so no such column is created here.
+
+begin;
 
 create table if not exists public.site_settings (
   id text primary key default 'primary',
@@ -203,19 +207,34 @@ alter table public.site_settings add column if not exists footer_b2b_url text;
 alter table public.studio_blocks add column if not exists is_active boolean default true;
 alter table public.team_panels add column if not exists hierarchy_tier integer default 3;
 
--- Remove legacy bot-token columns: site_settings is publicly readable,
--- so a token stored there would be public. (Values were empty at audit.)
-alter table public.site_settings drop column if exists telegram_bot_token;
-alter table public.site_settings drop column if exists telegram_chat_id;
-alter table public.site_settings drop column if exists telegram_channel_url;
 
 -- Row level security ---------------------------------------------------
+-- Drop ALL existing policies on the 7 tables first (whatever their
+-- names), so no stale permissive policy can survive alongside the
+-- new ones.
 
 alter table public.site_settings enable row level security;
-drop policy if exists "fbvs public read" on public.site_settings;
-drop policy if exists "fbvs public write" on public.site_settings;
-drop policy if exists "fbvs public select" on public.site_settings;
-drop policy if exists "fbvs admin write" on public.site_settings;
+alter table public.studio_blocks enable row level security;
+alter table public.team_panels enable row level security;
+alter table public.team_members enable row level security;
+alter table public.ventures enable row level security;
+alter table public.applications enable row level security;
+alter table public.sprint_applications enable row level security;
+
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select schemaname, tablename, policyname from pg_policies
+     where schemaname = 'public'
+       and tablename in ('site_settings', 'studio_blocks', 'team_panels', 'team_members', 'ventures', 'applications', 'sprint_applications')
+  loop
+    execute format('drop policy if exists %I on %I.%I',
+                   pol.policyname, pol.schemaname, pol.tablename);
+  end loop;
+end $$;
+
 create policy "fbvs public select" on public.site_settings
   for select using (true);
 create policy "fbvs admin write" on public.site_settings
@@ -223,11 +242,6 @@ create policy "fbvs admin write" on public.site_settings
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.studio_blocks enable row level security;
-drop policy if exists "fbvs public read" on public.studio_blocks;
-drop policy if exists "fbvs public write" on public.studio_blocks;
-drop policy if exists "fbvs public select" on public.studio_blocks;
-drop policy if exists "fbvs admin write" on public.studio_blocks;
 create policy "fbvs public select" on public.studio_blocks
   for select using (true);
 create policy "fbvs admin write" on public.studio_blocks
@@ -235,11 +249,6 @@ create policy "fbvs admin write" on public.studio_blocks
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.team_panels enable row level security;
-drop policy if exists "fbvs public read" on public.team_panels;
-drop policy if exists "fbvs public write" on public.team_panels;
-drop policy if exists "fbvs public select" on public.team_panels;
-drop policy if exists "fbvs admin write" on public.team_panels;
 create policy "fbvs public select" on public.team_panels
   for select using (true);
 create policy "fbvs admin write" on public.team_panels
@@ -247,11 +256,6 @@ create policy "fbvs admin write" on public.team_panels
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.team_members enable row level security;
-drop policy if exists "fbvs public read" on public.team_members;
-drop policy if exists "fbvs public write" on public.team_members;
-drop policy if exists "fbvs public select" on public.team_members;
-drop policy if exists "fbvs admin write" on public.team_members;
 create policy "fbvs public select" on public.team_members
   for select using (true);
 create policy "fbvs admin write" on public.team_members
@@ -259,11 +263,6 @@ create policy "fbvs admin write" on public.team_members
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.ventures enable row level security;
-drop policy if exists "fbvs public read" on public.ventures;
-drop policy if exists "fbvs public write" on public.ventures;
-drop policy if exists "fbvs public select" on public.ventures;
-drop policy if exists "fbvs admin write" on public.ventures;
 create policy "fbvs public select" on public.ventures
   for select using (true);
 create policy "fbvs admin write" on public.ventures
@@ -271,23 +270,15 @@ create policy "fbvs admin write" on public.ventures
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.applications enable row level security;
-drop policy if exists "fbvs public read" on public.applications;
-drop policy if exists "fbvs public write" on public.applications;
-drop policy if exists "fbvs public select" on public.applications;
-drop policy if exists "fbvs admin only" on public.applications;
--- No public policy: only the admin email, signed in, can touch this table.
+-- No public policy on applications: only the admin email, signed in,
+-- can touch this table.
 create policy "fbvs admin only" on public.applications
   for all to authenticated
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
   with check (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com');
 
-alter table public.sprint_applications enable row level security;
-drop policy if exists "fbvs public read" on public.sprint_applications;
-drop policy if exists "fbvs public write" on public.sprint_applications;
-drop policy if exists "fbvs public select" on public.sprint_applications;
-drop policy if exists "fbvs admin only" on public.sprint_applications;
--- No public policy: only the admin email, signed in, can touch this table.
+-- No public policy on sprint_applications: only the admin email, signed in,
+-- can touch this table.
 create policy "fbvs admin only" on public.sprint_applications
   for all to authenticated
   using (auth.jwt() ->> 'email' = 'abdullahalhadi325@gmail.com')
@@ -296,7 +287,7 @@ create policy "fbvs admin only" on public.sprint_applications
 -- Honest Day-0 seed copy (inserted only when the row does not exist yet;
 -- use content-20261221.sql to overwrite existing live rows) -------------
 insert into public.site_settings (id, studio_name_en, studio_name_bn, status_badge_en, status_badge_bn, tagline_en, tagline_bn, hero_headline_en, hero_headline_bn, hero_subheadline_en, hero_subheadline_bn, cta_label_en, cta_label_bn, cta_type, cta_href, secondary_cta_label_en, secondary_cta_label_bn, secondary_cta_type, secondary_cta_href, hero_image_url, hero_image_alt_en, hero_image_alt_bn, hero_card_caption_en, hero_card_caption_bn, hero_card_sub_en, hero_card_sub_bn, contact_email, location_en, location_bn, founder_quote_en, founder_quote_bn, linkedin_url, x_url, github_url, facebook_url, instagram_url, youtube_url, facebook_group_url, whatsapp_community_url, discord_url, enable_internal_form, external_form_url, base_form_url, client_form_url, partner_form_url, apps_script_form_endpoint, footer_b2b_label_en, footer_b2b_label_bn, footer_b2b_url)
-values ('primary', 'Future Builders Venture Studio (FBVS)', 'ফিউচার বিল্ডার্স ভেঞ্চার স্টুডিও (FBVS)', 'Day 0 · Founding team forming', 'Day 0 · Founding team তৈরি হচ্ছে', 'A venture studio starting from Day 0 — team first, then product.', 'Day 0 থেকে শুরু করা venture studio — আগে team, তারপর product।', 'We''re building the team before the product.', 'Product-এর আগে আমরা team বানাচ্ছি।', 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. We take client work to earn revenue, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.', 'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।', 'Apply as a founding partner', 'Founding partner হিসেবে আবেদন করুন', 'external', '/#apply-section', 'Join the base', 'Base-এ যোগ দিন', 'scroll', '#ecosystem', '/abdullah-al-hadi.jpg', 'Abdullah Al Hadi, founder of FBVS', 'আব্দুল্লাহ আল হাদী, FBVS-এর প্রতিষ্ঠাতা', 'Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদী', 'Founder, FBVS', 'প্রতিষ্ঠাতা, FBVS', 'fbventure.contact@gmail.com', 'Bangladesh', 'বাংলাদেশ', 'I would rather build the right team and listen to real people first than launch a product nobody asked for.', 'কেউ চায়নি এমন product launch করার চেয়ে আমি আগে সঠিক team বানাতে আর আসল মানুষের কথা শুনতে চাই।', '', 'https://x.com/futurebuildersv', 'https://github.com/futurebuildersvs', 'https://www.facebook.com/share/1AQhZvKXAo/', 'https://instagram.com/futurebuildersvs', '', '', '', '', false, '', '', '', '', '', 'Have work for us? Talk to FBVS', 'কাজ দিতে চান? FBVS-এর সাথে কথা বলুন', 'mailto:fbventure.contact@gmail.com?subject=Client%20work%20inquiry%20-%20FBVS')
+values ('primary', 'Future Builders Venture Studio (FBVS)', 'ফিউচার বিল্ডার্স ভেঞ্চার স্টুডিও (FBVS)', 'Day 0 · Founding team forming', 'Day 0 · Founding team তৈরি হচ্ছে', 'A venture studio starting from Day 0 — team first, then product.', 'Day 0 থেকে শুরু করা venture studio — আগে team, তারপর product।', 'We''re building the team before the product.', 'Product-এর আগে আমরা team বানাচ্ছি।', 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Client work will bring in revenue, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.', 'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।', 'Apply as a founding partner', 'Founding partner হিসেবে আবেদন করুন', 'external', '/#apply-section', 'Join the base', 'Base-এ যোগ দিন', 'scroll', '#ecosystem', '/abdullah-al-hadi.jpg', 'Abdullah Al Hadi, founder of FBVS', 'আব্দুল্লাহ আল হাদি, FBVS-এর প্রতিষ্ঠাতা', 'Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদি', 'Founder, FBVS', 'প্রতিষ্ঠাতা, FBVS', 'fbventure.contact@gmail.com', 'Bangladesh', 'বাংলাদেশ', 'I would rather build the right team and listen to real people first than launch a product nobody asked for.', 'কেউ চায়নি এমন product launch করার চেয়ে আমি আগে সঠিক team বানাতে আর আসল মানুষের কথা শুনতে চাই।', '', '', 'https://github.com/futurebuildersvs', 'https://www.facebook.com/share/1AQhZvKXAo/', 'https://instagram.com/futurebuildersvs', '', '', '', '', false, '', 'https://forms.gle/CZDzQeM6WkaoAEop9', 'https://forms.gle/HQAXSaPUdvKYJrCTA', 'https://forms.gle/aZXcNrCi86mERcjTA', '', 'Have work for us? Talk to FBVS', 'কাজ দিতে চান? FBVS-এর সাথে কথা বলুন', 'mailto:fbventure.contact@gmail.com?subject=Client%20work%20inquiry%20-%20FBVS')
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
@@ -312,11 +303,11 @@ values ('metric-3', 'hero_metric', '03', 'The base', 'Base', 'Open to everyone',
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('metric-4', 'hero_metric', '04', 'Revenue', 'Revenue', 'Client work pays the bills', 'Client-এর কাজেই revenue', 'We take client work to earn revenue. It funds the studio; it is not the main purpose.', 'Revenue-এর জন্য আমরা client-এর কাজ নিই। এটা studio চালায়, কিন্তু এটাই মূল উদ্দেশ্য নয়।', 'Revenue', 'Client work, honestly labelled', 'Client work, সোজাসাপ্টা বলা', null, null, null, null, 4, true)
+values ('metric-4', 'hero_metric', '04', 'Revenue', 'Revenue', 'Client work will pay the bills', 'Client-এর কাজেই revenue', 'Client work will bring in revenue. It will fund the studio; it is not the main purpose.', 'Client-এর কাজ থেকে revenue আসবে। সেটাই studio চালাবে, কিন্তু এটাই মূল উদ্দেশ্য নয়।', 'Revenue', 'Client work, honestly labelled', 'Client work, সোজাসাপ্টা বলা', null, null, null, null, 4, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('thesis-1', 'thesis', '01', 'What we are not', 'আমরা যা নই', 'Not a service agency', 'Service agency নই', 'Client work is our revenue model, not our identity.', 'Client-এর কাজ আমাদের revenue model, আমাদের পরিচয় নয়।', null, null, null, '["We take client work and charge for it", "That revenue keeps the studio running", "The goal is our own products, built with the base", "We say this plainly instead of dressing it up"]'::jsonb, '["আমরা client-এর কাজ নিই এবং তার জন্য charge করি", "সেই revenue দিয়েই studio চলে", "লক্ষ্য আমাদের নিজেদের product, base-এর সাথে বানানো", "এটা সাজিয়ে না বলে সোজাসাপ্টা বলি"]'::jsonb, null, null, 10, true)
+values ('thesis-1', 'thesis', '01', 'What we are not', 'আমরা যা নই', 'Not a service agency', 'Service agency নই', 'Client work is our revenue model, not our identity.', 'Client-এর কাজ আমাদের revenue model, আমাদের পরিচয় নয়।', null, null, null, '["We will take client work and charge for it", "That revenue will keep the studio running", "The goal is our own products, built with the base", "We say this plainly instead of dressing it up"]'::jsonb, '["আমরা client-এর কাজ নেব এবং তার জন্য charge করব", "সেই revenue দিয়েই studio চলবে", "লক্ষ্য আমাদের নিজেদের product, base-এর সাথে বানানো", "এটা সাজিয়ে না বলে সোজাসাপ্টা বলি"]'::jsonb, null, null, 10, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
@@ -332,7 +323,7 @@ values ('engine-1', 'engine', '01', 'Step 1', 'ধাপ 1', 'Build the founding
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('engine-2', 'engine', '02', 'Step 2', 'ধাপ 2', 'Earn revenue, grow the base', 'Revenue আনা, base বড় করা', 'Client work brings in revenue while the open base grows alongside it — clients, sellers, founders, community members and ordinary people.', 'Client-এর কাজ থেকে revenue আসে, আর পাশাপাশি খোলা base বড় হয় — client, seller, founder, community-র মানুষ, সাধারণ মানুষ সবাই।', null, null, null, '["Client work is taken and charged for", "The base stays open to everyone", "Free utilities only where they genuinely help", "People join because it is useful, not because of ads"]'::jsonb, '["Client-এর কাজ নেওয়া হয়, charge করা হয়", "Base সবার জন্য খোলা থাকে", "Free utility শুধু যেখানে সত্যিই কাজে লাগে", "মানুষ যোগ দেয় কাজে লাগে বলে, ads দেখে নয়"]'::jsonb, 'Ongoing', 'চলমান', 21, true)
+values ('engine-2', 'engine', '02', 'Step 2', 'ধাপ 2', 'Earn revenue, grow the base', 'Revenue আনা, base বড় করা', 'Client work will bring in revenue while the open base grows alongside it — clients, sellers, founders, community members and ordinary people.', 'Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি খোলা base বড় হয় — client, seller, founder, community-র মানুষ, সাধারণ মানুষ সবাই।', null, null, null, '["Client work will be taken and charged for", "The base stays open to everyone", "Free utilities only where they genuinely help", "People join because it is useful, not because of ads"]'::jsonb, '["Client-এর কাজ নেওয়া হবে, charge করা হবে", "Base সবার জন্য খোলা থাকে", "Free utility শুধু যেখানে সত্যিই কাজে লাগে", "মানুষ যোগ দেয় কাজে লাগে বলে, ads দেখে নয়"]'::jsonb, 'Ongoing', 'চলমান', 21, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
@@ -340,23 +331,23 @@ values ('engine-3', 'engine', '03', 'Step 3', 'ধাপ 3', 'Listen, then test 
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('engine-4', 'engine', '04', 'Step 4', 'ধাপ 4', 'Launch through the base', 'Base দিয়েই launch', 'When something works, we launch it through the base — to the people who asked for it — instead of burning money on ads.', 'কিছু কাজ করলে সেটা base দিয়েই launch করি — যারা চেয়েছিল তাদের কাছেই — ads-এ টাকা না পুড়িয়ে।', null, null, null, '["Launch to the base first", "Near-zero ad spend", "Feedback keeps coming from real users", "Revenue shared with the founding team as agreed in writing"]'::jsonb, '["আগে base-এর কাছেই launch", "Ads-এ খরচ প্রায় শূন্য", "আসল user-দের কাছ থেকে feedback আসতে থাকে", "লিখিত চুক্তি অনুযায়ী founding team-এর সাথে revenue ভাগ হয়"]'::jsonb, 'When it works', 'কাজ করলে', 23, true)
+values ('engine-4', 'engine', '04', 'Step 4', 'ধাপ 4', 'Launch through the base', 'Base দিয়েই launch', 'When something works, we launch it through the base — to the people who asked for it — instead of burning money on ads.', 'কিছু কাজ করলে সেটা base দিয়েই launch করি — যারা চেয়েছিল তাদের কাছেই — ads-এ টাকা না পুড়িয়ে।', null, null, null, '["Launch to the base first", "Near-zero ad spend", "Feedback keeps coming from real users", "Revenue will be shared with the founding team as agreed in writing"]'::jsonb, '["আগে base-এর কাছেই launch", "Ads-এ খরচ প্রায় শূন্য", "আসল user-দের কাছ থেকে feedback আসতে থাকে", "লিখিত চুক্তি অনুযায়ী founding team-এর সাথে revenue ভাগ হবে"]'::jsonb, 'When it works', 'কাজ করলে', 23, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('track-ai-systems', 'execution_track', '01', 'Open role', 'Role খোলা আছে', 'Builder / Developer', 'Builder / Developer', 'Build client work and, later, our own products. What matters is shipping things that work, not looking busy.', 'Client-এর কাজ বানাবেন, পরে আমাদের নিজেদের product-ও। ব্যস্ত দেখানো নয়, কাজ করে এমন জিনিস বানানোই আসল।', null, null, null, '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 30, true)
+values ('track-ai-systems', 'execution_track', '01', 'Open role', 'Role খোলা আছে', 'Builder / Developer', 'Builder / Developer', 'Build client work and, later, our own products. What matters is shipping things that work, not looking busy.', 'Client-এর কাজ বানাবেন, পরে আমাদের নিজেদের product-ও। ব্যস্ত দেখানো নয়, কাজ করে এমন জিনিস বানানোই আসল।', null, null, null, '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 30, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('track-distribution', 'execution_track', '02', 'Open role', 'Role খোলা আছে', 'Growth / Sales', 'Growth / Sales', 'Bring in client work and grow the base by talking to real people, not by running ads we cannot afford.', 'আসল মানুষের সাথে কথা বলে client-এর কাজ আনবেন আর base বড় করবেন — সামর্থ্যের বাইরে ads চালিয়ে নয়।', null, null, null, '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 31, true)
+values ('track-distribution', 'execution_track', '02', 'Open role', 'Role খোলা আছে', 'Growth / Sales', 'Growth / Sales', 'Bring in client work and grow the base by talking to real people, not by running ads we cannot afford.', 'আসল মানুষের সাথে কথা বলে client-এর কাজ আনবেন আর base বড় করবেন — সামর্থ্যের বাইরে ads চালিয়ে নয়।', null, null, null, '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 31, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('track-fullstack', 'execution_track', '03', 'Open role', 'Role খোলা আছে', 'Designer / Content', 'Designer / Content', 'Design and content that looks honest and clear — posts, pages and product screens people can trust.', 'সৎ আর পরিষ্কার design ও content — post, page আর product screen, যেগুলো মানুষ বিশ্বাস করতে পারে।', null, null, null, '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 32, true)
+values ('track-fullstack', 'execution_track', '03', 'Open role', 'Role খোলা আছে', 'Designer / Content', 'Designer / Content', 'Design and content that looks honest and clear — posts, pages and product screens people can trust.', 'সৎ আর পরিষ্কার design ও content — post, page আর product screen, যেগুলো মানুষ বিশ্বাস করতে পারে।', null, null, null, '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 32, true)
 on conflict (id) do nothing;
 
 insert into public.studio_blocks (id, section, step_number, kicker_en, kicker_bn, title_en, title_bn, body_en, body_bn, metric_value, metric_unit_en, metric_unit_bn, deliverables_en, deliverables_bn, duration_en, duration_bn, sort_order, is_active)
-values ('track-b2b-partner', 'execution_track', '04', 'Open role', 'Role খোলা আছে', 'Operations', 'Operations', 'Keep things organised: follow-ups, records and schedules — the small work that stops everything falling apart.', 'সব গুছিয়ে রাখা: follow-up, record আর schedule — ছোট ছোট কাজ, যেগুলো না হলে সব ভেঙে পড়ে।', null, null, null, '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 33, true)
+values ('track-b2b-partner', 'execution_track', '04', 'Open role', 'Role খোলা আছে', 'Operations', 'Operations', 'Keep things organised: follow-ups, records and schedules — the small work that stops everything falling apart.', 'সব গুছিয়ে রাখা: follow-up, record আর schedule — ছোট ছোট কাজ, যেগুলো না হলে সব ভেঙে পড়ে।', null, null, null, '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb, '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb, 'Founding partner', 'Founding partner', 33, true)
 on conflict (id) do nothing;
 
 insert into public.team_panels (id, slug, tier, hierarchy_tier, name_en, name_bn, description_en, description_bn, sort_order)
@@ -364,7 +355,7 @@ values ('panel-exec', 'founder', 1, 1, 'Founder', 'প্রতিষ্ঠা�
 on conflict (id) do nothing;
 
 insert into public.team_panels (id, slug, tier, hierarchy_tier, name_en, name_bn, description_en, description_bn, sort_order)
-values ('panel-leads', 'founding-team', 2, 2, 'Founding team (forming)', 'Founding team (তৈরি হচ্ছে)', 'Open founding-partner roles: growth and sales, builder/developer, designer/content and operations. No fixed salary; 30% commission for the first 3 months; written equity/profit-share after 90 days.', 'Founding partner role খোলা আছে: growth ও sales, builder/developer, designer/content আর operations। Fixed salary নেই; প্রথম 3 মাস 30% commission; 90 দিন পর লিখিত equity/profit-share।', 2)
+values ('panel-leads', 'founding-team', 2, 2, 'Founding team (forming)', 'Founding team (তৈরি হচ্ছে)', 'Open founding-partner roles: growth and sales, builder/developer, designer/content and operations. No fixed salary; 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.', 'Founding partner role খোলা আছে: growth ও sales, builder/developer, designer/content আর operations। Fixed salary নেই; প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share।', 2)
 on conflict (id) do nothing;
 
 insert into public.team_panels (id, slug, tier, hierarchy_tier, name_en, name_bn, description_en, description_bn, sort_order)
@@ -372,7 +363,7 @@ values ('panel-builders', 'the-base', 3, 3, 'The base', 'Base', 'Open to everyon
 on conflict (id) do nothing;
 
 insert into public.team_members (id, panel_id, tier, name_en, name_bn, role_en, role_bn, stage_badge_en, stage_badge_bn, focus_en, focus_bn, bio_en, bio_bn, avatar_url, initials, profile_slug, linkedin_url, x_url, github_url, is_founder, sort_order)
-values ('member-hadi', 'panel-exec', 1, 'Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদী', 'Founder', 'প্রতিষ্ঠাতা', 'Founder · Day 0', 'প্রতিষ্ঠাতা · Day 0', 'Building the founding team and the base', 'Founding team আর base তৈরি করা', 'Founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: the founding team is being formed first, client work brings in revenue, and an open user base will decide what product gets built.', 'বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর খোলা user base-ই ঠিক করবে কোন product বানানো হবে।', '/abdullah-al-hadi.jpg', 'AH', 'abdullah-al-hadi', '', 'https://x.com/futurebuildersv', '', true, 1)
+values ('member-hadi', 'panel-exec', 1, 'Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদি', 'Founder', 'প্রতিষ্ঠাতা', 'Founder · Day 0', 'প্রতিষ্ঠাতা · Day 0', 'Building the founding team and the base', 'Founding team আর base তৈরি করা', 'Founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: the founding team is being formed first, client work will bring in revenue, and an open user base will decide what product gets built.', 'বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর খোলা user base-ই ঠিক করবে কোন product বানানো হবে।', '/abdullah-al-hadi.jpg', 'AH', 'abdullah-al-hadi', '', '', '', true, 1)
 on conflict (id) do nothing;
 
 insert into public.ventures (id, slug, name_en, name_bn, one_liner_en, one_liner_bn, description_en, description_bn, category_en, category_bn, status, traction_metric_en, traction_metric_bn, distribution_channel_en, distribution_channel_bn, launch_year, image_url, website_url, featured, sort_order)
@@ -382,3 +373,16 @@ on conflict (id) do nothing;
 insert into public.ventures (id, slug, name_en, name_bn, one_liner_en, one_liner_bn, description_en, description_bn, category_en, category_bn, status, traction_metric_en, traction_metric_bn, distribution_channel_en, distribution_channel_bn, launch_year, image_url, website_url, featured, sort_order)
 values ('venture-signaldesk', 'signaldesk-aio', 'SignalDesk AIO', 'সিগন্যালডেস্ক এআইও', 'An idea we are exploring: checking how clearly AI search tools understand a business.', 'একটা idea নিয়ে ভাবছি: AI search tool একটা business-কে কতটা পরিষ্কারভাবে বোঝে তা যাচাই করা।', 'Still an idea in validation, not a launched product. We are checking whether business owners care enough about how AI search tools describe them to use a checker for it.', 'এখনো validation-এ থাকা idea, launch হওয়া product নয়। যাচাই করছি business owner-রা AI search tool তাদের কীভাবে বর্ণনা করে তা নিয়ে সত্যিই যত্নশীল কিনা।', 'Idea in validation', 'Validation-এ থাকা idea', 'stealth', 'Not launched yet — exploring', 'এখনো launch হয়নি — exploring', 'Would be tested first with founders and sellers in the FBVS base', 'আগে FBVS base-এর founder আর seller-দের দিয়ে test করা হবে', '—', '', '', true, 2)
 on conflict (id) do nothing;
+
+-- Verification: exactly the policies above should be listed
+-- (public SELECT + admin write on the 5 content tables,
+-- admin-only on applications / sprint_applications).
+select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+  from pg_policies
+ where schemaname = 'public'
+   and tablename in ('site_settings', 'studio_blocks', 'team_panels',
+                     'team_members', 'ventures', 'applications',
+                     'sprint_applications')
+ order by tablename, policyname;
+
+commit;

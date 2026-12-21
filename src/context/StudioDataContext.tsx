@@ -29,12 +29,27 @@ const LEGACY_STORAGE_KEYS = [
   'fbv_studio_cms_v4',
 ];
 
-type ContentTable =
+export type ContentTable =
   | 'site_settings'
   | 'studio_blocks'
   | 'team_panels'
   | 'team_members'
   | 'ventures';
+
+/**
+ * Per-table hydrate outcome. 'supabase' = live rows loaded, saves OK.
+ * 'seed' = load failed/empty and built-in seed is showing — CMS saves
+ * for that table are BLOCKED so seed can never overwrite live data.
+ * 'local' = Supabase not configured, localStorage mode, saves OK.
+ * 'pending' = initial load not finished yet, saves blocked.
+ */
+export type TableLoadStatus = 'pending' | 'supabase' | 'seed' | 'local';
+
+const ALL_TABLES: ContentTable[] = [
+  'site_settings', 'studio_blocks', 'team_panels', 'team_members', 'ventures',
+];
+const pendingStatus = (): Record<ContentTable, TableLoadStatus> =>
+  Object.fromEntries(ALL_TABLES.map((t) => [t, 'pending'])) as Record<ContentTable, TableLoadStatus>;
 
 /**
  * Columns that exist in the live database (verified against the
@@ -54,7 +69,7 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
     'hero_image_alt_en', 'hero_image_alt_bn', 'hero_card_caption_en',
     'hero_card_caption_bn', 'hero_card_sub_en', 'hero_card_sub_bn',
     'contact_email', 'location_en', 'location_bn', 'founder_quote_en',
-    'founder_quote_bn', 'linkedin_url', 'x_url', 'github_url', 'facebook_url',
+    'founder_quote_bn', 'linkedin_url', 'github_url', 'facebook_url',
     'instagram_url', 'youtube_url', 'facebook_group_url',
     'whatsapp_community_url', 'discord_url',
     'enable_internal_form', 'external_form_url', 'base_form_url',
@@ -75,7 +90,7 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
     'id', 'panel_id', 'tier', 'name_en', 'name_bn', 'role_en', 'role_bn',
     'stage_badge_en', 'stage_badge_bn', 'focus_en', 'focus_bn', 'bio_en',
     'bio_bn', 'avatar_url', 'initials', 'profile_slug', 'linkedin_url',
-    'x_url', 'github_url', 'is_founder', 'sort_order',
+    'github_url', 'is_founder', 'sort_order',
   ],
   ventures: [
     'id', 'slug', 'name_en', 'name_bn', 'one_liner_en', 'one_liner_bn',
@@ -108,7 +123,11 @@ function isEmptyValue(value: unknown): boolean {
 function stripLegacyKeys<T extends Record<string, unknown>>(row: T): T {
   const next = { ...row };
   for (const key of Object.keys(next)) {
-    if (key.startsWith('telegram_bot') || key === 'telegram_chat_id') {
+    // telegram_*: dropped live columns, never send. x_url: X account
+    // unconfirmed — column may still exist in DB, but it is never
+    // shown in admin, never sent, and must not crash a save when a
+    // hydrated row still carries a value.
+    if (key.startsWith('telegram_') || key === 'x_url') {
       delete next[key];
     }
   }
@@ -117,6 +136,16 @@ function stripLegacyKeys<T extends Record<string, unknown>>(row: T): T {
 
 function sanitizeSettings(settings: SiteSettings): SiteSettings {
   return stripLegacyKeys(settings as unknown as Record<string, unknown>) as unknown as SiteSettings;
+}
+
+function sanitizeMembers(members: TeamMember[]): TeamMember[] {
+  return members.map((m) => {
+    const clean = stripLegacyKeys(
+      m as unknown as Record<string, unknown>,
+    ) as unknown as TeamMember;
+    // DB FK is ON DELETE SET NULL; normalize null -> '' for the UI.
+    return { ...clean, panel_id: clean.panel_id ?? '' };
+  });
 }
 
 /**
@@ -133,7 +162,8 @@ function prepareRow(table: ContentTable, row: Record<string, unknown>): Record<s
     const inAllowlist = allowed.has(key);
     const inLiveDb = !known || known.has(key);
     if (inAllowlist && inLiveDb) {
-      out[key] = value;
+      // '' locally means "no panel"; the FK column needs real null.
+      out[key] = table === 'team_members' && key === 'panel_id' && value === '' ? null : value;
     } else if (!isEmptyValue(value)) {
       throw new Error(
         inAllowlist
@@ -153,6 +183,17 @@ interface StudioDataContextValue {
   loading: boolean;
   sourceMode: DataSourceMode;
   syncNotice: string | null;
+  /** Per-table hydrate outcome (see TableLoadStatus). */
+  tableStatus: Record<ContentTable, TableLoadStatus>;
+  /** Tables showing seed fallback because live load failed/was empty. */
+  failedTables: ContentTable[];
+  /** Tables whose CMS saves are currently blocked (seed/pending). */
+  blockedTables: ContentTable[];
+  /** True when any table's saves are blocked. */
+  savesBlocked: boolean;
+  isTableSaveBlocked: (table: ContentTable) => boolean;
+  /** Re-run hydrate; unblocks tables that load successfully this time. */
+  retryLoad: () => Promise<void>;
   refreshData: () => Promise<void>;
   updateSiteSettings: (next: SiteSettings) => Promise<void>;
   upsertStudioBlock: (block: StudioBlock) => Promise<void>;
@@ -193,9 +234,11 @@ function loadLocalDataset(): StudioDataset {
       team_panels: Array.isArray(parsed.team_panels)
         ? parsed.team_panels
         : SEED_STUDIO_DATA.team_panels,
-      team_members: Array.isArray(parsed.team_members)
-        ? parsed.team_members
-        : SEED_STUDIO_DATA.team_members,
+      team_members: sanitizeMembers(
+        Array.isArray(parsed.team_members)
+          ? parsed.team_members
+          : SEED_STUDIO_DATA.team_members,
+      ),
       ventures: Array.isArray(parsed.ventures) ? parsed.ventures : SEED_STUDIO_DATA.ventures,
     };
   } catch {
@@ -210,7 +253,7 @@ function saveLocalDataset(dataset: StudioDataset): void {
       site_settings: sanitizeSettings(dataset.site_settings),
       studio_blocks: dataset.studio_blocks,
       team_panels: dataset.team_panels,
-      team_members: dataset.team_members,
+      team_members: sanitizeMembers(dataset.team_members),
       ventures: dataset.ventures,
     };
     window.localStorage.setItem(LOCAL_CMS_STORAGE_KEY, JSON.stringify(safe));
@@ -226,10 +269,27 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const [loading, setLoading] = useState<boolean>(true);
   const [sourceMode, setSourceMode] = useState<DataSourceMode>('local');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [tableStatus, setTableStatus] =
+    useState<Record<ContentTable, TableLoadStatus>>(pendingStatus);
   const dataRef = useRef(data);
   dataRef.current = data;
+  const tableStatusRef = useRef(tableStatus);
+  tableStatusRef.current = tableStatus;
+  // Mutations (and hydrate) run one at a time through this chain, so an
+  // optimistic rollback can only ever undo its own change — it can
+  // never clobber a later mutation that already applied on top.
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queueRef.current.then(task, task);
+    queueRef.current = run.catch(() => undefined);
+    return run;
+  }, []);
 
-  const hydrateData = useCallback(async () => {
+  // Serialized with mutations: a refresh can never land mid-save and
+  // resurrect pre-save rows over an optimistic update.
+  const hydrateData = useCallback(
+    () =>
+      enqueue(async () => {
     setLoading(true);
     setSyncNotice(null);
     purgeLegacyStorage();
@@ -238,6 +298,11 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       await new Promise((resolve) => window.setTimeout(resolve, 220));
       setData(loadLocalDataset());
       setSourceMode('local');
+      setTableStatus(
+        Object.fromEntries(ALL_TABLES.map((t) => [t, 'local'])) as Record<
+          ContentTable, TableLoadStatus
+        >,
+      );
       setLoading(false);
       return;
     }
@@ -261,14 +326,27 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         ['team_members', membersRes],
         ['ventures', venturesRes],
       ];
-      const failed: string[] = [];
+      const failed: ContentTable[] = [];
+      const status = pendingStatus();
       for (const [table, res] of results) {
-        if (res.error) {
+        const rows = Array.isArray(res.data) ? res.data : null;
+        // site_settings with no row = seed fallback (blocked); an empty
+        // list table is a valid live state (0 rows), not a fallback.
+        const fellBack =
+          Boolean(res.error) || rows === null || (table === 'site_settings' && rows.length === 0);
+        if (fellBack) {
           failed.push(table);
-        } else if (Array.isArray(res.data) && res.data.length > 0) {
-          knownColumns.set(table, new Set(Object.keys(res.data[0] as object)));
+          status[table] = 'seed';
+        } else {
+          status[table] = 'supabase';
+        }
+        if (!res.error && rows && rows.length > 0) {
+          knownColumns.set(table, new Set(Object.keys(rows[0] as object)));
+        } else if (!res.error) {
+          knownColumns.delete(table);
         }
       }
+      setTableStatus(status);
 
       // Fall back per-table to the honest seed, never to a stale cache.
       const hydrated: StudioDataset = {
@@ -287,10 +365,11 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
           !panelsRes.error && Array.isArray(panelsRes.data)
             ? (panelsRes.data as TeamPanel[])
             : SEED_STUDIO_DATA.team_panels,
-        team_members:
+        team_members: sanitizeMembers(
           !membersRes.error && Array.isArray(membersRes.data)
             ? (membersRes.data as TeamMember[])
             : SEED_STUDIO_DATA.team_members,
+        ),
         ventures:
           !venturesRes.error && Array.isArray(venturesRes.data)
             ? (venturesRes.data as Venture[])
@@ -303,27 +382,35 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
         setSourceMode('local');
         setSyncNotice(
           'Could not load live content from Supabase, so the built-in Day-0 copy is showing. ' +
-            'Check the connection and table setup, then refresh.',
+            'CMS saves are blocked until live content loads — check the connection and table setup, then retry.',
         );
       } else {
         setSourceMode('supabase');
         if (failed.length > 0) {
           setSyncNotice(
             `Some live content failed to load (${failed.join(', ')}); ` +
-              'built-in Day-0 copy is showing for those sections.',
+              'built-in Day-0 copy is showing for those sections and CMS saves for them are blocked until a retry succeeds.',
           );
         }
       }
     } catch {
       setData(SEED_STUDIO_DATA);
       setSourceMode('local');
+      setTableStatus(
+        Object.fromEntries(ALL_TABLES.map((t) => [t, 'seed'])) as Record<
+          ContentTable, TableLoadStatus
+        >,
+      );
       setSyncNotice(
-        'Supabase is unreachable, so the built-in Day-0 copy is showing instead of live content.',
+        'Supabase is unreachable, so the built-in Day-0 copy is showing instead of live content. ' +
+          'CMS saves are blocked until live content loads — retry when the connection is back.',
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+      }),
+    [enqueue],
+  );
 
   useEffect(() => {
     void hydrateData();
@@ -335,44 +422,72 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   }, [hydrateData]);
 
   /**
-   * Optimistic local update with rollback: if the Supabase write fails,
-   * the previous dataset is restored and the error is rethrown so the
-   * admin UI can toast it instead of pretending the save worked.
+   * Optimistic local update with rollback, serialized through the
+   * mutation queue: the optimistic apply, the Supabase write and any
+   * rollback all happen inside this mutation's queue slot, so a
+   * rollback restores exactly the state before this change and cannot
+   * clobber a later mutation. Blocked tables (seed fallback / load
+   * pending while Supabase is configured) throw before anything
+   * changes locally.
    */
   const mutate = useCallback(
-    async (
+    (
+      table: ContentTable,
       updater: (prev: StudioDataset) => StudioDataset,
       write: (() => Promise<{ error: { message: string } | null }>) | null,
       label: string,
-    ) => {
-      const prev = dataRef.current;
-      const next = updater(prev);
-      setData(next);
-      dataRef.current = next;
-      saveLocalDataset(next);
-      if (!write) return;
-      try {
-        const { error } = await write();
-        if (error) throw new Error(error.message);
-      } catch (err) {
-        setData(prev);
-        dataRef.current = prev;
-        saveLocalDataset(prev);
-        const message = err instanceof Error ? err.message : String(err);
-        throw new Error(`${label} failed and was rolled back: ${message}`);
-      }
-    },
-    [],
+    ) =>
+      enqueue(async () => {
+        if (isSupabaseConfigured && tableStatusRef.current[table] !== 'supabase') {
+          throw new Error(
+            `${label} blocked: live ${table} content has not loaded from Supabase ` +
+              `(status: ${tableStatusRef.current[table]}), so saving now could overwrite live data with built-in copy. ` +
+              'Retry loading first; if it keeps failing, check the Supabase connection/table setup.',
+          );
+        }
+        const prev = dataRef.current;
+        const next = updater(prev);
+        setData(next);
+        dataRef.current = next;
+        saveLocalDataset(next);
+        if (!write) return;
+        try {
+          const { error } = await write();
+          if (error) throw new Error(error.message);
+        } catch (err) {
+          setData(prev);
+          dataRef.current = prev;
+          saveLocalDataset(prev);
+          const message = err instanceof Error ? err.message : String(err);
+          throw new Error(`${label} failed and was rolled back: ${message}`);
+        }
+      }),
+    [enqueue],
   );
 
   const upsert = useCallback(
     (table: ContentTable, row: Record<string, unknown>) => {
       if (!isSupabaseConfigured || !supabase) return null;
       // prepareRow throws before any optimistic change is committed by
-      // the caller awaiting this — callers build `write` first.
+      // the caller awaiting this — callers build `write` first. This is
+      // also the clear error for a form URL saved before its column
+      // exists in the live DB.
       const prepared = prepareRow(table, row);
       const client = supabase;
-      return async () => client.from(table).upsert(prepared);
+      return async () => {
+        const { data, error } = await client.from(table).upsert(prepared).select('id');
+        if (!error && (!data || data.length === 0)) {
+          return {
+            error: {
+              message:
+                `Supabase accepted the ${table} save but changed 0 rows ` +
+                '(row-level security silently no-ops for a non-admin session). ' +
+                'Sign in as the admin and try again.',
+            },
+          };
+        }
+        return { error };
+      };
     },
     [],
   );
@@ -380,14 +495,29 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const remove = useCallback((table: ContentTable, id: string) => {
     if (!isSupabaseConfigured || !supabase) return null;
     const client = supabase;
-    return async () => client.from(table).delete().eq('id', id);
+    return async () => {
+      // .select('id') is essential: without it an RLS-blocked delete
+      // returns success with 0 rows affected and the row reappears on
+      // next load while the admin thinks it was deleted.
+      const { data, error } = await client.from(table).delete().eq('id', id).select('id');
+      if (!error && (!data || data.length === 0)) {
+        return {
+          error: {
+            message:
+              `Delete changed 0 rows in ${table} — the row was already gone, ` +
+              'or row-level security blocked it (sign in as the admin). Nothing was deleted.',
+          },
+        };
+      }
+      return { error };
+    };
   }, []);
 
   const updateSiteSettings = useCallback(
     async (next: SiteSettings) => {
       const clean = sanitizeSettings(next);
       const write = upsert('site_settings', clean as unknown as Record<string, unknown>);
-      await mutate((prev) => ({ ...prev, site_settings: clean }), write, 'Site settings save');
+      await mutate('site_settings', (prev) => ({ ...prev, site_settings: clean }), write, 'Site settings save');
     },
     [mutate, upsert],
   );
@@ -396,6 +526,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     async (block: StudioBlock) => {
       const write = upsert('studio_blocks', block as unknown as Record<string, unknown>);
       await mutate(
+        'studio_blocks',
         (prev) => ({
           ...prev,
           studio_blocks: (
@@ -414,6 +545,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const deleteStudioBlock = useCallback(
     async (id: string) => {
       await mutate(
+        'studio_blocks',
         (prev) => ({ ...prev, studio_blocks: prev.studio_blocks.filter((b) => b.id !== id) }),
         remove('studio_blocks', id),
         'Block delete',
@@ -426,6 +558,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     async (venture: Venture) => {
       const write = upsert('ventures', venture as unknown as Record<string, unknown>);
       await mutate(
+        'ventures',
         (prev) => ({
           ...prev,
           ventures: (
@@ -444,6 +577,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const deleteVenture = useCallback(
     async (id: string) => {
       await mutate(
+        'ventures',
         (prev) => ({ ...prev, ventures: prev.ventures.filter((v) => v.id !== id) }),
         remove('ventures', id),
         'Venture delete',
@@ -456,6 +590,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     async (panel: TeamPanel) => {
       const write = upsert('team_panels', panel as unknown as Record<string, unknown>);
       await mutate(
+        'team_panels',
         (prev) => ({
           ...prev,
           team_panels: (
@@ -474,7 +609,17 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const deleteTeamPanel = useCallback(
     async (id: string) => {
       await mutate(
-        (prev) => ({ ...prev, team_panels: prev.team_panels.filter((p) => p.id !== id) }),
+        'team_panels',
+        // Schema: team_members.panel_id REFERENCES team_panels(id)
+        // ON DELETE SET NULL — mirror that locally so members of the
+        // deleted panel show as panel-less, exactly as a reload would.
+        (prev) => ({
+          ...prev,
+          team_panels: prev.team_panels.filter((p) => p.id !== id),
+          team_members: prev.team_members.map((m) =>
+            m.panel_id === id ? { ...m, panel_id: '' } : m,
+          ),
+        }),
         remove('team_panels', id),
         'Panel delete',
       );
@@ -486,6 +631,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     async (member: TeamMember) => {
       const write = upsert('team_members', member as unknown as Record<string, unknown>);
       await mutate(
+        'team_members',
         (prev) => ({
           ...prev,
           team_members: (
@@ -504,6 +650,7 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
   const deleteTeamMember = useCallback(
     async (id: string) => {
       await mutate(
+        'team_members',
         (prev) => ({ ...prev, team_members: prev.team_members.filter((m) => m.id !== id) }),
         remove('team_members', id),
         'Member delete',
@@ -521,7 +668,36 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
     }
     setData(SEED_STUDIO_DATA);
     dataRef.current = SEED_STUDIO_DATA;
+    if (isSupabaseConfigured) {
+      // Seed is now showing while live data exists: block every save
+      // until a retry reloads live rows, so seed cannot overwrite them.
+      setTableStatus(
+        Object.fromEntries(ALL_TABLES.map((t) => [t, 'seed'])) as Record<
+          ContentTable, TableLoadStatus
+        >,
+      );
+      setSyncNotice(
+        'Local copy reset to built-in Day-0 copy. CMS saves are blocked until live content is reloaded.',
+      );
+    }
   }, []);
+
+  const failedTables = useMemo(
+    () => ALL_TABLES.filter((t) => tableStatus[t] === 'seed'),
+    [tableStatus],
+  );
+  const blockedTables = useMemo(
+    () =>
+      isSupabaseConfigured
+        ? ALL_TABLES.filter((t) => tableStatus[t] !== 'supabase')
+        : [],
+    [tableStatus],
+  );
+  const isTableSaveBlocked = useCallback(
+    (table: ContentTable) =>
+      isSupabaseConfigured && tableStatusRef.current[table] !== 'supabase',
+    [],
+  );
 
   const value = useMemo<StudioDataContextValue>(
     () => ({
@@ -529,6 +705,12 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       loading,
       sourceMode,
       syncNotice,
+      tableStatus,
+      failedTables,
+      blockedTables,
+      savesBlocked: blockedTables.length > 0,
+      isTableSaveBlocked,
+      retryLoad: hydrateData,
       refreshData: hydrateData,
       updateSiteSettings,
       upsertStudioBlock,
@@ -546,6 +728,10 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       loading,
       sourceMode,
       syncNotice,
+      tableStatus,
+      failedTables,
+      blockedTables,
+      isTableSaveBlocked,
       hydrateData,
       updateSiteSettings,
       upsertStudioBlock,

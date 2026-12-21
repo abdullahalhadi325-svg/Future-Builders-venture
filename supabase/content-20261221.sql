@@ -1,18 +1,26 @@
 -- FBVS live-content migration, 2026-12-21
 -- =====================================================================
--- Run ONCE in the Supabase SQL editor (as the project owner) to replace
--- the old inflated copy in the live CMS with the honest Day-0 copy that
--- matches src/data/seedData.ts. This only updates content rows and adds
--- the three Google-Form URL columns; it does not change RLS policies
--- (run supabase/setup.sql for the security model) and does not touch
--- applications / sprint_applications data.
+-- CANONICAL RUN ORDER: RUN THIS ONE LIVE. setup.sql is fresh-install
+-- reference only, do not run on live DB.
+-- (Fresh install only: setup.sql on an empty DB first, then this file.
+-- Live DB: this file only — RLS is already fixed live and this file
+-- does not touch policies, applications or sprint_applications data.)
 --
--- Deliberately NOT overwritten, so values set in the admin survive:
--- base_form_url / client_form_url / partner_form_url / external_form_url
--- (fill the form URLs in the admin after creating the Google Forms).
--- Cleared because they pointed at accounts/channels that do not exist:
--- linkedin, youtube, facebook group, whatsapp community, telegram
--- channel and discord URLs.
+-- Whole file runs in one transaction: any failed assertion below rolls
+-- everything back. Expected rows must already exist (site_settings
+-- 'primary', the known studio_blocks / team_panels / ventures ids and
+-- founder team_members 'member-hadi'); studio_blocks rows outside the
+-- known id list are deactivated (is_active = false), never deleted.
+-- team_members and ventures rows are never deleted.
+--
+-- Form URLs: native Google Forms are set below (base / client /
+-- partner). apps_script_form_endpoint is preserved if already set and
+-- is never hardcoded here. Legacy external_form_url and x_url (X is
+-- unconfirmed) are cleared. LinkedIn / YouTube / Facebook group /
+-- WhatsApp community / Discord URLs are cleared because those
+-- accounts/channels do not exist yet.
+
+begin;
 
 alter table public.site_settings add column if not exists base_form_url text;
 alter table public.site_settings add column if not exists client_form_url text;
@@ -27,16 +35,29 @@ alter table public.site_settings add column if not exists hero_card_caption_bn t
 alter table public.site_settings add column if not exists hero_card_sub_en text;
 alter table public.site_settings add column if not exists hero_card_sub_bn text;
 alter table public.site_settings add column if not exists discord_url text;
+alter table public.site_settings add column if not exists external_form_url text;
+alter table public.site_settings add column if not exists x_url text;
+alter table public.team_members add column if not exists x_url text;
 
--- Null out legacy bot-token values if those columns still exist
--- (site_settings is publicly readable). setup.sql drops the columns.
+
+-- Rowcount assertions: abort (rolling back the whole transaction) if
+-- any expected row is missing, instead of silently updating nothing.
 do $$
+declare
+  n integer;
 begin
-  if exists (select 1 from information_schema.columns
-             where table_schema = 'public' and table_name = 'site_settings'
-               and column_name = 'telegram_bot_token') then
-    execute 'update public.site_settings set telegram_bot_token = null, telegram_chat_id = null';
-  end if;
+  select count(*) into n from public.site_settings where id = 'primary';
+  if n <> 1 then raise exception 'expected 1 site_settings row id=primary, found %', n; end if;
+  select count(*) into n from public.studio_blocks where id in ('metric-1', 'metric-2', 'metric-3', 'metric-4', 'thesis-1', 'thesis-2', 'thesis-3', 'engine-1', 'engine-2', 'engine-3', 'engine-4', 'track-ai-systems', 'track-distribution', 'track-fullstack', 'track-b2b-partner');
+  if n <> 15 then raise exception 'expected 15 known studio_blocks rows, found %', n; end if;
+  select count(*) into n from public.team_panels
+   where id in ('panel-exec', 'panel-leads', 'panel-builders');
+  if n <> 3 then raise exception 'expected 3 team_panels rows, found %', n; end if;
+  select count(*) into n from public.team_members where id = 'member-hadi';
+  if n <> 1 then raise exception 'expected 1 team_members row id=member-hadi, found %', n; end if;
+  select count(*) into n from public.ventures
+   where id in ('venture-kothaflow', 'venture-signaldesk');
+  if n <> 2 then raise exception 'expected 2 ventures rows, found %', n; end if;
 end $$;
 
 update public.site_settings set
@@ -48,7 +69,7 @@ update public.site_settings set
   tagline_bn = 'Day 0 থেকে শুরু করা venture studio — আগে team, তারপর product।',
   hero_headline_en = 'We''re building the team before the product.',
   hero_headline_bn = 'Product-এর আগে আমরা team বানাচ্ছি।',
-  hero_subheadline_en = 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. We take client work to earn revenue, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.',
+  hero_subheadline_en = 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Client work will bring in revenue, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.',
   hero_subheadline_bn = 'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।',
   cta_label_en = 'Apply as a founding partner',
   cta_label_bn = 'Founding partner হিসেবে আবেদন করুন',
@@ -60,9 +81,9 @@ update public.site_settings set
   secondary_cta_href = '#ecosystem',
   hero_image_url = '/abdullah-al-hadi.jpg',
   hero_image_alt_en = 'Abdullah Al Hadi, founder of FBVS',
-  hero_image_alt_bn = 'আব্দুল্লাহ আল হাদী, FBVS-এর প্রতিষ্ঠাতা',
+  hero_image_alt_bn = 'আব্দুল্লাহ আল হাদি, FBVS-এর প্রতিষ্ঠাতা',
   hero_card_caption_en = 'Abdullah Al Hadi',
-  hero_card_caption_bn = 'আব্দুল্লাহ আল হাদী',
+  hero_card_caption_bn = 'আব্দুল্লাহ আল হাদি',
   hero_card_sub_en = 'Founder, FBVS',
   hero_card_sub_bn = 'প্রতিষ্ঠাতা, FBVS',
   contact_email = 'fbventure.contact@gmail.com',
@@ -71,16 +92,22 @@ update public.site_settings set
   founder_quote_en = 'I would rather build the right team and listen to real people first than launch a product nobody asked for.',
   founder_quote_bn = 'কেউ চায়নি এমন product launch করার চেয়ে আমি আগে সঠিক team বানাতে আর আসল মানুষের কথা শুনতে চাই।',
   linkedin_url = '',
-  x_url = 'https://x.com/futurebuildersv',
+  x_url = '',
   github_url = 'https://github.com/futurebuildersvs',
   facebook_url = 'https://www.facebook.com/share/1AQhZvKXAo/',
   instagram_url = 'https://instagram.com/futurebuildersvs',
   youtube_url = '',
   facebook_group_url = '',
   whatsapp_community_url = '',
-  telegram_channel_url = '',
   discord_url = '',
   enable_internal_form = false,
+  external_form_url = '',
+  base_form_url = 'https://forms.gle/CZDzQeM6WkaoAEop9',
+  client_form_url = 'https://forms.gle/HQAXSaPUdvKYJrCTA',
+  partner_form_url = 'https://forms.gle/aZXcNrCi86mERcjTA',
+  -- Preserve an already-set endpoint; only normalise empty to null.
+  -- No endpoint value is hardcoded in this file.
+  apps_script_form_endpoint = nullif(apps_script_form_endpoint, ''),
   footer_b2b_label_en = 'Have work for us? Talk to FBVS',
   footer_b2b_label_bn = 'কাজ দিতে চান? FBVS-এর সাথে কথা বলুন',
   footer_b2b_url = 'mailto:fbventure.contact@gmail.com?subject=Client%20work%20inquiry%20-%20FBVS'
@@ -151,10 +178,10 @@ update public.studio_blocks set
   step_number = '04',
   kicker_en = 'Revenue',
   kicker_bn = 'Revenue',
-  title_en = 'Client work pays the bills',
+  title_en = 'Client work will pay the bills',
   title_bn = 'Client-এর কাজেই revenue',
-  body_en = 'We take client work to earn revenue. It funds the studio; it is not the main purpose.',
-  body_bn = 'Revenue-এর জন্য আমরা client-এর কাজ নিই। এটা studio চালায়, কিন্তু এটাই মূল উদ্দেশ্য নয়।',
+  body_en = 'Client work will bring in revenue. It will fund the studio; it is not the main purpose.',
+  body_bn = 'Client-এর কাজ থেকে revenue আসবে। সেটাই studio চালাবে, কিন্তু এটাই মূল উদ্দেশ্য নয়।',
   metric_value = 'Revenue',
   metric_unit_en = 'Client work, honestly labelled',
   metric_unit_bn = 'Client work, সোজাসাপ্টা বলা',
@@ -178,8 +205,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["We take client work and charge for it", "That revenue keeps the studio running", "The goal is our own products, built with the base", "We say this plainly instead of dressing it up"]'::jsonb,
-  deliverables_bn = '["আমরা client-এর কাজ নিই এবং তার জন্য charge করি", "সেই revenue দিয়েই studio চলে", "লক্ষ্য আমাদের নিজেদের product, base-এর সাথে বানানো", "এটা সাজিয়ে না বলে সোজাসাপ্টা বলি"]'::jsonb,
+  deliverables_en = '["We will take client work and charge for it", "That revenue will keep the studio running", "The goal is our own products, built with the base", "We say this plainly instead of dressing it up"]'::jsonb,
+  deliverables_bn = '["আমরা client-এর কাজ নেব এবং তার জন্য charge করব", "সেই revenue দিয়েই studio চলবে", "লক্ষ্য আমাদের নিজেদের product, base-এর সাথে বানানো", "এটা সাজিয়ে না বলে সোজাসাপ্টা বলি"]'::jsonb,
   duration_en = null,
   duration_bn = null,
   sort_order = 10,
@@ -253,13 +280,13 @@ update public.studio_blocks set
   kicker_bn = 'ধাপ 2',
   title_en = 'Earn revenue, grow the base',
   title_bn = 'Revenue আনা, base বড় করা',
-  body_en = 'Client work brings in revenue while the open base grows alongside it — clients, sellers, founders, community members and ordinary people.',
-  body_bn = 'Client-এর কাজ থেকে revenue আসে, আর পাশাপাশি খোলা base বড় হয় — client, seller, founder, community-র মানুষ, সাধারণ মানুষ সবাই।',
+  body_en = 'Client work will bring in revenue while the open base grows alongside it — clients, sellers, founders, community members and ordinary people.',
+  body_bn = 'Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি খোলা base বড় হয় — client, seller, founder, community-র মানুষ, সাধারণ মানুষ সবাই।',
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["Client work is taken and charged for", "The base stays open to everyone", "Free utilities only where they genuinely help", "People join because it is useful, not because of ads"]'::jsonb,
-  deliverables_bn = '["Client-এর কাজ নেওয়া হয়, charge করা হয়", "Base সবার জন্য খোলা থাকে", "Free utility শুধু যেখানে সত্যিই কাজে লাগে", "মানুষ যোগ দেয় কাজে লাগে বলে, ads দেখে নয়"]'::jsonb,
+  deliverables_en = '["Client work will be taken and charged for", "The base stays open to everyone", "Free utilities only where they genuinely help", "People join because it is useful, not because of ads"]'::jsonb,
+  deliverables_bn = '["Client-এর কাজ নেওয়া হবে, charge করা হবে", "Base সবার জন্য খোলা থাকে", "Free utility শুধু যেখানে সত্যিই কাজে লাগে", "মানুষ যোগ দেয় কাজে লাগে বলে, ads দেখে নয়"]'::jsonb,
   duration_en = 'Ongoing',
   duration_bn = 'চলমান',
   sort_order = 21,
@@ -298,8 +325,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["Launch to the base first", "Near-zero ad spend", "Feedback keeps coming from real users", "Revenue shared with the founding team as agreed in writing"]'::jsonb,
-  deliverables_bn = '["আগে base-এর কাছেই launch", "Ads-এ খরচ প্রায় শূন্য", "আসল user-দের কাছ থেকে feedback আসতে থাকে", "লিখিত চুক্তি অনুযায়ী founding team-এর সাথে revenue ভাগ হয়"]'::jsonb,
+  deliverables_en = '["Launch to the base first", "Near-zero ad spend", "Feedback keeps coming from real users", "Revenue will be shared with the founding team as agreed in writing"]'::jsonb,
+  deliverables_bn = '["আগে base-এর কাছেই launch", "Ads-এ খরচ প্রায় শূন্য", "আসল user-দের কাছ থেকে feedback আসতে থাকে", "লিখিত চুক্তি অনুযায়ী founding team-এর সাথে revenue ভাগ হবে"]'::jsonb,
   duration_en = 'When it works',
   duration_bn = 'কাজ করলে',
   sort_order = 23,
@@ -318,8 +345,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb,
-  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb,
+  deliverables_en = '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb,
+  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb,
   duration_en = 'Founding partner',
   duration_bn = 'Founding partner',
   sort_order = 30,
@@ -338,8 +365,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb,
-  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb,
+  deliverables_en = '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb,
+  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb,
   duration_en = 'Founding partner',
   duration_bn = 'Founding partner',
   sort_order = 31,
@@ -358,8 +385,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb,
-  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb,
+  deliverables_en = '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb,
+  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb,
   duration_en = 'Founding partner',
   duration_bn = 'Founding partner',
   sort_order = 32,
@@ -378,8 +405,8 @@ update public.studio_blocks set
   metric_value = null,
   metric_unit_en = null,
   metric_unit_bn = null,
-  deliverables_en = '["No fixed salary", "30% commission for the first 3 months", "Written equity / profit-share after 90 days"]'::jsonb,
-  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাস 30% commission", "90 দিন পর লিখিত equity / profit-share"]'::jsonb,
+  deliverables_en = '["No fixed salary", "30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days"]'::jsonb,
+  deliverables_bn = '["Fixed salary নেই", "প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share"]'::jsonb,
   duration_en = 'Founding partner',
   duration_bn = 'Founding partner',
   sort_order = 33,
@@ -403,8 +430,8 @@ update public.team_panels set
   hierarchy_tier = 2,
   name_en = 'Founding team (forming)',
   name_bn = 'Founding team (তৈরি হচ্ছে)',
-  description_en = 'Open founding-partner roles: growth and sales, builder/developer, designer/content and operations. No fixed salary; 30% commission for the first 3 months; written equity/profit-share after 90 days.',
-  description_bn = 'Founding partner role খোলা আছে: growth ও sales, builder/developer, designer/content আর operations। Fixed salary নেই; প্রথম 3 মাস 30% commission; 90 দিন পর লিখিত equity/profit-share।',
+  description_en = 'Open founding-partner roles: growth and sales, builder/developer, designer/content and operations. No fixed salary; 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
+  description_bn = 'Founding partner role খোলা আছে: growth ও sales, builder/developer, designer/content আর operations। Fixed salary নেই; প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
   sort_order = 2
 where id = 'panel-leads';
 
@@ -423,20 +450,20 @@ update public.team_members set
   panel_id = 'panel-exec',
   tier = 1,
   name_en = 'Abdullah Al Hadi',
-  name_bn = 'আব্দুল্লাহ আল হাদী',
+  name_bn = 'আব্দুল্লাহ আল হাদি',
   role_en = 'Founder',
   role_bn = 'প্রতিষ্ঠাতা',
   stage_badge_en = 'Founder · Day 0',
   stage_badge_bn = 'প্রতিষ্ঠাতা · Day 0',
   focus_en = 'Building the founding team and the base',
   focus_bn = 'Founding team আর base তৈরি করা',
-  bio_en = 'Founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: the founding team is being formed first, client work brings in revenue, and an open user base will decide what product gets built.',
+  bio_en = 'Founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: the founding team is being formed first, client work will bring in revenue, and an open user base will decide what product gets built.',
   bio_bn = 'বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর খোলা user base-ই ঠিক করবে কোন product বানানো হবে।',
   avatar_url = '/abdullah-al-hadi.jpg',
   initials = 'AH',
   profile_slug = 'abdullah-al-hadi',
   linkedin_url = '',
-  x_url = 'https://x.com/futurebuildersv',
+  x_url = '',
   github_url = '',
   is_founder = true,
   sort_order = 1
@@ -485,3 +512,32 @@ update public.ventures set
   featured = true,
   sort_order = 2
 where id = 'venture-signaldesk';
+
+-- Deactivate (never delete) any studio_blocks row this file does not
+-- know about, so stale inflated blocks cannot stay visible.
+update public.studio_blocks
+   set is_active = false
+ where id not in ('metric-1', 'metric-2', 'metric-3', 'metric-4', 'thesis-1', 'thesis-2', 'thesis-3', 'engine-1', 'engine-2', 'engine-3', 'engine-4', 'track-ai-systems', 'track-distribution', 'track-fullstack', 'track-b2b-partner');
+
+-- Post-update assertions before committing.
+do $$
+declare
+  n integer;
+begin
+  select count(*) into n from public.site_settings
+   where id = 'primary'
+     and base_form_url = 'https://forms.gle/CZDzQeM6WkaoAEop9'
+     and client_form_url = 'https://forms.gle/HQAXSaPUdvKYJrCTA'
+     and partner_form_url = 'https://forms.gle/aZXcNrCi86mERcjTA'
+     and coalesce(external_form_url, '') = ''
+     and coalesce(x_url, '') = '';
+  if n <> 1 then raise exception 'site_settings form/x_url post-check failed (rows=%)', n; end if;
+  select count(*) into n from public.studio_blocks
+   where id in ('metric-1', 'metric-2', 'metric-3', 'metric-4', 'thesis-1', 'thesis-2', 'thesis-3', 'engine-1', 'engine-2', 'engine-3', 'engine-4', 'track-ai-systems', 'track-distribution', 'track-fullstack', 'track-b2b-partner') and is_active = true;
+  if n <> 15 then raise exception 'expected 15 active known studio_blocks, found %', n; end if;
+  select count(*) into n from public.team_members
+   where id = 'member-hadi' and coalesce(x_url, '') = '';
+  if n <> 1 then raise exception 'founder row post-check failed (rows=%)', n; end if;
+end $$;
+
+commit;

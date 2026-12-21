@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -20,7 +20,7 @@ import type { Venture, VentureStatus } from '../types/studio';
  * Updated CMS copy passes through untouched.
  */
 const OUTDATED_WORDING =
-  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও/i;
+  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও|p[a]ys (our|the) bills|br[i]ngs? in revenue|e[a]rn revenue|comm[i]ssion on sales|হাদ[ী]|x[.]com|revenue আ[স]ে|revenue আ[স]ছে|খরচ চ[ল]ে/i;
 
 function plainText(value: string | undefined | null, fallback: string): string {
   const text = (value ?? '').trim();
@@ -30,7 +30,7 @@ function plainText(value: string | undefined | null, fallback: string): string {
 const HERO_HEADLINE_EN = "We're building the team before the product.";
 const HERO_HEADLINE_BN = 'Product-এর আগে আমরা team বানাচ্ছি।';
 const HERO_SUB_EN =
-  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. We take client work to earn revenue, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.';
+  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Client work will pay the bills, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.';
 const HERO_SUB_BN =
   'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
 
@@ -38,7 +38,7 @@ const HERO_SUB_BN =
 const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
   building: { en: 'Exploring', bn: 'খতিয়ে দেখা হচ্ছে' },
   stealth: { en: 'In validation', bn: 'যাচাই চলছে' },
-  live: { en: 'In validation', bn: 'যাচাই চলছে' },
+  live: { en: 'Live', bn: 'Live (চালু)' },
 };
 
 const FACTS = [
@@ -58,8 +58,8 @@ const FACTS = [
   {
     labelEn: 'Revenue',
     labelBn: 'Revenue',
-    valueEn: 'Client work pays the bills',
-    valueBn: 'Client-এর কাজে খরচ চলে',
+    valueEn: 'Client work will pay the bills',
+    valueBn: 'Client-এর কাজে খরচ চলবে',
   },
 ];
 
@@ -68,11 +68,11 @@ const THESIS_CARDS = [
     kickerEn: 'Client work',
     kickerBn: 'Client-এর কাজ',
     titleEn: 'Revenue, not the purpose',
-    titleBn: 'Revenue আসে, কিন্তু এটাই উদ্দেশ্য না',
+    titleBn: 'Revenue আসবে, কিন্তু এটাই উদ্দেশ্য না',
     bodyEn:
-      'We build websites, tools and automation for businesses. That work pays our bills while we build. FBVS exists to build its own products — client work is how we fund getting there.',
+      'We will build websites, tools and automation for businesses. That work will pay the bills while we build. FBVS exists to build its own products — client work is how we will fund getting there.',
     bodyBn:
-      'ব্যবসার জন্য website, tool আর automation বানাই। সেই কাজেই আমাদের খরচ চলে, পাশাপাশি নিজেদের product গড়ি। FBVS-এর উদ্দেশ্য নিজের product বানানো — client-এর কাজ সেখানে পৌঁছানোর খরচ জোগায়।',
+      'ব্যবসার জন্য website, tool আর automation বানাব। সেই কাজেই আমাদের খরচ চলবে, পাশাপাশি নিজেদের product গড়ব। FBVS-এর উদ্দেশ্য নিজের product বানানো — client-এর কাজ সেখানে পৌঁছানোর খরচ জোগাবে।',
   },
   {
     kickerEn: 'The base',
@@ -174,9 +174,9 @@ const FALLBACK_ROLES = [
 ];
 
 const OPEN_ROLES_STATEMENT_EN =
-  'Founding partner roles are open now. No fixed salary at Day 0: 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work.';
+  'Founding partner roles are open now. No fixed salary at Day 0: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
 const OPEN_ROLES_STATEMENT_BN =
-  'Founding partner role এখন খোলা আছে। Day 0-তে fixed salary নেই: প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share।';
+  'Founding partner role এখন খোলা আছে। Day 0-তে fixed salary নেই: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
 
 const CARD_GRADIENTS = [
   'radial-gradient(circle at 18% 12%, rgba(198,255,0,0.16), transparent 55%), linear-gradient(150deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01))',
@@ -187,8 +187,6 @@ const CARD_GRADIENTS = [
 export function HomePage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   const settings = data.site_settings;
   const ventures = data.ventures;
@@ -199,33 +197,18 @@ export function HomePage() {
       'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio'
     ),
     t(
-      'FBVS is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. Client work brings revenue while an open user base — clients, sellers, founders and ordinary people — decides what we build, test and launch.',
-      'FBVS বাংলাদেশে Day 0-তে, প্রতিষ্ঠাতা Abdullah Al Hadi। Client-এর কাজ থেকে revenue আসে, আর সবার জন্য খোলা user base-এর আসল সমস্যাই ঠিক করে আমরা কী বানাব, test করব আর launch করব।'
+      'FBVS is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. Client work will bring in revenue while an open user base — clients, sellers, founders and ordinary people — decides what we build, test and launch.',
+      'FBVS বাংলাদেশে Day 0-তে, প্রতিষ্ঠাতা Abdullah Al Hadi। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base-এর আসল সমস্যাই ঠিক করে আমরা কী বানাব, test করব আর launch করব।'
     ),
-    { path: '/', ogImage: '/abdullah-al-hadi.jpg' }
+    { path: '/' }
   );
 
   const [ventureFilter, setVentureFilter] = useState<'all' | VentureStatus>('all');
   const [selectedVenture, setSelectedVenture] = useState<Venture | null>(null);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Only scroll to a section when explicitly navigated from a nav/CTA click.
-  useEffect(() => {
-    const scrollTarget = (location.state as { scrollTo?: string } | null)?.scrollTo;
-    if (!loading && scrollTarget) {
-      const targetId =
-        scrollTarget === 'apply' || scrollTarget === 'apply-section' || scrollTarget === 'ecosystem'
-          ? 'join'
-          : scrollTarget;
-      const timer = window.setTimeout(() => {
-        document
-          .getElementById(targetId)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        navigate(location.pathname, { replace: true, state: null });
-      }, 90);
-      return () => window.clearTimeout(timer);
-    }
-  }, [loading, location.pathname, location.state, navigate]);
+  // Route-level scrolling (scrollTo state / hash) is owned solely by
+  // App's ScrollToTop; this page only scrolls on its own CTA clicks.
 
   useEffect(() => {
     if (!selectedVenture) return;
@@ -263,6 +246,8 @@ export function HomePage() {
     }
     return counts;
   }, [sortedVentures]);
+
+  const anyLiveVenture = sortedVentures.some((v) => v.status === 'live');
 
   const filteredVentures = useMemo(
     () =>
@@ -363,10 +348,22 @@ export function HomePage() {
         'এটা একটা idea, base-এর মানুষের সাথে খতিয়ে দেখা আর যাচাই করা হচ্ছে। এখনো launch হয়নি। সত্যি test করার মতো কিছু এলে base-এর মানুষই আগে জানবে।'
       )
     ),
-    category: t(
-      plainText(venture.category_en, 'Idea in validation'),
-      plainText(venture.category_bn, 'যাচাই চলছে এমন idea')
-    ),
+    category:
+      venture.status === 'live' &&
+      /validation|exploring|যাচাই|খতিয়ে/i.test(
+        `${venture.category_en ?? ''} ${venture.category_bn ?? ''}`
+      )
+        ? t('Live product', 'Live product')
+        : t(
+            plainText(
+              venture.category_en,
+              venture.status === 'live' ? 'Live product' : 'Idea in validation'
+            ),
+            plainText(
+              venture.category_bn,
+              venture.status === 'live' ? 'Live product' : 'যাচাই চলছে এমন idea'
+            )
+          ),
     status: t(STATUS_LABELS[venture.status].en, STATUS_LABELS[venture.status].bn),
   });
 
@@ -384,7 +381,7 @@ export function HomePage() {
             <div>
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
+                <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
                   {badge}
                 </span>
               </div>
@@ -409,7 +406,7 @@ export function HomePage() {
                 className="btn-lime-sheen group inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
               >
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
-                <span>{t('Join the base', 'Base-এ যোগ দাও')}</span>
+                <span>{t('Join the base', 'Base-এ যোগ দিন')}</span>
                 <ArrowUpRight
                   className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   strokeWidth={2}
@@ -432,10 +429,16 @@ export function HomePage() {
             <div className="obsidian-glass obsidian-glass-rim flex h-full flex-col overflow-hidden rounded-2xl p-2.5">
               <div className="relative flex-1 overflow-hidden rounded-xl">
                 <img
-                  src="/abdullah-al-hadi.jpg"
+                  src={plainText(settings.hero_image_url, '/abdullah-al-hadi.jpg')}
                   alt={t(
-                    'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)',
-                    'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                    plainText(
+                      settings.hero_image_alt_en,
+                      'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
+                    ),
+                    plainText(
+                      settings.hero_image_alt_bn,
+                      'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
+                    )
                   )}
                   className="aspect-[16/10] w-full object-cover object-top lg:aspect-auto lg:h-full"
                 />
@@ -446,10 +449,16 @@ export function HomePage() {
                 <div className="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <p className="font-display text-base font-semibold text-[#F5F5F7]">
-                      Abdullah Al Hadi
+                      {t(
+                        plainText(settings.hero_card_caption_en, 'Abdullah Al Hadi'),
+                        plainText(settings.hero_card_caption_bn, 'আব্দুল্লাহ আল হাদি')
+                      )}
                     </p>
                     <p className="mt-0.5 font-mono text-xs text-zinc-300">
-                      {t('Founder, FBVS · Bangladesh', 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')}
+                      {t(
+                        plainText(settings.hero_card_sub_en, 'Founder, FBVS · Bangladesh'),
+                        plainText(settings.hero_card_sub_bn, 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')
+                      )}
                     </p>
                   </div>
                   <Link
@@ -491,13 +500,13 @@ export function HomePage() {
           <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
             {lang === 'bn' ? (
               <>
-                Client-এর কাজে খরচ চলে।{' '}
+                Client-এর কাজে খরচ চলবে।{' '}
                 <em className="italic-accent font-normal text-[#C6FF00] italic">Base</em> ঠিক করে
                 product।
               </>
             ) : (
               <>
-                Client work pays the bills. The{' '}
+                Client work will pay the bills. The{' '}
                 <em className="italic-accent font-normal text-[#C6FF00] italic">base</em> decides
                 the product.
               </>
@@ -546,8 +555,8 @@ export function HomePage() {
             }`}
           >
             {t(
-              'Client work runs alongside all of this — it is the revenue that keeps FBVS alive while the team and the base are built.',
-              'এর পাশাপাশি client-এর কাজ চলতে থাকে — সেই revenue দিয়েই team আর base গড়ার সময়টা FBVS টিকে থাকে।'
+              'Client work will run alongside all of this — it is the revenue that will keep FBVS alive while the team and the base are built.',
+              'এর পাশাপাশি client-এর কাজ চলবে — সেই revenue দিয়েই team আর base গড়ার সময়টা FBVS চলবে।'
             )}
           </p>
         </Reveal>
@@ -556,7 +565,7 @@ export function HomePage() {
           {STEPS.map((step, idx) => (
             <Reveal key={step.titleEn} delay={idx * 0.05}>
               <li className="obsidian-glass obsidian-glass-rim h-full rounded-2xl p-6">
-                <p className="font-mono text-xs text-zinc-500 tabular-nums">
+                <p className="font-mono text-xs text-zinc-400 tabular-nums">
                   {String(idx + 1).padStart(2, '0')}
                 </p>
                 <h3 className="mt-3 font-display text-lg font-semibold tracking-tight text-[#F5F5F7]">
@@ -587,21 +596,28 @@ export function HomePage() {
                 {t('Ideas we are exploring', 'যেসব idea খতিয়ে দেখছি')}
               </p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
-                {t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+                {anyLiveVenture
+                  ? t('Ideas, and what is live', 'Idea, আর যা live আছে')
+                  : t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
               </h2>
               <p
                 className={`mt-4 text-sm text-zinc-400 sm:text-base ${
                   lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-7'
                 }`}
               >
-                {t(
-                  'These are ideas being explored or validated with people in the base — not launched products. If one survives testing, the base hears about it first.',
-                  'এগুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা idea — launch হওয়া product না। কোনোটা test-এ টিকে গেলে base-এর মানুষই আগে জানবে।'
-                )}
+                {anyLiveVenture
+                  ? t(
+                      'Each one is labelled honestly: exploring, in validation, or live. The base tests first and hears about launches before anyone else.',
+                      'প্রতিটাই সোজাসাপটা লেখা আছে: খতিয়ে দেখা হচ্ছে, যাচাই চলছে, অথবা live। Base-ই আগে test করে, launch-এর খবরও সবার আগে পায়।'
+                    )
+                  : t(
+                      'These are ideas being explored or validated with people in the base — not launched products. If one survives testing, the base hears about it first.',
+                      'এগুলো base-এর মানুষের সাথে খতিয়ে দেখা বা যাচাই করা idea — launch হওয়া product না। কোনোটা test-এ টিকে গেলে base-এর মানুষই আগে জানবে।'
+                    )}
               </p>
             </div>
 
-            {sortedVentures.length > 0 && (
+            {sortedVentures.length > 2 && statusCounts.size > 1 && (
               <div
                 role="group"
                 aria-label={t('Filter ideas by stage', 'পর্যায় অনুযায়ী idea বাছুন')}
@@ -669,7 +685,7 @@ export function HomePage() {
                       <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
                         {text.name}
                       </h3>
-                      <p className="mt-1 font-mono text-xs text-zinc-500">{text.category}</p>
+                      <p className="mt-1 font-mono text-xs text-zinc-400">{text.category}</p>
                       <p
                         className={`mt-3 flex-1 text-sm text-zinc-400 ${
                           lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
@@ -715,7 +731,7 @@ export function HomePage() {
                 onClick={(e) => { e.preventDefault(); goToDoor('base'); }}
                 className="btn-liquid-glass mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
               >
-                <span>{t('Join the base', 'Base-এ যোগ দাও')}</span>
+                <span>{t('Join the base', 'Base-এ যোগ দিন')}</span>
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </a>
             </div>
@@ -783,7 +799,7 @@ export function HomePage() {
                 <p className="font-editorial text-lg leading-relaxed font-medium text-[#F5F5F7]">
                   &ldquo;{founderQuote}&rdquo;
                 </p>
-                <cite className="mt-2 block font-mono text-xs text-zinc-500 not-italic">
+                <cite className="mt-2 block font-mono text-xs text-zinc-400 not-italic">
                   Abdullah Al Hadi · {t('Founder, FBVS', 'প্রতিষ্ঠাতা, FBVS')}
                 </cite>
               </blockquote>
@@ -876,7 +892,7 @@ export function HomePage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => setSelectedVenture(null)}
-            className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#050505]/85 p-4 backdrop-blur-lg sm:items-center"
+            className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#050505]/85 p-4 backdrop-blur-sm sm:items-center sm:backdrop-blur-lg"
           >
             <motion.div
               key="venture-panel"
@@ -905,7 +921,7 @@ export function HomePage() {
                         >
                           {text.name}
                         </h2>
-                        <p className="mt-1 font-mono text-xs text-zinc-500">{text.category}</p>
+                        <p className="mt-1 font-mono text-xs text-zinc-400">{text.category}</p>
                       </div>
                       <button
                         ref={modalCloseRef}
@@ -938,7 +954,7 @@ export function HomePage() {
                         onClick={(e) => { e.preventDefault(); setSelectedVenture(null); window.setTimeout(() => goToDoor('base'), 60); }}
                         className="btn-lime-sheen inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
                       >
-                        <span>{t('Join the base to test it first', 'আগে test করতে base-এ যোগ দাও')}</span>
+                        <span>{t('Join the base to test it first', 'আগে test করতে base-এ যোগ দিন')}</span>
                         <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       </a>
                       <button

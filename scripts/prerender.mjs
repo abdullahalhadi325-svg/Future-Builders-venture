@@ -113,13 +113,13 @@ const routes = [
     path: '/join',
     title: 'Join FBVS | Founding Partner Roles, Bangladesh',
     description:
-      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission for the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
+      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('Join FBVS', '/join')],
     body: `<header><h1>Join Future Builders Venture Studio (FBVS)</h1><p>${DEFINITION}</p></header><main>
       <section><h2>How can I join FBVS?</h2><p>FBVS is recruiting founding partners while the team is being built. Email <a href="mailto:fbventure.contact@gmail.com">fbventure.contact@gmail.com</a> with who you are, what you can own, and how much time you can genuinely give.</p></section>
-      <section><h2>What are the founding partner terms?</h2><p>No fixed salary at this Day-0 stage. 30% commission for the first 3 months, then written equity/profit-share after 90 days. Only apply if that works for you.</p></section>
+      <section><h2>What are the founding partner terms?</h2><p>No fixed salary at this Day-0 stage: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Only apply if that works for you.</p></section>
       <section><h2>Who should apply?</h2><p>People who can own growth and distribution, sales, operations, or product building, and who want to build from Day-0 rather than join a finished company.</p></section>
       ${nav}</main>`,
   },
@@ -141,7 +141,10 @@ const routes = [
 const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 
 function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return s
+    .replace(/&/g, () => '&amp;')
+    .replace(/"/g, () => '&quot;')
+    .replace(/</g, () => '&lt;');
 }
 
 function render(route) {
@@ -152,58 +155,82 @@ function render(route) {
     null,
     2
   )
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
+    .replace(/</g, () => '\\u003c')
+    .replace(/>/g, () => '\\u003e')
+    .replace(/&/g, () => '\\u0026');
+  // Replacer functions everywhere: a string replacement would interpret
+  // "$&" / "$'" etc. inside route/CMS-style content as substitution
+  // patterns and corrupt the output.
   let html = template;
-  html = html.replace(/<html lang="[^"]*"/, `<html lang="${route.lang}"`);
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(route.title)}</title>`);
+  html = html.replace(/<html lang="[^"]*"/, () => `<html lang="${route.lang}"`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(route.title)}</title>`);
   html = html.replace(
     /<meta name="description" content="[^"]*" \/>/,
-    `<meta name="description" content="${esc(route.description)}" />`
+    () => `<meta name="description" content="${esc(route.description)}" />`
   );
   html = html.replace(
     /<link rel="canonical" href="[^"]*" \/>/,
-    `<link rel="canonical" href="${url}" />`
+    () => `<link rel="canonical" href="${url}" />`
   );
+  // Assert the two identity tags really landed; a template change that
+  // breaks these patterns must fail the build, not ship wrong SEO.
+  if (!html.includes(`<title>${esc(route.title)}</title>`)) {
+    throw new Error(`prerender ${route.path}: <title> was not replaced`);
+  }
+  if (!html.includes(`<link rel="canonical" href="${url}" />`)) {
+    throw new Error(`prerender ${route.path}: canonical was not replaced`);
+  }
   // hreflang alternates exist only for the home (en) <-> /bn pair.
   // Every other route must not claim the home page as its alternate.
   if (route.path !== '/bn') {
-    html = html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '');
+    html = html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, () => '');
   }
   html = html.replace(
     /<meta property="og:image" content="[^"]*" \/>/,
-    `<meta property="og:image" content="${ORIGIN}/og-image.png" />`
+    () => `<meta property="og:image" content="${ORIGIN}/og-image.png" />`
   );
   html = html.replace(
     /<meta name="twitter:image" content="[^"]*" \/>/,
-    `<meta name="twitter:image" content="${ORIGIN}/og-image.png" />`
+    () => `<meta name="twitter:image" content="${ORIGIN}/og-image.png" />`
   );
-  html = html.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${route.ogType}" />`);
-  html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`);
-  html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(route.title)}" />`);
+  html = html.replace(
+    /<meta property="og:type" content="[^"]*" \/>/,
+    () => `<meta property="og:type" content="${route.ogType}" />`
+  );
+  html = html.replace(
+    /<meta property="og:url" content="[^"]*" \/>/,
+    () => `<meta property="og:url" content="${url}" />`
+  );
+  html = html.replace(
+    /<meta property="og:title" content="[^"]*" \/>/,
+    () => `<meta property="og:title" content="${esc(route.title)}" />`
+  );
   html = html.replace(
     /<meta property="og:description" content="[^"]*" \/>/,
-    `<meta property="og:description" content="${esc(route.description)}" />`
+    () => `<meta property="og:description" content="${esc(route.description)}" />`
   );
   html = html.replace(
     /<meta name="twitter:title" content="[^"]*" \/>/,
-    `<meta name="twitter:title" content="${esc(route.title)}" />`
+    () => `<meta name="twitter:title" content="${esc(route.title)}" />`
   );
   html = html.replace(
     /<meta name="twitter:description" content="[^"]*" \/>/,
-    `<meta name="twitter:description" content="${esc(route.description)}" />`
+    () => `<meta name="twitter:description" content="${esc(route.description)}" />`
   );
   if (route.lang === 'bn') {
-    html = html.replace(/<meta property="og:locale" content="[^"]*" \/>/, '<meta property="og:locale" content="bn_BD" />');
+    html = html.replace(
+      /<meta property="og:locale" content="[^"]*" \/>/,
+      () => '<meta property="og:locale" content="bn_BD" />'
+    );
   }
   html = html.replace(
     /<!--SEO_JSONLD_START-->[\s\S]*?<!--SEO_JSONLD_END-->/,
-    `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
+    () =>
+      `<!--SEO_JSONLD_START-->\n    <script type="application/ld+json">\n${jsonLd}\n    </script>\n    <!--SEO_JSONLD_END-->`
   );
   html = html.replace(
     /<!--SEO_STATIC_START-->[\s\S]*?<!--SEO_STATIC_END-->/,
-    `<!--SEO_STATIC_START-->\n${route.body}\n      <!--SEO_STATIC_END-->`
+    () => `<!--SEO_STATIC_START-->\n${route.body}\n      <!--SEO_STATIC_END-->`
   );
   return html;
 }
@@ -227,7 +254,7 @@ const notFound = render({
   body: `<header><h1>Page not found</h1><p>This page does not exist on Future Builders Venture Studio (FBVS).</p></header><main>${nav}</main>`,
 }).replace(
   /<meta name="robots" content="[^"]*" \/>/,
-  '<meta name="robots" content="noindex, follow" />'
+  () => '<meta name="robots" content="noindex, follow" />'
 );
 fs.writeFileSync(path.join(dist, '404.html'), notFound);
 console.log('prerendered /404.html');
