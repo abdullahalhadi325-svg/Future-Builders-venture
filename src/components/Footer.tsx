@@ -120,8 +120,8 @@ export function Footer() {
               }`}
             >
               {t(
-                'Day 0 in Bangladesh. We are building the founding team and an open user base first, and client work will pay the bills while we build.',
-                'বাংলাদেশে Day 0। আগে founding team আর সবার জন্য খোলা user base গড়ছি, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
+                'Bangladesh. We are building the founding team and an open user base first, and client work will pay the bills while we build.',
+                'বাংলাদেশে FBVS। আগে founding team আর সবার জন্য খোলা user base গড়ছি, পাশাপাশি client-এর কাজ থেকে revenue আসবে।'
               )}
             </p>
             <p className="mt-2 font-mono text-xs text-zinc-400">

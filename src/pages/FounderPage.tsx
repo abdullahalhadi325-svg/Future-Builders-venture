@@ -53,16 +53,16 @@ const PRINCIPLES = [
     titleEn: 'Honest terms',
     titleBn: 'সৎ শর্ত',
     bodyEn:
-      'No fixed salary at Day 0, said plainly up front. 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
+      'No fixed salary in the founding stage, said plainly up front. 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
     bodyBn:
-      'Day 0-তে fixed salary নেই — এটা শুরুতেই পরিষ্কার করে বলা হয়। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
+      'Founding stage-এ fixed salary নেই — এটা শুরুতেই পরিষ্কার করে বলা হয়। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
   },
 ];
 
 const BIO_EN =
-  'I am Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is at Day 0: I am building the founding team before the product, client work will pay the bills, and I am growing an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We will test inside that base first, then launch through it, instead of burning money on ads.';
+  'I am Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is growing: I am building the founding team before the product, client work will pay the bills, and I am growing an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We will test inside that base first, then launch through it, instead of burning money on ads.';
 const BIO_BN =
-  'আমি Abdullah Al Hadi, বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এখন Day 0-তে: product-এর আগে founding team বানাচ্ছি, client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা একটা user base গড়ছি — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
+  'আমি Abdullah Al Hadi, বাংলাদেশে Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা। FBVS এগিয়ে যাচ্ছে: product-এর আগে founding team বানাচ্ছি, client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা একটা user base গড়ছি — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
 
 export function FounderPage() {
   const { lang, t } = useLanguage();
@@ -77,8 +77,8 @@ export function FounderPage() {
       'Abdullah Al Hadi | প্রতিষ্ঠাতা, Future Builders Venture Studio (FBVS)'
     ),
     t(
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), at Day 0 in Bangladesh — building the founding team and an open user base before the product.',
-      'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশে Day 0-তে, product-এর আগে founding team আর সবার জন্য খোলা user base তৈরি করছেন।'
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), in Bangladesh — building the founding team and an open user base before the product.',
+      'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশে FBVS-তে, product-এর আগে founding team আর সবার জন্য খোলা user base তৈরি করছেন।'
     ),
     { path: '/founder/abdullah-al-hadi' }
   );
@@ -298,7 +298,7 @@ export function FounderPage() {
               <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#F5F5F7]">
                 {anyLiveVenture
                   ? t('Ideas, and what is live', 'Idea, আর যা live আছে')
-                  : t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+                  : t('Growing with 513+ users', '513+ user নিয়ে এগোচ্ছি')}
               </h2>
               <p
                 className={`mt-3 max-w-2xl text-sm text-zinc-400 ${

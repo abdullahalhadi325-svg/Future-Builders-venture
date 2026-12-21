@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const ORIGIN = 'https://future-builders-venture.vercel.app';
 const DEFINITION =
-  'Future Builders Venture Studio (FBVS) is a Day-0 venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.';
+  'Future Builders Venture Studio (FBVS) is a venture studio in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product: a user base open to everyone — clients, community and social users, free-utility users and ordinary people — whose real problems decide what we build, test in closed/beta with that base, and launch through it with near-zero ad spend. Client work is our revenue model, not our main purpose.';
 
 const orgGraph = [
   {
@@ -53,7 +53,7 @@ const orgGraph = [
     email: 'fbventure.contact@gmail.com',
     nationality: { '@type': 'Country', name: 'Bangladesh' },
     description:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a venture studio in Bangladesh building its founding team before its first product.',
   },
 ];
 
@@ -70,14 +70,14 @@ const nav = `<nav><a href="/">Home</a> · <a href="/about">About FBVS</a> · <a 
 const routes = [
   {
     path: '/about',
-    title: 'About FBVS | Day-0 Venture Studio, Bangladesh',
+    title: 'About FBVS | Venture Studio, Bangladesh',
     description:
-      'What Future Builders Venture Studio (FBVS) is and its honest Day-0 stage: founding team first, a user base open to everyone, problems from the base, closed/beta testing, launch through the base. Client work is the revenue model, not the main purpose.',
+      'What Future Builders Venture Studio (FBVS) is and its production stage: founding team first, a user base open to everyone, problems from the base, closed/beta testing, launch through the base. Client work is the revenue model, not the main purpose.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('About FBVS', '/about')],
     body: `<header><h1>About Future Builders Venture Studio (FBVS)</h1><p>${DEFINITION}</p></header><main>
-      <section><h2>What stage is FBVS at?</h2><p>Day-0, as of December 2026: the founding team is being built first. No product has launched yet, and FBVS does not claim clients, revenue, or funding.</p></section>
+      <section><h2>What stage is FBVS at?</h2><p>513+ users, 18 team members and 6 chiefs are already part of FBVS; ventures move from real pain points to closed beta and launch through the base.</p></section>
       <section><h2>Does FBVS take client work?</h2><p>Yes — client work is our revenue model, not our main purpose. The main purpose is building our own products from the problems of a user base that is open to everyone.</p></section>
       <section><h2>Who can join the FBVS base?</h2><p>Everyone: clients, community and social users, free-utility users, and ordinary people. The base is not limited to clients or any one group — its real problems decide what FBVS builds.</p></section>
       <section><h2>How does the FBVS model work?</h2><ol><li>Build the founding team first.</li><li>Grow a user base open to everyone.</li><li>Learn the base's real problems.</li><li>Build the product those problems point to.</li><li>Closed/beta testing with the base, then launch through it with near-zero ad spend.</li></ol><p>Ventures are exploring/in validation; nothing is claimed as launched before it is.</p></section>
@@ -88,7 +88,7 @@ const routes = [
     path: '/founder/abdullah-al-hadi',
     title: 'Abdullah Al Hadi | Founder, Future Builders Venture Studio (FBVS)',
     description:
-      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh building its founding team before its first product.',
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a venture studio in Bangladesh building its founding team before its first product.',
     ogType: 'profile',
     lang: 'en',
     extraGraph: [
@@ -102,7 +102,7 @@ const routes = [
       },
       breadcrumb('Abdullah Al Hadi', '/founder/abdullah-al-hadi'),
     ],
-    body: `<header><img src="/abdullah-al-hadi.jpg" alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)" width="400" height="400" /><h1>Abdullah Al Hadi — Founder of FBVS</h1><p>Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 venture studio in Bangladesh.</p></header><main>
+    body: `<header><img src="/abdullah-al-hadi.jpg" alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)" width="400" height="400" /><h1>Abdullah Al Hadi — Founder of FBVS</h1><p>Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a venture studio in Bangladesh.</p></header><main>
       <section><h2>About Abdullah Al Hadi</h2><p>Abdullah Al Hadi founded Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is building its founding team before the product, then a user base open to everyone whose real problems decide what gets built and tested in closed/beta. Client work is the revenue model, not the main purpose.</p></section>
       ${nav}</main>`,
   },
@@ -113,25 +113,25 @@ const routes = [
     path: '/join',
     title: 'Join FBVS | Founding Partner Roles, Bangladesh',
     description:
-      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Day-0 terms, plainly: no fixed salary, 30% commission for the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
+      'Join Future Builders Venture Studio (FBVS) as a founding partner in Bangladesh. Founding terms, plainly: no fixed salary, 30% commission for the first 3 months, written equity/profit-share after 90 days. Email fbventure.contact@gmail.com.',
     ogType: 'website',
     lang: 'en',
     extraGraph: [breadcrumb('Join FBVS', '/join')],
     body: `<header><h1>Join Future Builders Venture Studio (FBVS)</h1><p>${DEFINITION}</p></header><main>
       <section><h2>How can I join FBVS?</h2><p>FBVS is recruiting founding partners while the team is being built. Email <a href="mailto:fbventure.contact@gmail.com">fbventure.contact@gmail.com</a> with who you are, what you can own, and how much time you can genuinely give.</p></section>
-      <section><h2>What are the founding partner terms?</h2><p>No fixed salary at this Day-0 stage: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Only apply if that works for you.</p></section>
-      <section><h2>Who should apply?</h2><p>People who can own growth and distribution, sales, operations, or product building, and who want to build from Day-0 rather than join a finished company.</p></section>
+      <section><h2>What are the founding partner terms?</h2><p>No fixed salary in the founding stage: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Only apply if that works for you.</p></section>
+      <section><h2>Who should apply?</h2><p>People who can own growth and distribution, sales, operations, or product building, and who want to build with a growing studio rather than join a finished company.</p></section>
       ${nav}</main>`,
   },
   {
     path: '/bn',
-    title: 'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio',
+    title: 'Future Builders Venture Studio (FBVS) | বাংলাদেশের Venture Studio',
     description:
-      'FBVS বাংলাদেশের একটি Day-0 venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team, তারপর সবার জন্য খোলা user base — তাদের আসল সমস্যা থেকেই product। Client work হলো revenue model, মূল উদ্দেশ্য নয়।',
+      'FBVS বাংলাদেশের একটি venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team, তারপর সবার জন্য খোলা user base — তাদের আসল সমস্যা থেকেই product। Client work হলো revenue model, মূল উদ্দেশ্য নয়।',
     ogType: 'website',
     lang: 'bn',
     extraGraph: [breadcrumb('বাংলা', '/bn')],
-    body: `<header><h1>Future Builders Venture Studio (FBVS)</h1><p>Future Builders Venture Studio (FBVS) বাংলাদেশের একটি Day-0 venture studio। প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team গড়া হচ্ছে, product তার পরে। Client work হলো revenue model, মূল উদ্দেশ্য নয়।</p></header><main>
+    body: `<header><h1>Future Builders Venture Studio (FBVS)</h1><p>Future Builders Venture Studio (FBVS) বাংলাদেশের একটি venture studio। প্রতিষ্ঠাতা Abdullah Al Hadi। আগে founding team গড়া হচ্ছে, product তার পরে। Client work হলো revenue model, মূল উদ্দেশ্য নয়।</p></header><main>
       <section><h2>এখন কোন পর্যায়ে আছে?</h2><p>এখন চলছে founding team গড়ার পর্যায়। তারপর সবার জন্য খোলা একটি user base — client, community/social user, free-utility user, সাধারণ মানুষ সবাই। তাদের আসল সমস্যা থেকেই product তৈরি হবে, closed/beta testing-ও সেই base-এর সঙ্গেই, launch-ও base দিয়েই, প্রায় শূন্য ad খরচে। কোনো product এখনো launch হয়নি — venture গুলো exploring/in validation পর্যায়ে আছে।</p></section>
       <section><h2>যোগ দিতে চান?</h2><p>যারা শুরুর দিন থেকে founding partner হিসেবে গড়তে চান, তাদের জন্যই এই সময়টা। <a href="/join">Join FBVS</a> দেখুন, অথবা email করুন: <a href="mailto:fbventure.contact@gmail.com">fbventure.contact@gmail.com</a></p></section>
       ${nav}</main>`,

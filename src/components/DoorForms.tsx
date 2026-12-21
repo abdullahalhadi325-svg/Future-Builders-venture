@@ -354,9 +354,9 @@ const FIELDS: Record<Door, FieldDef[]> = {
     {
       id: 'termsAccepted',
       labelEn:
-        'I understand and accept: no fixed salary at Day 0; 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
+        'I understand and accept: no fixed salary in the founding stage; 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
       labelBn:
-        'আমি বুঝেছি এবং মেনে নিচ্ছি: Day 0-তে fixed salary নেই; প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
+        'আমি বুঝেছি এবং মেনে নিচ্ছি: Founding stage-এ fixed salary নেই; প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share।',
       type: 'checkbox',
       required: true,
     },
@@ -376,8 +376,8 @@ const DOOR_META: Record<
       'সবার জন্য খোলা, একদম free। আপনি কে, কোন সমস্যায় আছেন সেটা জানান। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
     submitEn: 'Join the base',
     submitBn: 'Base-এ যোগ দিন',
-    successEn: 'You are in the base. When we test something, you will hear it first.',
-    successBn: 'আপনি base-এ যোগ দিয়েছেন। আমরা কিছু test করলে সবার আগে আপনিই জানবেন।',
+    successEn: 'You are in the base — welcome to 513+ users. Next step: we will contact you directly with the number to reach Hadi and everything you need to know.',
+    successBn: 'আপনি base-এ যোগ দিয়েছেন — 513+ user-এর দলে স্বাগতম। পরের ধাপ: form-এর পর সরাসরি যোগাযোগের নম্বর পাবেন, সেখান থেকে সব জানতে পারবেন।',
     privacyEn:
       'Only Hadi sees this: it is saved in his Google Sheet and emailed to abdullahalhadidev@gmail.com, only to reply to you and invite you to tests. No spam, ever.',
     privacyBn:
@@ -403,13 +403,13 @@ const DOOR_META: Record<
     titleEn: 'Founding partner',
     titleBn: 'Founding partner',
     bodyEn:
-      'No fixed salary at Day 0. You earn 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Apply only if that is honestly fine with you.',
+      'No fixed salary in the founding stage. You earn 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Apply only if that is honestly fine with you.',
     bodyBn:
-      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+      'Founding stage-এ fixed salary নেই। প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার উপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
     submitEn: 'Apply as founding partner',
     submitBn: 'Founding partner হিসেবে apply করুন',
-    successEn: 'Application received. If it looks like a fit, we will contact you.',
-    successBn: 'Application পেয়েছি। মানানসই মনে হলে যোগাযোগ করব।',
+    successEn: 'Application received. Next step for chief-level / internal joining: we will share Hadi direct contact number so you can learn everything from him. Also reachable at fbventure.contact@gmail.com.',
+    successBn: 'Application পেয়েছি। Chief-level বা অভ্যন্তরীণ কাজে যুক্ত হতে চাইলে পরের ধাপে form-এর পর সরাসরি যোগাযোগের নম্বর পাবেন, সেখান থেকে সব জানতে পারবেন। Email: fbventure.contact@gmail.com',
     privacyEn:
       'Only Hadi sees this: it is saved in his Google Sheet and emailed to abdullahalhadidev@gmail.com, only to review your application. No spam, ever.',
     privacyBn:

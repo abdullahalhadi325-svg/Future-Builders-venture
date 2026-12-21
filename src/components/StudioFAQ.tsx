@@ -17,8 +17,8 @@ const STUDIO_FAQS: FaqItem[] = [
     id: 'what-is-fbvs',
     qEn: 'What is FBVS, and what stage is it at?',
     qBn: 'FBVS আসলে কী, আর এখন কোন পর্যায়ে আছে?',
-    aEn: 'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. The founding team is being built first, before any product. Nothing has launched yet, and we do not claim clients, revenue or funding we do not have.',
-    aBn: 'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা নেই তা আছে বলে আমরা দাবি করি না।',
+    aEn: 'Future Builders Venture Studio (FBVS) is in Bangladesh, founded by Abdullah Al Hadi. The founding team is being built first, before any product. 513+ users, 18 team members and 6 chiefs are already part of FBVS.',
+    aBn: 'Future Builders Venture Studio (FBVS) বাংলাদেশে FBVS-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। কোনো product-এর আগে founding team তৈরি হচ্ছে। 513+ user, 18 team member আর 6 chief ইতিমধ্যে FBVS-এর অংশ।',
   },
   {
     id: 'agency',
@@ -45,8 +45,8 @@ const STUDIO_FAQS: FaqItem[] = [
     id: 'terms',
     qEn: 'Is there a fixed salary for founding partners?',
     qBn: 'Founding partner-দের কি fixed salary আছে?',
-    aEn: 'No. At Day 0 there is no fixed salary, for anyone. The terms are: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Please apply only if that is honestly fine with you.',
-    aBn: 'না। Day 0-তে কারো জন্যই fixed salary নেই। শর্ত হলো: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+    aEn: 'No. In the founding stage there is no fixed salary, for anyone. The terms are: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days. Please apply only if that is honestly fine with you.',
+    aBn: 'না। Founding stage-এ কারো জন্যই fixed salary নেই। শর্ত হলো: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
   },
   {
     id: 'product-status',
@@ -59,8 +59,8 @@ const STUDIO_FAQS: FaqItem[] = [
     id: 'how-to-join',
     qEn: 'How do I join, hire FBVS, or apply?',
     qBn: 'যোগ দিতে, কাজ দিতে বা apply করতে কী করতে হবে?',
-    aEn: 'There are three doors on this site. Join the base if you want to be part of the community and testing. Use Client work if your business needs a website, a tool or automation. Use Founding partner if you want to build FBVS from Day 0 on the terms above. Each door has a short form right on this site, and you can always email fbventure.contact@gmail.com instead.',
-    aBn: 'এই site-এ তিনটা দরজা আছে। Community আর testing-এর অংশ হতে চাইলে Base-এ যোগ দিন। ব্যবসার জন্য website, tool বা automation লাগলে Client-এর কাজ। উপরের শর্তে Day 0 থেকে FBVS গড়তে চাইলে Founding partner। প্রতিটা দরজায় এই site-এই ছোট একটা form আছে, আর চাইলে fbventure.contact@gmail.com-এ email-ও করতে পারেন।',
+    aEn: 'There are three doors on this site. Join the base if you want to be part of the community and testing. Use Client work if your business needs a website, a tool or automation. Use Founding partner if you want to build FBVS on the terms above. Each door has a short form right on this site, and you can always email fbventure.contact@gmail.com instead.',
+    aBn: 'এই site-এ তিনটা দরজা আছে। Community আর testing-এর অংশ হতে চাইলে Base-এ যোগ দিন। ব্যবসার জন্য website, tool বা automation লাগলে Client-এর কাজ। উপরের শর্তে FBVS গড়তে চাইলে Founding partner। প্রতিটা দরজায় এই site-এই ছোট একটা form আছে, আর চাইলে fbventure.contact@gmail.com-এ email-ও করতে পারেন।',
   },
 ];
 

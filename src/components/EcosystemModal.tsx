@@ -50,9 +50,9 @@ const DOORS: Door[] = [
     titleEn: 'Founding partner',
     titleBn: 'Founding partner',
     bodyEn:
-      'No fixed salary at Day 0. You earn 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work. Apply only if that is honestly fine with you.',
+      'No fixed salary in the founding stage. You earn 30% commission on sales you bring in the first 3 months, and written equity/profit-share after 90 days of real work. Apply only if that is honestly fine with you.',
     bodyBn:
-      'Day 0-তে fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
+      'Founding stage-এ fixed salary নেই। প্রথম 3 মাসে নিজের আনা sales-এর 30% commission, আর 90 দিন সত্যিকারের কাজের পর লিখিত equity/profit-share। এটা মন থেকে মেনে নিতে পারলেই apply করুন।',
     ctaEn: 'Apply as founding partner',
     ctaBn: 'Founding partner হিসেবে apply করুন',
   },

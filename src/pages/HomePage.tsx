@@ -21,19 +21,19 @@ import type { Venture, VentureStatus } from '../types/studio';
  * Updated CMS copy passes through untouched.
  */
 const OUTDATED_WORDING =
-  /coh[o]rt|b2[b]|ch[i]ef|c[e]o|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|চিফ|সিইও|p[a]ys (our|the) bills|br[i]ngs? in revenue|e[a]rn revenue|comm[i]ssion on sales|হাদ[ী]|x[.]com|revenue আ[স]ে|revenue আ[স]ছে|খরচ চ[ল]ে/i;
+  /day.?0|nothing has launched|coh[o]rt|b2[b]|dh[a]ka|wedg[e]|mo[a]t|velocit[y]|startup factor[y]|active la[b]|ঢাকা|কোহর্ট|বিটুবি|p[a]ys (our|the) bills|br[i]ngs? in revenue|e[a]rn revenue|comm[i]ssion on sales|হাদ[ী]|x[.]com|revenue আ[স]ে|revenue আ[স]ছে|খরচ চ[ল]ে/i;
 
 function plainText(value: string | undefined | null, fallback: string): string {
   const text = (value ?? '').trim();
   return text && !OUTDATED_WORDING.test(text) ? text : fallback;
 }
 
-const HERO_HEADLINE_EN = "We're building the team before the product.";
-const HERO_HEADLINE_BN = 'Product-এর আগে আমরা team বানাচ্ছি।';
+const HERO_HEADLINE_EN = "513+ people already build with us.";
+const HERO_HEADLINE_BN = '513+ মানুষ ইতিমধ্যে আমাদের সাথে আছে।';
 const HERO_SUB_EN =
-  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh. Client work will pay the bills, and we are building an open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.';
+  'Future Builders Venture Studio (FBVS) brings together 513+ users, 18 team members and 6 chiefs in Bangladesh. Client work funds the studio, and our open user base — clients, sellers, founders and ordinary people — whose real problems will decide what we build. We test in that base first, then launch through it, instead of burning money on ads.';
 const HERO_SUB_BN =
-  'Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
+  'Future Builders Venture Studio (FBVS)-এ বাংলাদেশের 513+ user, 18 team member আর 6 chief একসাথে আছেন। Client-এর কাজ থেকে revenue আসে, আর আমাদের খোলা user base — client, seller, founder, সাধারণ মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে।';
 
 /** Ventures are ideas being explored or validated — none has launched. */
 const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
@@ -43,25 +43,10 @@ const STATUS_LABELS: Record<VentureStatus, { en: string; bn: string }> = {
 };
 
 const FACTS = [
-  { labelEn: 'Stage', labelBn: 'পর্যায়', valueEn: 'Day 0', valueBn: 'Day 0' },
-  {
-    labelEn: 'Team',
-    labelBn: 'Team',
-    valueEn: 'Founding team forming',
-    valueBn: 'Founding team তৈরি হচ্ছে',
-  },
-  {
-    labelEn: 'The base',
-    labelBn: 'Base',
-    valueEn: 'Open to everyone',
-    valueBn: 'সবার জন্য খোলা',
-  },
-  {
-    labelEn: 'Revenue',
-    labelBn: 'Revenue',
-    valueEn: 'Client work will pay the bills',
-    valueBn: 'Client-এর কাজে খরচ চলবে',
-  },
+  { labelEn: 'Users', labelBn: 'User', valueEn: '513+', valueBn: '513+' },
+  { labelEn: 'Team Members', labelBn: 'Team Member', valueEn: '18', valueBn: '18' },
+  { labelEn: 'Chiefs', labelBn: 'Chief', valueEn: '6', valueBn: '6' },
+  { labelEn: 'Mission', labelBn: 'Mission', valueEn: '1', valueBn: '1' },
 ];
 
 const THESIS_CARDS = [
@@ -175,9 +160,9 @@ const FALLBACK_ROLES = [
 ];
 
 const OPEN_ROLES_STATEMENT_EN =
-  'Founding partner roles are open now. No fixed salary at Day 0: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
+  'Founding partner roles are open now. No fixed salary in the founding stage: 30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.';
 const OPEN_ROLES_STATEMENT_BN =
-  'Founding partner role এখন খোলা আছে। Day 0-তে fixed salary নেই: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
+  'Founding partner role এখন খোলা আছে। Founding stage-এ fixed salary নেই: প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।';
 
 const CARD_GRADIENTS = [
   'radial-gradient(circle at 18% 12%, rgba(198,255,0,0.16), transparent 55%), linear-gradient(150deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01))',
@@ -615,12 +600,12 @@ export function HomePage() {
 
   useSEO(
     t(
-      'Future Builders Venture Studio (FBVS) | Day-0 Venture Studio in Bangladesh',
-      'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio'
+      'Future Builders Venture Studio (FBVS) | Venture Studio in Bangladesh',
+      'Future Builders Venture Studio (FBVS) | বাংলাদেশের Venture Studio'
     ),
     t(
-      'FBVS is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. Client work will bring in revenue while an open user base — clients, sellers, founders and ordinary people — decides what we build, test and launch.',
-      'FBVS বাংলাদেশে Day 0-তে, প্রতিষ্ঠাতা Abdullah Al Hadi। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base-এর আসল সমস্যাই ঠিক করে আমরা কী বানাব, test করব আর launch করব।'
+      'FBVS is in Bangladesh, founded by Abdullah Al Hadi. Client work will bring in revenue while an open user base — clients, sellers, founders and ordinary people — decides what we build, test and launch.',
+      'FBVS বাংলাদেশে FBVS-তে, প্রতিষ্ঠাতা Abdullah Al Hadi। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base-এর আসল সমস্যাই ঠিক করে আমরা কী বানাব, test করব আর launch করব।'
     ),
     { path: '/' }
   );
@@ -716,8 +701,8 @@ export function HomePage() {
   }
 
   const badge = t(
-    plainText(settings.status_badge_en, 'Day 0 · Founding team forming'),
-    plainText(settings.status_badge_bn, 'Day 0 · Founding team তৈরি হচ্ছে')
+    plainText(settings.status_badge_en, '513+ users · Growing every week'),
+    plainText(settings.status_badge_bn, '513+ user · প্রতি সপ্তাহে বাড়ছে')
   );
   const heroHeadline = t(
     plainText(settings.hero_headline_en, HERO_HEADLINE_EN),
@@ -747,10 +732,10 @@ export function HomePage() {
     settings.hero_video_title_bn?.trim() || settings.hero_video_title_en?.trim() || ''
   ).trim();
   const heroVideoCaption = t(
-    settings.hero_video_caption_en?.trim() || 'FBVS at Day 0',
+    settings.hero_video_caption_en?.trim() || 'Inside FBVS',
     settings.hero_video_caption_bn?.trim() ||
       settings.hero_video_caption_en?.trim() ||
-      'Day 0-তে FBVS'
+      'FBVS-এর ভেতরে'
   ).trim();
   const heroRatio = heroVideoRatio(settings.hero_video_ratio);
 
@@ -890,8 +875,8 @@ export function HomePage() {
                   }`}
                 >
                   {t(
-                    'Nothing has launched yet, and we say so plainly. The founding team and the open base come first — three doors are open right now, and each form is short and right on this page.',
-                    'এখনো কিছু launch হয়নি, সেটা আমরা পরিষ্কার করেই বলি। আগে founding team আর সবার জন্য খোলা base — এখন তিনটা দরজাই খোলা, প্রতিটা form ছোট আর এই page-এই আছে।'
+                    'Growing with 513+ users, and we say so plainly. The founding team and the open base come first — three doors are open right now, and each form is short and right on this page.',
+                    '513+ user নিয়ে এগোচ্ছি, সেটা আমরা পরিষ্কার করেই বলি। আগে founding team আর সবার জন্য খোলা base — এখন তিনটা দরজাই খোলা, প্রতিটা form ছোট আর এই page-এই আছে।'
                   )}
                 </p>
                 <div className="mt-auto grid grid-cols-1 gap-2.5 pt-7">
@@ -1047,7 +1032,7 @@ export function HomePage() {
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#F5F5F7] sm:text-4xl">
                 {anyLiveVenture
                   ? t('Ideas, and what is live', 'Idea, আর যা live আছে')
-                  : t('Nothing has launched yet', 'এখনো কিছু launch হয়নি')}
+                  : t('Growing with 513+ users', '513+ user নিয়ে এগোচ্ছি')}
               </h2>
               <p
                 className={`mt-4 text-sm text-zinc-400 sm:text-base ${

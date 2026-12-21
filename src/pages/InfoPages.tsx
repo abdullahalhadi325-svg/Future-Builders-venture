@@ -89,16 +89,16 @@ function InfoLogo() {
 }
 
 const DEFINITION_EN =
-  'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product. Client work will bring in revenue, and an open user base — clients, sellers, founders and ordinary people — will decide what we build, test and launch.';
+  'Future Builders Venture Studio (FBVS) is in Bangladesh, founded by Abdullah Al Hadi. We are building the founding team before the product. Client work will bring in revenue, and an open user base — clients, sellers, founders and ordinary people — will decide what we build, test and launch.';
 const DEFINITION_BN =
-  'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। Product-এর আগে আমরা founding team বানাচ্ছি। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব, test করব আর launch করব।';
+  'Future Builders Venture Studio (FBVS) বাংলাদেশে FBVS-তে আছে, প্রতিষ্ঠাতা Abdullah Al Hadi। Product-এর আগে আমরা founding team বানাচ্ছি। Client-এর কাজ থেকে revenue আসবে, আর সবার জন্য খোলা user base — client, seller, founder, সাধারণ মানুষ — তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব, test করব আর launch করব।';
 
 export function AboutPage() {
   const { lang, t } = useLanguage();
   useSEO(
     t(
-      'About FBVS | Day-0 Venture Studio, Bangladesh',
-      'FBVS সম্পর্কে | বাংলাদেশের Day-0 Venture Studio'
+      'About FBVS | Venture Studio, Bangladesh',
+      'FBVS সম্পর্কে | বাংলাদেশের Venture Studio'
     ),
     t(DEFINITION_EN, DEFINITION_BN),
     { path: '/about' }
@@ -119,8 +119,8 @@ export function AboutPage() {
       <Section heading={t('What stage is FBVS at?', 'FBVS এখন কোন পর্যায়ে আছে?')}>
         <p>
           {t(
-            'Day 0. The founding team is being built first, before any product. Nothing has launched yet, and we do not claim clients, revenue or funding we do not have. The ideas on this site are ideas being explored or validated — labelled that way, not dressed up as launched products.',
-            'Day 0। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা নেই তা আছে বলে আমরা দাবি করি না। এই site-এর idea গুলো খতিয়ে দেখা বা যাচাই করা হচ্ছে — সেভাবেই লেখা আছে, launch হওয়া product সাজিয়ে দেখানো হয়নি।'
+            'FBVS is growing with its people. 18 team members and 6 chiefs build alongside a 513+ user base. 513+ users, 18 team members and 6 chiefs are already part of FBVS. The ideas on this site are ideas being explored or validated — labelled that way, not dressed up as launched products.',
+            'FBVS মানুষকে সাথে নিয়ে বাড়ছে। 18 team member আর 6 chief, 513+ user base-এর পাশাপাশি কাজ করছেন। 513+ user, 18 team member আর 6 chief ইতিমধ্যে FBVS-এর অংশ। এই site-এর idea গুলো খতিয়ে দেখা বা যাচাই করা হচ্ছে — সেভাবেই লেখা আছে, launch হওয়া product সাজিয়ে দেখানো হয়নি।'
           )}
         </p>
       </Section>
@@ -203,8 +203,8 @@ export function JoinPage() {
   useSEO(
     t('Join FBVS | Base, Client Work, Founding Partner', 'FBVS-এ যোগ দিন | Base, Client-এর কাজ, Founding Partner'),
     t(
-      'Three ways into Future Builders Venture Studio (FBVS) at Day 0 in Bangladesh: join the free open base, hire FBVS for client work, or apply as a founding partner.',
-      'বাংলাদেশে Day 0-তে থাকা Future Builders Venture Studio (FBVS)-এ যুক্ত হওয়ার তিনটা উপায়: free খোলা base-এ যোগ দেওয়া, client-এর কাজ দেওয়া, বা founding partner হিসেবে apply করা।'
+      'Three ways into Future Builders Venture Studio (FBVS) in Bangladesh: join the free open base, hire FBVS for client work, or apply as a founding partner.',
+      'বাংলাদেশে FBVS-তে থাকা Future Builders Venture Studio (FBVS)-এ যুক্ত হওয়ার তিনটা উপায়: free খোলা base-এ যোগ দেওয়া, client-এর কাজ দেওয়া, বা founding partner হিসেবে apply করা।'
     ),
     { path: '/join' }
   );
@@ -216,8 +216,8 @@ export function JoinPage() {
     >
       <p className={`max-w-3xl ${lang === 'bn' ? 'font-bangla leading-relaxed' : ''}`}>
         {t(
-          'FBVS is at Day 0 in Bangladesh: the founding team is being built first, client work will bring in revenue, and an open base of clients, sellers, founders and ordinary people will decide what we build. Pick the door that fits you and fill the short form right here.',
-          'FBVS বাংলাদেশে Day 0-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর client, seller, founder, সাধারণ মানুষ — সবার জন্য খোলা base-এর আসল সমস্যাই ঠিক করবে আমরা কী বানাব। যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন।'
+          'FBVS is in Bangladesh: the founding team is being built first, client work will bring in revenue, and an open base of clients, sellers, founders and ordinary people will decide what we build. Pick the door that fits you and fill the short form right here.',
+          'FBVS বাংলাদেশে FBVS-তে: আগে founding team তৈরি হচ্ছে, client-এর কাজ থেকে revenue আসবে, আর client, seller, founder, সাধারণ মানুষ — সবার জন্য খোলা base-এর আসল সমস্যাই ঠিক করবে আমরা কী বানাব। যেটা আপনার জন্য ঠিক, সেই দরজাটা বেছে নিন আর এখানেই ছোট form-টা পূরণ করুন।'
         )}
       </p>
 
@@ -230,7 +230,7 @@ export function JoinPage() {
         )}
       >
         <ul className="list-disc space-y-2 pl-6">
-          <li>{t('No fixed salary at Day 0 — for anyone.', 'Day 0-তে fixed salary নেই — কারো জন্যই না।')}</li>
+          <li>{t('No fixed salary in the founding stage — for anyone.', 'Founding stage-এ fixed salary নেই — কারো জন্যই না।')}</li>
           <li>
             {t(
               '30% commission on the work/sales you bring in during the first 3 months, written equity/profit-share after 90 days.',
@@ -295,15 +295,15 @@ export function BnPage() {
   // the navbar toggle still overrides and sticks.
 
   useSEO(
-    'Future Builders Venture Studio (FBVS) | বাংলাদেশের Day-0 Venture Studio',
+    'Future Builders Venture Studio (FBVS) | বাংলাদেশের Venture Studio',
     DEFINITION_BN,
     { path: '/bn' }
   );
 
   return (
-    <Shell eyebrow="বাংলা · FBVS" title="Product-এর আগে আমরা team বানাচ্ছি।">
+    <Shell eyebrow="বাংলা · FBVS" title="513+ মানুষ ইতিমধ্যে আমাদের সাথে আছে।">
       <p className="max-w-3xl font-bangla leading-relaxed">
-        Future Builders Venture Studio (FBVS) এখন Day 0-তে, বাংলাদেশে। Client-এর কাজ থেকে revenue
+        Future Builders Venture Studio (FBVS) বাংলাদেশে। Client-এর কাজ থেকে revenue
         আসবে, আর পাশাপাশি আমরা একটা খোলা user base বানাচ্ছি — client, seller, founder, সাধারণ
         মানুষ সবাই থাকতে পারবে। তাদের আসল সমস্যাই ঠিক করবে আমরা কী বানাব। আগে সেই base-এর
         ভেতরেই test হবে, তারপর ads-এ টাকা না পুড়িয়ে তাদের দিয়েই launch হবে। প্রতিষ্ঠাতা{' '}
@@ -312,7 +312,7 @@ export function BnPage() {
 
       <Section heading="এখন কোন পর্যায়ে আছি আমরা?">
         <p className="font-bangla leading-relaxed">
-          একদম শুরুতে। কোনো product-এর আগে founding team তৈরি হচ্ছে। এখনো কিছু launch হয়নি, আর যা
+          একদম শুরুতে। কোনো product-এর আগে founding team তৈরি হচ্ছে। 513+ user নিয়ে এগোচ্ছি, আর যা
           নেই তা আছে বলে আমরা দাবি করি না। Site-এ যেসব idea দেখবেন, সেগুলো খতিয়ে দেখা বা যাচাই
           করা হচ্ছে — launch হওয়া product না।
         </p>
@@ -337,7 +337,7 @@ export function BnPage() {
 
       <Section heading="Founding partner হতে চাইলে শর্ত কী?">
         <ul className="list-disc space-y-2 pl-6 font-bangla leading-relaxed">
-          <li>Day 0-তে fixed salary নেই — কারো জন্যই না।</li>
+          <li>Founding stage-এ fixed salary নেই — কারো জন্যই না।</li>
           <li>প্রথম 3 মাসে আপনি যে কাজ/sales আনবেন তার ওপর 30% commission, 90 দিন পর লিখিত equity/profit-share।</li>
           <li>এখন খোলা role: Builder / Developer, Growth / Sales, Designer / Content আর Operations।</li>
         </ul>
@@ -382,8 +382,8 @@ export function NotFoundPage() {
         </h1>
         <p className="mt-4 text-base leading-7 text-zinc-400">
           {t(
-            'Future Builders Venture Studio (FBVS) is at Day 0 in Bangladesh — some pages are still being built, but this one is simply not here.',
-            'Future Builders Venture Studio (FBVS) বাংলাদেশে Day 0-তে — কিছু page এখনো তৈরি হচ্ছে, তবে এই page-টা আসলেই এখানে নেই।'
+            'Future Builders Venture Studio (FBVS) is in Bangladesh — some pages are still being built, but this one is simply not here.',
+            'Future Builders Venture Studio (FBVS) বাংলাদেশে FBVS-তে — কিছু page এখনো তৈরি হচ্ছে, তবে এই page-টা আসলেই এখানে নেই।'
           )}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>${ORIGIN}/</loc>
-${imageEntry(`${ORIGIN}/logo.png`, `${ORG_NAME} logo`, `Logo of ${ORG_NAME}, a Day-0 venture studio in Bangladesh founded by Abdullah Al Hadi.`)}
+${imageEntry(`${ORIGIN}/logo.png`, `${ORG_NAME} logo`, `Logo of ${ORG_NAME}, a venture studio in Bangladesh founded by Abdullah Al Hadi.`)}
 ${imageEntry(`${ORIGIN}/og-image.png`, `${ORG_NAME}`, `${ORG_NAME} — building the founding team before the product, in Bangladesh.`)}${founderEntries}
   </url>
   <url>
