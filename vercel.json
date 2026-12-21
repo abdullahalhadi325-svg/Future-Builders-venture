@@ -1,1 +1,43 @@
-{"headers":[{"headers":[{"key":"Cache-Control","value":"public, max-age=86400"}],"source":"/(.*)\\.(webp|png|jpg|jpeg|svg|woff2)"}],"rewrites":{"afterFiles":[{"destination":"/about/index.html","source":"/about"},{"destination":"/join/index.html","source":"/join"},{"destination":"/bn/index.html","source":"/bn"},{"destination":"/founder/abdullah-al-hadi/index.html","source":"/founder/abdullah-al-hadi"},{"destination":"/index.html","source":"/admin"}],"beforeFiles":[{"destination":"/api/team","source":"/team"},{"destination":"/api/image-sitemap","source":"/image-sitemap.xml"}]}}
+{
+  "rewrites": [
+    {
+      "source": "/team",
+      "destination": "/api/team"
+    },
+    {
+      "source": "/image-sitemap.xml",
+      "destination": "/api/image-sitemap"
+    },
+    {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/join",
+      "destination": "/join/index.html"
+    },
+    {
+      "source": "/bn",
+      "destination": "/bn/index.html"
+    },
+    {
+      "source": "/founder/abdullah-al-hadi",
+      "destination": "/founder/abdullah-al-hadi/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.(webp|png|jpg|jpeg|svg|woff2)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// GET /team (via vercel.json beforeFiles rewrite) — serves the SPA shell
+// GET /team (via vercel.json rewrites array) — serves the SPA shell
 // with CMS teammates prerendered into static HTML + Person schema, so
 // non-JS crawlers (Google, AI search) index every confirmed member's
 // name/role/photo on this one page. React replaces the static content

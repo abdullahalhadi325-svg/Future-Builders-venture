@@ -1,4 +1,4 @@
-// GET /image-sitemap.xml (via vercel.json beforeFiles rewrite) — dynamic
+// GET /image-sitemap.xml (via vercel.json rewrites array) — dynamic
 // image sitemap: logo, founder photo, and every CMS teammate's photo with
 // name/role captions, so member photos can surface in Google Images under
 // their name and FBVS searches. Docs: docs/seo-aeo-geo/README.md

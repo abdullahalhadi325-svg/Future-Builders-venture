@@ -106,19 +106,9 @@ const routes = [
       <section><h2>About Abdullah Al Hadi</h2><p>Abdullah Al Hadi founded Future Builders Venture Studio (FBVS) in Bangladesh. FBVS is building its founding team first, then will use a free utility to learn real pain points from business owners, e-commerce sellers, and startup founders before building an MVP for closed beta. FBVS is not an agency.</p></section>
       ${nav}</main>`,
   },
-  {
-    path: '/team',
-    title: 'Team | Future Builders Venture Studio (FBVS) Bangladesh',
-    description:
-      'The founding team of Future Builders Venture Studio (FBVS) is being built now in Bangladesh. Only confirmed members are listed here, with their real roles.',
-    ogType: 'website',
-    lang: 'en',
-    extraGraph: [breadcrumb('FBVS Team', '/team')],
-    body: `<header><h1>FBVS Team</h1><p>The founding team of Future Builders Venture Studio (FBVS) is being built now in Bangladesh. Only confirmed members are listed here, with their real roles.</p></header><main>
-      <section><h2>Confirmed members</h2><ul><li><a href="/founder/abdullah-al-hadi">Abdullah Al Hadi</a> — Founder, Future Builders Venture Studio (FBVS)</li></ul>
-      <p>New founding partners are added here only after they are confirmed. Interested in joining? See <a href="/join">Join FBVS</a>.</p></section>
-      ${nav}</main>`,
-  },
+  // /team is intentionally NOT prerendered: vercel.json rewrites it to
+  // api/team.mjs (dynamic CMS team SEO). A static dist/team/index.html
+  // would shadow that rewrite — Vercel serves the filesystem first.
   {
     path: '/join',
     title: 'Join FBVS | Founding Partner Roles, Venture Studio Bangladesh',

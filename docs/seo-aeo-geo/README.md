@@ -16,10 +16,10 @@ generic category searches need time and genuine third-party mentions.
 |---|---|---|
 | Identity source of truth | `src/seo/routes.ts` | Canonical name, origin, route meta |
 | Home meta + JSON-LD graph | `index.html` (`SEO_JSONLD` / `SEO_STATIC` markers) | One title/description/canonical/OG set, Organization + WebSite + founder Person |
-| Static prerender shells | `scripts/prerender.mjs` | Per-route HTML for non-JS crawlers: `/about`, `/founder/abdullah-al-hadi`, `/team` (fallback), `/join`, `/bn`, real `404.html` |
+| Static prerender shells | `scripts/prerender.mjs` | Per-route HTML for non-JS crawlers: `/about`, `/founder/abdullah-al-hadi`, `/join`, `/bn`, real `404.html` (`/team` is dynamic, see below — no static shell, it would shadow the function) |
 | Dynamic team page | `api/team.mjs` + `api/_team-seo.mjs` | `/team` rendered at request time from Supabase CMS: every confirmed teammate's name (EN+BN), role, focus, bio, photo + alt text, Person schema, ItemList, Organization `employee` — on the one team page, no per-member page needed |
 | Dynamic image sitemap | `api/image-sitemap.mjs` | `/image-sitemap.xml` with logo, founder, and every teammate photo (name/role/FBVS captions) for Google Images |
-| Routing | `vercel.json` | `beforeFiles` rewrites `/team` → `/api/team`, `/image-sitemap.xml` → `/api/image-sitemap`; `afterFiles` for prerendered routes |
+| Routing | `vercel.json` | `rewrites` **array** (Vercel has no `beforeFiles`/`afterFiles` — that is Next.js and fails deploy validation): `/team` → `/api/team`, `/image-sitemap.xml` → `/api/image-sitemap`, prerendered routes → their `index.html`. Filesystem wins over rewrites, so never ship a static `dist/team/index.html` or `public/image-sitemap.xml` |
 | Crawler access | `public/robots.txt` | Explicit allow: Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Google-Extended, GPTBot, ClaudeBot; `/admin` disallowed; both sitemaps declared |
 | Sitemap | `public/sitemap.xml` | 6 canonical URLs + en/bn hreflang |
 | AI summary file | `public/llms.txt` | Optional, cheap; no measurable ranking effect — keep expectations zero |
