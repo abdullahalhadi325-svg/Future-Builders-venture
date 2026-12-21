@@ -899,19 +899,31 @@ export function FbvsChat() {
   const panelFromTop = pos ? pos.y < window.innerHeight / 3 : false;
   const originX = panelOnLeft ? 'left' : 'right';
   const originY = panelFromTop ? 'top' : 'bottom';
+  // Liquid open/close: panel morphs out of the floating button corner
+  // (clip-path circle + border-radius + slight scale, springy ease).
+  const clipOrigin = `${panelOnLeft ? '8%' : '92%'} ${panelFromTop ? '6%' : '94%'}`;
   const panelAnim = reduceMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : isMobile
-      ? {
-          initial: { opacity: 0, y: 48, scale: 0.99 },
-          animate: { opacity: 1, y: 0, scale: 1 },
-          exit: { opacity: 0, y: 40, scale: 0.99 },
-        }
-      : {
-          initial: { opacity: 0, scale: 0.82, y: panelFromTop ? -14 : 14 },
-          animate: { opacity: 1, scale: 1, y: 0 },
-          exit: { opacity: 0, scale: 0.86, y: panelFromTop ? -10 : 10 },
-        };
+    : {
+        initial: {
+          opacity: 1,
+          clipPath: `circle(4% at ${clipOrigin})`,
+          scale: 0.96,
+          borderRadius: 48,
+        },
+        animate: {
+          opacity: 1,
+          clipPath: `circle(142% at ${clipOrigin})`,
+          scale: 1,
+          borderRadius: isMobile ? 0 : 28,
+        },
+        exit: {
+          opacity: 1,
+          clipPath: `circle(4% at ${clipOrigin})`,
+          scale: 0.96,
+          borderRadius: 48,
+        },
+      };
 
   const timeLabel = (at: number) =>
     new Date(at).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', {
@@ -929,7 +941,7 @@ export function FbvsChat() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[60]">
       <AnimatePresence>
-        {open && !isMobile && (
+        {open && (
           <motion.button
             key="fbvs-chat-backdrop"
             type="button"
@@ -939,29 +951,38 @@ export function FbvsChat() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.2 }}
-            className="pointer-events-auto absolute! inset-0 cursor-default bg-black/25 backdrop-blur-[2px]"
+            style={{ backgroundColor: 'rgba(3,5,3,0.72)' }} className="pointer-events-auto absolute! inset-0 cursor-default"
           />
         )}
         {open && (
           <motion.section
             key="fbvs-chat-panel"
             {...panelAnim}
-            transition={{ duration: reduceMotion ? 0.01 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+            transition={reduceMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 260, damping: 30, mass: 0.9 }}
             role="dialog"
             aria-label={lang === 'bn' ? 'FBVS AI চ্যাট' : 'FBVS AI chat'}
             // NOTE: `absolute!` (important) is required — the unlayered
             // .obsidian-glass { position: relative } in index.css beats
             // Tailwind v4's layered .absolute utility, which left the
             // panel in-flow at the top-left, clipped off-screen.
-            className={`obsidian-glass obsidian-glass-rim pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
+            className={`pointer-events-auto absolute! inset-0 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:inset-x-auto sm:h-[580px] sm:max-h-[calc(100dvh-6rem)] sm:w-[392px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[26px] ${panelOnLeft ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'} ${panelFromTop ? 'sm:top-6 sm:bottom-auto' : 'sm:bottom-6 sm:top-auto'}`}
             style={{
               ...(isMobile && viewportH ? { height: viewportH, maxHeight: viewportH } : {}),
               transformOrigin: `${originX} ${originY}`,
-              background:
-                'radial-gradient(120% 60% at 85% -10%, rgba(198,255,0,0.10) 0%, rgba(198,255,0,0) 55%), linear-gradient(180deg, #16161b 0%, #09090c 100%)',
+              // SOLID panel — no glass/translucency. Inline styles cannot be
+              // overridden by unlayered .obsidian-glass in index.css (the
+              // root cause of the transparent-panel bug on mobile).
+              backgroundColor: '#0a0f0a',
+              backgroundImage:
+                'radial-gradient(120% 50% at 85% -10%, rgba(198,255,0,0.09) 0%, rgba(198,255,0,0) 55%), linear-gradient(180deg, #111711 0%, #0a0f0a 38%, #080b08 100%)',
+              backdropFilter: 'none',
+              WebkitBackdropFilter: 'none',
+              opacity: 1,
+              border: '1px solid rgba(255,255,255,0.09)',
+              boxShadow: '0 30px 80px -20px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.08)',
             }}
           >
-            <header className="relative z-20 flex shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#101014] px-4 pb-3 shadow-[0_10px_24px_-16px_rgba(0,0,0,0.9)] pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-4">
+            <header style={{ backgroundColor: '#0e130e', backdropFilter: 'none' }} className="relative z-20 flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-4 pb-3 shadow-[0_10px_24px_-16px_rgba(0,0,0,0.9)] pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-4">
               {avatar('h-10 w-10')}
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#F5F5F7]">
@@ -994,7 +1015,7 @@ export function FbvsChat() {
             <div
               ref={scrollRef}
               aria-live="polite"
-              className="relative z-0 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 [overflow-anchor:none]"
+              style={{ backgroundColor: '#0a0f0a' }} className="relative z-0 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 [overflow-anchor:none]"
             >
               <div className="flex items-end gap-2">
                 {avatar('h-7 w-7')}
@@ -1063,7 +1084,7 @@ export function FbvsChat() {
                     key={question}
                     type="button"
                     onClick={() => void send(question)}
-                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.035] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border border-white/[0.1] bg-[#161d16] px-3.5 py-2 text-left text-[13px] text-zinc-200 transition-colors hover:border-[#C6FF00]/60 hover:bg-[#C6FF00]/[0.07] hover:text-[#C6FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00] sm:whitespace-normal ${lang === 'bn' ? 'font-bangla' : ''}`}
                   >
                     {question}
                   </button>
@@ -1072,7 +1093,7 @@ export function FbvsChat() {
             )}
 
             <form
-              className="relative z-20 shrink-0 border-t border-white/[0.07] bg-[#0c0c0f] px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3"
+              style={{ backgroundColor: '#0c110c', backdropFilter: 'none' }} className="relative z-20 shrink-0 border-t border-white/[0.07] px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void send(input);
