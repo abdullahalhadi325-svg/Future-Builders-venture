@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudioData } from '../context/StudioDataContext';
 import { useSEO } from '../hooks/useSEO';
@@ -184,6 +184,332 @@ const CARD_GRADIENTS = [
   'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.10), transparent 55%), linear-gradient(180deg, rgba(198,255,0,0.07), rgba(255,255,255,0.01))',
 ];
 
+
+/** Safely pull an 11-char video ID out of watch/shorts/youtu.be/embed/live URLs. */
+function parseYouTubeId(raw: string | undefined | null): string | null {
+  const value = (raw ?? '').trim();
+  if (!value) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(value)) return value;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    try {
+      url = new URL(`https://${value}`);
+    } catch {
+      return null;
+    }
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+  let candidate: string | null = null;
+  if (host === 'youtu.be') {
+    candidate = url.pathname.split('/').filter(Boolean)[0] ?? null;
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (url.pathname === '/watch') {
+      candidate = url.searchParams.get('v');
+    } else {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
+        candidate = parts[1] ?? null;
+      }
+    }
+  }
+  return candidate && /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+}
+
+type HeroVideoRatio = '16:9' | '9:16' | '1:1' | '4:5';
+
+function heroVideoRatio(raw: string | undefined | null): HeroVideoRatio {
+  return raw === '9:16' || raw === '1:1' || raw === '4:5' ? raw : '16:9';
+}
+
+/**
+ * Box size per CMS ratio. Portrait ratios are width-capped (also by
+ * viewport height) and centred, so a 9:16 video never towers over
+ * the hero or overflows a 360px screen.
+ */
+const HERO_VIDEO_BOX: Record<HeroVideoRatio, { aspectRatio: string; width: string }> = {
+  '16:9': { aspectRatio: '16 / 9', width: '100%' },
+  '9:16': { aspectRatio: '9 / 16', width: 'min(100%, 360px, calc(70vh * 9 / 16))' },
+  '1:1': { aspectRatio: '1 / 1', width: 'min(100%, 520px, 70vh)' },
+  '4:5': { aspectRatio: '4 / 5', width: 'min(100%, 460px, calc(70vh * 4 / 5))' },
+};
+
+const YT_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
+
+/**
+ * Hero video that behaves like a native clip, not a YouTube embed:
+ * it autoplays muted + looping when scrolled into view (the iframe
+ * is only mounted then, to save data), pauses out of view, shows no
+ * controls/branding/title, and a tap toggles sound. If autoplay is
+ * blocked (or reduced-motion / data-saver is on) it falls back to
+ * the thumbnail with a subtle play button.
+ */
+function HeroVideo({
+  videoId,
+  ratio,
+  t,
+}: {
+  videoId: string;
+  ratio: HeroVideoRatio;
+  t: (en: string, bn: string) => string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [inView, setInView] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [thumbSrc, setThumbSrc] = useState(
+    `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
+  );
+  // Autoplay is only for people who have not asked the browser to
+  // reduce motion or save data; they get the thumbnail + play button.
+  const [noAutoplay] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        Boolean(
+          (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+            ?.saveData
+        ))
+  );
+  const wantSoundRef = useRef(false);
+  const inViewRef = useRef(false);
+  const blockedRef = useRef(false);
+  blockedRef.current = blocked;
+
+  const command = (func: string) => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args: [] }),
+      YT_EMBED_ORIGIN
+    );
+  };
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.3);
+      },
+      { threshold: [0, 0.3, 0.6] }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    inViewRef.current = inView;
+    if (!inView) {
+      if (mounted && loaded) command('pauseVideo');
+      return;
+    }
+    if (!mounted) {
+      if (!noAutoplay) setMounted(true);
+      return;
+    }
+    if (loaded && !blockedRef.current) command('playVideo');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inView, mounted, loaded, noAutoplay]);
+
+  // Player state arrives via postMessage once we send "listening".
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== YT_EMBED_ORIGIN) return;
+      let data: { event?: string; info?: unknown } | null = null;
+      try {
+        data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      } catch {
+        return;
+      }
+      if (!data) return;
+      if (data.event === 'onReady') {
+        command(wantSoundRef.current ? 'unMute' : 'mute');
+        if (inViewRef.current) command('playVideo');
+      }
+      const state =
+        data.event === 'onStateChange' && typeof data.info === 'number'
+          ? data.info
+          : data.event === 'infoDelivery' &&
+              typeof (data.info as { playerState?: unknown })?.playerState === 'number'
+            ? (data.info as { playerState: number }).playerState
+            : null;
+      if (state === 1 || state === 3) {
+        setPlaying(true);
+        setHasPlayed(true);
+        setBlocked(false);
+      } else if (state === 0) {
+        // Ended despite loop params — restart it ourselves.
+        if (inViewRef.current) command('playVideo');
+      } else if (state === 2) {
+        setPlaying(false);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // If the embed loads but never starts playing in view, autoplay was
+  // blocked: show the thumbnail + play fallback instead of a dead frame.
+  useEffect(() => {
+    if (!loaded || !inView || playing || blocked) return;
+    const timer = window.setTimeout(() => {
+      if (inViewRef.current) setBlocked(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [loaded, inView, playing, blocked]);
+
+  const handleTap = () => {
+    if (!mounted || blocked || noAutoplay) {
+      // Fallback tap is a user gesture, so sound is allowed: play with it.
+      wantSoundRef.current = true;
+      setMuted(false);
+      setBlocked(false);
+      if (!mounted) {
+        setMounted(true);
+      } else if (loaded) {
+        command('unMute');
+        command('playVideo');
+      }
+      return;
+    }
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    wantSoundRef.current = !nextMuted;
+    command(nextMuted ? 'mute' : 'unMute');
+    if (!nextMuted && !playing) command('playVideo');
+  };
+
+  const embedSrc =
+    `${YT_EMBED_ORIGIN}/embed/${videoId}` +
+    `?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3` +
+    `&disablekb=1&playsinline=1&fs=0&loop=1&playlist=${videoId}&enablejsapi=1` +
+    (typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '');
+
+  const showFallback = blocked || (noAutoplay && !mounted);
+
+  return (
+    <div className="obsidian-glass obsidian-glass-rim mx-auto w-full rounded-2xl p-2.5" style={{ width: HERO_VIDEO_BOX[ratio].width, maxWidth: '100%' }}>
+      <div
+        ref={boxRef}
+        className="relative overflow-hidden rounded-xl bg-black"
+        style={{ aspectRatio: HERO_VIDEO_BOX[ratio].aspectRatio }}
+      >
+        {mounted && (
+          <iframe
+            ref={iframeRef}
+            src={embedSrc}
+            title={t('FBVS video', 'FBVS-এর video')}
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => {
+              setLoaded(true);
+              iframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({ event: 'listening', id: 'fbvs-hero-video', channel: 'widget' }),
+                YT_EMBED_ORIGIN
+              );
+            }}
+            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.02] border-0"
+          />
+        )}
+
+        {/* Thumbnail poster: covers the embed until it is really playing,
+            and is the fallback if autoplay is blocked. No text on it. */}
+        <img
+          src={thumbSrc}
+          alt=""
+          aria-hidden="true"
+          onError={() => {
+            if (!thumbSrc.endsWith('/hqdefault.jpg')) {
+              setThumbSrc(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+            }
+          }}
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+            hasPlayed && !showFallback ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+
+        <button
+          type="button"
+          onClick={handleTap}
+          aria-pressed={!muted}
+          aria-label={
+            showFallback
+              ? t('Play video with sound', 'শব্দসহ video চালান')
+              : muted
+                ? t('Turn video sound on', 'Video-র শব্দ চালু করুন')
+                : t('Turn video sound off', 'Video-র শব্দ বন্ধ করুন')
+          }
+          className="absolute inset-0 h-full w-full cursor-pointer"
+        >
+          {showFallback && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md"
+            >
+              <Play className="ml-0.5 h-5 w-5" fill="currentColor" strokeWidth={1.5} />
+            </span>
+          )}
+          <span
+            aria-hidden="true"
+            className="absolute right-3 bottom-3 flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 backdrop-blur-md"
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5" strokeWidth={1.75} />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            )}
+          </span>
+        </button>
+      </div>
+
+      <div className="flex items-baseline justify-between gap-3 px-1.5 pt-3 pb-1">
+        <p className="text-[13px] font-medium text-zinc-200">
+          {t('FBVS at Day 0', 'Day 0-তে FBVS')}
+        </p>
+        <p className="shrink-0 text-[11px] text-zinc-500">
+          {muted
+            ? t('Tap for sound', 'শব্দের জন্য tap করুন')
+            : t('Tap to mute', 'বন্ধ করতে tap করুন')}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const HERO_DOORS: { kind: FormKind; labelEn: string; labelBn: string; subEn: string; subBn: string }[] = [
+  {
+    kind: 'base',
+    labelEn: 'Join the base',
+    labelBn: 'Base-এ যোগ দিন',
+    subEn: 'Free, open to everyone',
+    subBn: 'Free, সবার জন্য খোলা',
+  },
+  {
+    kind: 'client',
+    labelEn: 'Client work',
+    labelBn: 'Client-এর কাজ',
+    subEn: 'Website, tool or automation',
+    subBn: 'Website, tool বা automation',
+  },
+  {
+    kind: 'partner',
+    labelEn: 'Founding partner',
+    labelBn: 'Founding partner',
+    subEn: 'Apply — terms said plainly',
+    subBn: 'Apply করুন — শর্ত পরিষ্কার করে বলা',
+  },
+];
+
 export function HomePage() {
   const { lang, t } = useLanguage();
   const { data, loading } = useStudioData();
@@ -309,6 +635,10 @@ export function HomePage() {
   );
 
 
+  const heroVideoId =
+    settings.hero_video_enabled === true ? parseYouTubeId(settings.hero_video_url) : null;
+  const heroRatio = heroVideoRatio(settings.hero_video_ratio);
+
   const renderHeroHeadline = () => {
     if (heroHeadline === HERO_HEADLINE_EN) {
       return (
@@ -425,52 +755,53 @@ export function HomePage() {
             </div>
           </div>
 
-          <Reveal delay={0.08} className="lg:col-span-6">
-            <div className="obsidian-glass obsidian-glass-rim flex h-full flex-col overflow-hidden rounded-2xl p-2.5">
-              <div className="relative flex-1 overflow-hidden rounded-xl">
-                <img
-                  src={plainText(settings.hero_image_url, '/abdullah-al-hadi.jpg')}
-                  alt={t(
-                    plainText(
-                      settings.hero_image_alt_en,
-                      'Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)'
-                    ),
-                    plainText(
-                      settings.hero_image_alt_bn,
-                      'Abdullah Al Hadi, Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা'
-                    )
+          <Reveal delay={0.08} className="flex items-center lg:col-span-6">
+            {heroVideoId ? (
+              <HeroVideo videoId={heroVideoId} ratio={heroRatio} t={t} />
+            ) : (
+              <div className="obsidian-glass obsidian-glass-rim flex h-full w-full flex-col rounded-2xl p-6 sm:p-7">
+                <p className="font-mono text-xs text-[#C6FF00]">
+                  {t('Where we are', 'আমরা এখন যেখানে আছি')}
+                </p>
+                <p className="mt-3 font-display text-5xl font-semibold tracking-tight text-[#F5F5F7] sm:text-6xl">
+                  Day <span className="text-[#C6FF00]">0</span>
+                </p>
+                <p
+                  className={`mt-3 max-w-md text-sm text-zinc-400 ${
+                    lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
+                  }`}
+                >
+                  {t(
+                    'Nothing has launched yet, and we say so plainly. The founding team and the open base come first — three doors are open right now, and each form is short and right on this page.',
+                    'এখনো কিছু launch হয়নি, সেটা আমরা পরিষ্কার করেই বলি। আগে founding team আর সবার জন্য খোলা base — এখন তিনটা দরজাই খোলা, প্রতিটা form ছোট আর এই page-এই আছে।'
                   )}
-                  className="aspect-[16/10] w-full object-cover object-top lg:aspect-auto lg:h-full"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-[#050505]/25 to-transparent"
-                />
-                <div className="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="font-display text-base font-semibold text-[#F5F5F7]">
-                      {t(
-                        plainText(settings.hero_card_caption_en, 'Abdullah Al Hadi'),
-                        plainText(settings.hero_card_caption_bn, 'আব্দুল্লাহ আল হাদি')
-                      )}
-                    </p>
-                    <p className="mt-0.5 font-mono text-xs text-zinc-300">
-                      {t(
-                        plainText(settings.hero_card_sub_en, 'Founder, FBVS · Bangladesh'),
-                        plainText(settings.hero_card_sub_bn, 'প্রতিষ্ঠাতা, FBVS · বাংলাদেশ')
-                      )}
-                    </p>
-                  </div>
-                  <Link
-                    to="/founder/abdullah-al-hadi"
-                    className="btn-liquid-glass inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-medium text-[#C6FF00]"
-                  >
-                    <span>{t('Meet the founder', 'প্রতিষ্ঠাতাকে জানুন')}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  </Link>
+                </p>
+                <div className="mt-auto grid grid-cols-1 gap-2.5 pt-7">
+                  {HERO_DOORS.map((door) => (
+                    <button
+                      key={door.kind}
+                      type="button"
+                      onClick={() => goToDoor(door.kind)}
+                      className="btn-liquid-glass group flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left hover:border-[#C6FF00]/45"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-[#F5F5F7]">
+                          {t(door.labelEn, door.labelBn)}
+                        </span>
+                        <span className="block truncate text-xs text-zinc-400">
+                          {t(door.subEn, door.subBn)}
+                        </span>
+                      </span>
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#C6FF00]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
+            )}
           </Reveal>
         </div>
 
@@ -621,13 +952,13 @@ export function HomePage() {
               <div
                 role="group"
                 aria-label={t('Filter ideas by stage', 'পর্যায় অনুযায়ী idea বাছুন')}
-                className="btn-liquid-glass inline-flex flex-wrap items-center gap-1 rounded-full p-1"
+                className="btn-liquid-glass inline-flex max-w-full flex-wrap items-center gap-1 rounded-3xl p-1 sm:rounded-full"
               >
                 <button
                   type="button"
                   onClick={() => setVentureFilter('all')}
                   aria-pressed={ventureFilter === 'all'}
-                  className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center rounded-full px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     ventureFilter === 'all'
                       ? 'bg-[#C6FF00] text-[#050505]'
                       : 'text-zinc-300 hover:text-[#F5F5F7]'
@@ -643,7 +974,7 @@ export function HomePage() {
                       type="button"
                       onClick={() => setVentureFilter(status)}
                       aria-pressed={ventureFilter === status}
-                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-medium whitespace-nowrap transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-full px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
                         ventureFilter === status
                           ? 'bg-[#C6FF00] text-[#050505]'
                           : 'text-zinc-300 hover:text-[#F5F5F7]'
@@ -837,7 +1168,7 @@ export function HomePage() {
               <a
                 href="#join"
                 onClick={(e) => { e.preventDefault(); goToDoor('partner'); }}
-                className="btn-lime-sheen group mt-6 inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
+                className="btn-lime-sheen group mt-6 inline-flex min-h-[48px] max-w-full items-center gap-2.5 rounded-full bg-[#F5F5F3] px-6 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
               >
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
                 <span>{t('Apply as founding partner', 'Founding partner হিসেবে apply করুন')}</span>
@@ -952,7 +1283,7 @@ export function HomePage() {
                       <a
                         href="#join"
                         onClick={(e) => { e.preventDefault(); setSelectedVenture(null); window.setTimeout(() => goToDoor('base'), 60); }}
-                        className="btn-lime-sheen inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
+                        className="btn-lime-sheen inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-sm font-semibold text-[#050505] hover:bg-[#C6FF00]"
                       >
                         <span>{t('Join the base to test it first', 'আগে test করতে base-এ যোগ দিন')}</span>
                         <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

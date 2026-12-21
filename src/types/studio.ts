@@ -28,6 +28,9 @@ export interface SiteSettings {
   hero_card_caption_bn?: string;
   hero_card_sub_en?: string;
   hero_card_sub_bn?: string;
+  hero_video_url?: string;
+  hero_video_ratio?: string;
+  hero_video_enabled?: boolean;
   contact_email: string;
   location_en: string;
   location_bn: string;
@@ -53,6 +56,10 @@ export interface SiteSettings {
   footer_b2b_label_en?: string;
   footer_b2b_label_bn?: string;
   footer_b2b_url?: string;
+  /** FBVS AI chat widget; shown unless explicitly false. */
+  ai_chat_enabled?: boolean;
+  ai_chat_greeting_bn?: string;
+  ai_chat_greeting_en?: string;
 }
 
 export type StudioBlockSection = 'thesis' | 'engine' | 'hero_metric' | 'execution_track';

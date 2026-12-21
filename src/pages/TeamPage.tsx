@@ -219,10 +219,9 @@ export function TeamPage() {
                       lang === 'bn' ? 'font-bangla leading-relaxed' : 'leading-6'
                     }`}
                   >
-                    {t(OPEN_ROLES_STATEMENT_EN, OPEN_ROLES_STATEMENT_BN)}{' '}
                     {t(
-                      'Apply only if that is honestly fine with you.',
-                      'এটা মন থেকে মেনে নিতে পারলেই apply করুন।'
+                      'The first founding partners will appear here once they have actually joined. The roles and terms are stated plainly above — apply only if they are honestly fine with you.',
+                      'সত্যি যোগ দেওয়ার পরই প্রথম founding partner-রা এখানে আসবে। Role আর শর্ত উপরে পরিষ্কার করে বলা আছে — মন থেকে মেনে নিতে পারলেই apply করুন।'
                     )}
                   </p>
                 </div>

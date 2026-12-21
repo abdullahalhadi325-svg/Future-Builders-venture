@@ -74,7 +74,8 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
     'whatsapp_community_url', 'discord_url',
     'enable_internal_form', 'external_form_url', 'base_form_url',
     'client_form_url', 'partner_form_url', 'apps_script_form_endpoint', 'footer_b2b_label_en',
-    'footer_b2b_label_bn', 'footer_b2b_url',
+    'footer_b2b_label_bn', 'footer_b2b_url', 'hero_video_url', 'hero_video_ratio',
+    'hero_video_enabled', 'ai_chat_enabled', 'ai_chat_greeting_bn', 'ai_chat_greeting_en',
   ],
   studio_blocks: [
     'id', 'section', 'step_number', 'kicker_en', 'kicker_bn', 'title_en',

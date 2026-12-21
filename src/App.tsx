@@ -6,6 +6,7 @@ import { StudioDataProvider } from './context/StudioDataContext';
 import { AmbientMesh } from './components/AmbientMesh';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { FbvsChat } from './components/FbvsChat';
 import { PageTransition, ScrollProgressBar } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
 
@@ -254,6 +255,7 @@ export default function App() {
             </main>
             <Footer />
           </div>
+          <FbvsChat />
         </StudioDataProvider>
       </LanguageProvider>
     </BrowserRouter>

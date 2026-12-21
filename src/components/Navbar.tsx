@@ -114,7 +114,7 @@ export function Navbar() {
     return location.pathname === '/' && activeSection === item.target;
   };
 
-  const languageSwitcher = (label: string) => (
+  const languageSwitcher = (label: string, compact = false) => (
     <div
       role="group"
       aria-label={label}
@@ -124,7 +124,7 @@ export function Navbar() {
         type="button"
         onClick={() => setLang('bn')}
         aria-pressed={lang === 'bn'}
-        className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 font-bangla text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+        className={`inline-flex shrink-0 items-center rounded-full font-bangla text-xs font-medium whitespace-nowrap transition-colors duration-150 ${compact ? 'min-h-[36px] px-2.5' : 'min-h-[44px] px-3'} ${
           lang === 'bn' ? 'bg-white/[0.16] text-[#C6FF00]' : 'text-zinc-300 hover:text-[#F5F5F7]'
         }`}
       >
@@ -134,7 +134,7 @@ export function Navbar() {
         type="button"
         onClick={() => setLang('en')}
         aria-pressed={lang === 'en'}
-        className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 font-mono text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+        className={`inline-flex shrink-0 items-center rounded-full font-mono text-xs font-medium whitespace-nowrap transition-colors duration-150 ${compact ? 'min-h-[36px] px-2.5' : 'min-h-[44px] px-3'} ${
           lang === 'en' ? 'bg-white/[0.16] text-[#C6FF00]' : 'text-zinc-300 hover:text-[#F5F5F7]'
         }`}
       >
@@ -148,9 +148,9 @@ export function Navbar() {
       to="/join"
       aria-current={location.pathname === '/join' ? 'page' : undefined}
       onClick={() => setMobileOpen(false)}
-      className={`btn-lime-sheen group inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-[#F5F5F3] px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#050505] hover:bg-[#C6FF00] ${className}`}
+      className={`btn-lime-sheen group inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#F5F5F3] px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap text-[#050505] hover:bg-[#C6FF00] sm:min-h-[40px] sm:px-4 sm:text-xs ${className}`}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#050505]" />
+      <span aria-hidden="true" className="hidden h-1.5 w-1.5 rounded-full bg-[#050505] sm:block" />
       <span>{t('Join FBVS', 'FBVS-এ যোগ দিন')}</span>
       <ArrowUpRight
         className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -163,22 +163,22 @@ export function Navbar() {
   return (
     <header className="fixed top-0 right-0 left-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div className="mx-auto max-w-6xl">
-        <div className="navbar-glass obsidian-glass-rim relative z-20 flex min-h-[60px] items-center justify-between gap-3 rounded-full px-3.5 py-1.5 sm:gap-6 sm:px-5">
+        <div className="navbar-glass obsidian-glass-rim relative z-20 flex min-h-[54px] items-center justify-between gap-2 rounded-full px-2.5 py-1.5 sm:min-h-[60px] sm:gap-4 sm:px-4 lg:gap-6 lg:px-5">
           <button
             type="button"
             onClick={handleHomeClick}
-            className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full whitespace-nowrap"
+            className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-full whitespace-nowrap sm:min-h-[44px] sm:gap-2.5"
             aria-label="Future Builders Venture Studio (FBVS) home"
             aria-current={location.pathname === '/' && activeSection === '' ? 'page' : undefined}
           >
-            <BrandMark size={30} />
+            <BrandMark size={28} />
             <span className="font-display text-sm font-semibold tracking-tight text-[#F5F5F7] sm:text-[15px]">
-              <span className="hidden lg:inline">Future Builders Venture Studio (FBVS)</span>
-              <span className="lg:hidden">FBVS</span>
+              <span className="hidden xl:inline">Future Builders Venture Studio (FBVS)</span>
+              <span className="xl:hidden">FBVS</span>
             </span>
           </button>
 
-          <nav aria-label={t('Primary', 'প্রধান')} className="hidden items-center gap-5 md:flex lg:gap-7">
+          <nav aria-label={t('Primary', 'প্রধান')} className="hidden items-center gap-4 md:flex lg:gap-6">
             {NAV_ITEMS.map((item) => {
               const active = isItemActive(item);
               return (
@@ -187,7 +187,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => handleNavClick(item)}
                   aria-current={active ? (item.type === 'section' ? 'true' : 'page') : undefined}
-                  className={`relative inline-flex min-h-[44px] shrink-0 items-center px-1 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
+                  className={`relative inline-flex min-h-[44px] shrink-0 items-center px-0.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 lg:px-1 lg:text-sm ${
                     active ? 'text-[#F5F5F7]' : 'text-zinc-400 hover:text-[#F5F5F7]'
                   }`}
                 >
@@ -205,9 +205,9 @@ export function Navbar() {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            <div className="hidden sm:block">{languageSwitcher(t('Language', 'ভাষা'))}</div>
-            {joinCta('hidden sm:inline-flex')}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <div className="hidden lg:block">{languageSwitcher(t('Language', 'ভাষা'), true)}</div>
+            {joinCta('inline-flex')}
 
             <button
               type="button"
@@ -220,7 +220,7 @@ export function Navbar() {
                   : t('Open navigation menu', 'মেনু খুলুন')
               }
               className="glass-icon-box md:hidden"
-              style={{ width: 44, height: 44 }}
+              style={{ width: 40, height: 40, borderRadius: 999 }}
             >
               {mobileOpen ? (
                 <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -282,7 +282,7 @@ export function Navbar() {
                   })}
                 </nav>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
                   {languageSwitcher(t('Language', 'ভাষা'))}
                   {joinCta('inline-flex')}
                 </div>

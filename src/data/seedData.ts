@@ -65,6 +65,12 @@ export const SEED_STUDIO_DATA: StudioDataset = {
     apps_script_form_endpoint: "https://script.google.com/macros/s/AKfycbxnAjca2x--JmxQDx09hcMnboZ0RTGdKzLKRx2T9FW6QCv3CTVJgGPmlmZkPW35y-krdw/exec",
     footer_b2b_label_en: "Have work for us? Talk to FBVS",
     footer_b2b_label_bn: "কাজ দিতে চান? FBVS-এর সাথে কথা বলুন",
+    hero_video_url: "",
+    hero_video_ratio: "16:9",
+    hero_video_enabled: false,
+    ai_chat_enabled: true,
+    ai_chat_greeting_bn: "",
+    ai_chat_greeting_en: "",
     footer_b2b_url: "mailto:fbventure.contact@gmail.com?subject=Client%20work%20inquiry%20-%20FBVS",
   },
   studio_blocks: [

@@ -167,14 +167,6 @@ export function Footer() {
               ))}
             </nav>
 
-            <Link
-              to="/join"
-              state={{ door: 'client' }}
-              className="btn-liquid-glass inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-5 py-2 text-sm font-medium text-[#F5F5F7] hover:border-[#C6FF00]/45 hover:text-[#C6FF00]"
-            >
-              <span>{t('Need a website or tool for your business?', 'ব্যবসার জন্য website বা tool লাগবে?')}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
           </div>
         </div>
 

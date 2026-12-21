@@ -151,7 +151,7 @@ export function FounderPage() {
             <div>
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
-                <span className="font-mono text-xs tracking-[0.2em] text-zinc-400 uppercase">
+                <span className="min-w-0 font-mono text-xs tracking-[0.12em] text-zinc-400 uppercase sm:tracking-[0.2em]">
                   {t('Founder · Future Builders Venture Studio (FBVS)', 'প্রতিষ্ঠাতা · Future Builders Venture Studio (FBVS)')}
                 </span>
               </div>
@@ -159,10 +159,6 @@ export function FounderPage() {
               <h1 className="mt-4 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1.12] font-semibold tracking-tight text-[#F5F5F7]">
                 {t('Abdullah Al Hadi', 'আব্দুল্লাহ আল হাদি')}
               </h1>
-
-              <p className="mt-2 font-mono text-xs text-zinc-400">
-                {t('Founder, Future Builders Venture Studio (FBVS) · Bangladesh', 'প্রতিষ্ঠাতা, Future Builders Venture Studio (FBVS) · বাংলাদেশ')}
-              </p>
 
               <p
                 className={`mt-6 text-base text-zinc-300 ${
@@ -284,14 +280,6 @@ export function FounderPage() {
                     )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/', { state: { scrollTo: 'ventures' } })}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-sm font-medium text-[#C6FF00] hover:underline"
-            >
-              <span>{t('Explore the ideas', 'Idea গুলো দেখুন')}</span>
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
           </div>
         </Reveal>
 

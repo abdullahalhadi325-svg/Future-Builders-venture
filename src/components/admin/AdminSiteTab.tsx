@@ -33,7 +33,8 @@ type TextKey =
   | 'hero_image_url'
   | 'apps_script_form_endpoint'
   | 'base_form_url' | 'client_form_url' | 'partner_form_url'
-  | 'facebook_url' | 'instagram_url' | 'github_url';
+  | 'facebook_url' | 'instagram_url' | 'github_url'
+  | 'hero_video_url' | 'ai_chat_greeting_bn' | 'ai_chat_greeting_en';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
@@ -199,6 +200,12 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
       // src/lib/forms.ts still uses it as the partner-form fallback
       // until partner_form_url is filled in.
       external_form_url: trim(form.external_form_url),
+      hero_video_url: trim(form.hero_video_url),
+      hero_video_ratio: ['16:9','9:16','1:1','4:5'].includes(String(form.hero_video_ratio)) ? String(form.hero_video_ratio) : '16:9',
+      hero_video_enabled: form.hero_video_enabled === true,
+      ai_chat_enabled: form.ai_chat_enabled !== false,
+      ai_chat_greeting_bn: trim(form.ai_chat_greeting_bn),
+      ai_chat_greeting_en: trim(form.ai_chat_greeting_en),
     };
 
     setSaving(true);
@@ -389,9 +396,70 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
         </div>
       </section>
 
+
+      {/* Hero video + AI chat */}
+      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
+        <h3 className="font-mono text-xs text-[#C6FF00]">04. Hero Video (YouTube)</h3>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+          FBVS সম্পর্কে video hero-তে autoplay হবে (sound ছাড়া, tap করলে sound)। Link না দিলে
+          Day 0 card দেখাবে। Ratio: YouTube 16:9, Shorts/Reels 9:16, square 1:1, portrait 4:5।
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {field('Hero Video YouTube URL', 'hero_video_url', {
+            type: 'url', mono: true,
+            placeholder: 'https://youtube.com/watch?v=… বা /shorts/…',
+            help: 'Watch, Shorts, youtu.be — যেকোনো YouTube link চলবে।',
+          })}
+          <div>
+            <label className="block text-xs text-zinc-400">Video Ratio</label>
+            <select
+              value={String(form.hero_video_ratio ?? '16:9')}
+              onChange={(e) => { markDirty(); setForm((prev) => ({ ...prev, hero_video_ratio: e.target.value })); }}
+              className={inputCls}
+            >
+              <option value="16:9">16:9 — YouTube</option>
+              <option value="9:16">9:16 — Shorts / Reels</option>
+              <option value="1:1">1:1 — Square</option>
+              <option value="4:5">4:5 — Portrait</option>
+            </select>
+          </div>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-zinc-200">
+            <input
+              type="checkbox"
+              checked={form.hero_video_enabled === true}
+              onChange={(e) => { markDirty(); setForm((prev) => ({ ...prev, hero_video_enabled: e.target.checked })); }}
+              className="h-5 w-5 accent-[#C6FF00]"
+            />
+            Hero video চালু রাখো (enable)
+          </label>
+        </div>
+      </section>
+
+      <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
+        <h3 className="font-mono text-xs text-[#C6FF00]">05. AI Chat</h3>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+          Website-এর FBVS AI chat। API key Vercel-এ থাকে, এখানে না। Greeting খালি রাখলে
+          default greeting দেখাবে।
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-zinc-200">
+            <input
+              type="checkbox"
+              checked={form.ai_chat_enabled !== false}
+              onChange={(e) => { markDirty(); setForm((prev) => ({ ...prev, ai_chat_enabled: e.target.checked })); }}
+              className="h-5 w-5 accent-[#C6FF00]"
+            />
+            AI chat চালু রাখো (enable)
+          </label>
+          <div />
+          {field('Chat Greeting (BN)', 'ai_chat_greeting_bn', { bn: true, textarea: 2 })}
+          {field('Chat Greeting (EN)', 'ai_chat_greeting_en', { textarea: 2 })}
+        </div>
+      </section>
+
       {/* Socials */}
       <section className="obsidian-glass rounded-2xl p-5 sm:p-6">
-        <h3 className="font-mono text-xs text-[#C6FF00]">04. Official Socials</h3>
+        <h3 className="font-mono text-xs text-[#C6FF00]">06. Official Socials</h3>
         <p className="mt-2 text-xs text-zinc-400">
           Saved to the CMS, but the site footer links are currently fixed in code, so editing
           these does not change the site yet{NOT_SHOWN}. Only channels that actually exist.

@@ -46,7 +46,7 @@ function MailLink() {
   return (
     <a
       href={`mailto:${OFFICIAL_EMAIL}`}
-      className="inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline"
+      className="-my-2.5 inline-flex min-h-[44px] items-center break-all text-[#C6FF00] hover:underline"
     >
       {OFFICIAL_EMAIL}
     </a>
@@ -55,7 +55,7 @@ function MailLink() {
 
 function InlineLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline">
+    <Link to={to} className="-my-2.5 inline-flex min-h-[44px] items-center text-[#C6FF00] hover:underline">
       {children}
     </Link>
   );
