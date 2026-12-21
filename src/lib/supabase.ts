@@ -38,7 +38,7 @@ if (hasValidCredentials) {
 export const supabase: SupabaseClient | null = clientInstance;
 export const isSupabaseConfigured: boolean = clientInstance !== null;
 
-export const SUPABASE_SCHEMA_SQL = `-- Future Builders Venture — Supabase PostgreSQL Schema
+export const SUPABASE_SCHEMA_SQL = `-- Future Builders Venture Studio (FBVS) — Supabase PostgreSQL Schema
 create table if not exists public.site_settings (
   id text primary key default 'primary',
   studio_name_en text not null,

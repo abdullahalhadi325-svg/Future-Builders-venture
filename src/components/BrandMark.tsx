@@ -6,7 +6,7 @@ interface BrandMarkProps {
 }
 
 /**
- * Geometric Isometric "FB" Electric Lime Brand Mark for Future Builders Venture.
+ * Geometric Isometric "FB" Electric Lime Brand Mark for Future Builders Venture Studio (FBVS).
  * Constructed on a 48x48 isometric hexagonal grid: left face forms "F", right face forms "B".
  */
 export function BrandMark({ size = 32, className = '' }: BrandMarkProps) {

@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://future-builders-venture.vercel.app/</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://future-builders-venture.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://future-builders-venture.vercel.app/bn" />
+  </url>
+  <url>
+    <loc>https://future-builders-venture.vercel.app/about</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://future-builders-venture.vercel.app/founder/abdullah-al-hadi</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://future-builders-venture.vercel.app/team</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://future-builders-venture.vercel.app/join</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://future-builders-venture.vercel.app/bn</loc>
+    <lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://future-builders-venture.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://future-builders-venture.vercel.app/bn" />
   </url>
 </urlset>

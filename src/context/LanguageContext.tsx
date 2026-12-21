@@ -92,7 +92,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
                   <BrandMark size={34} />
                   <div>
                     <p className="font-display text-sm font-semibold tracking-tight text-[#F5F5F7]">
-                      Future Builders Venture
+                      Future Builders Venture Studio (FBVS)
                     </p>
                     <p className="font-mono text-xs text-zinc-400">
                       Dhaka · Global AI Venture Studio

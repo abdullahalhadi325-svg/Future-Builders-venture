@@ -30,12 +30,12 @@ export function TeamPage() {
 
   useSEO(
     t(
-      'Team Panels — Future Builders Venture',
-      'টিম প্যানেল — ফিউচার বিল্ডার্স ভেঞ্চার'
+      'Team | Future Builders Venture Studio (FBVS) Bangladesh',
+      'টিম | Future Builders Venture Studio (FBVS) বাংলাদেশ'
     ),
     t(
-      'Meet Founder & CEO Abdullah Al Hadi and view open Cohort 01 Track Lead and Sprint Builder seats at Future Builders Venture.',
-      'ফিউচার বিল্ডার্স ভেঞ্চারের প্রতিষ্ঠাতা ও সিইও আব্দুল্লাহ আল হাদী এবং কোহর্ট ০১-এর খোলা ট্র্যাক লিড ও স্প্রিন্ট বিল্ডার আসনগুলো দেখুন।'
+      'The founding team of Future Builders Venture Studio (FBVS) is being built now in Bangladesh. Only confirmed members are listed here, with their real roles.',
+      'Future Builders Venture Studio (FBVS)-এর founding team এখন বাংলাদেশে গড়া হচ্ছে। এখানে শুধু confirmed member-দেরই আসল role সহ দেখানো হয়।'
     ),
     { path: '/team' }
   );
@@ -85,7 +85,7 @@ export function TeamPage() {
               }`}
             >
               {t(
-                'Future Builders Venture is launching Cohort 01 with Founder Abdullah Al Hadi. Every additional seat is earned strictly through a 7-Day Proof-of-Work Sprint.',
+                'Future Builders Venture Studio (FBVS) is building its founding team with founder Abdullah Al Hadi. Only confirmed members are listed here.',
                 'প্রতিষ্ঠাতা আব্দুল্লাহ আল হাদীর নেতৃত্বে ফিউচার বিল্ডার্স ভেঞ্চারের কোহর্ট ০১ চলছে। পরবর্তী প্রতিটি আসন কেবল ৭-দিনের প্রুফ-অব-ওয়ার্ক স্প্রিন্টের মাধ্যমে অর্জিত হবে।'
               )}
             </p>

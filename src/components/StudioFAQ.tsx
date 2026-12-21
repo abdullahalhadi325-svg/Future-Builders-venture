@@ -15,16 +15,16 @@ interface FaqItem {
 const STUDIO_FAQS: FaqItem[] = [
   {
     id: 'founder',
-    qEn: 'Who founded Future Builders Venture and where does the studio operate?',
+    qEn: 'Who founded Future Builders Venture Studio (FBVS) and where does the studio operate?',
     qBn: 'ফিউচার বিল্ডার্স ভেঞ্চার কে প্রতিষ্ঠা করেছেন এবং এটি কোথা থেকে পরিচালিত হয়?',
-    aEn: 'Future Builders Venture was founded by Abdullah Al Hadi in Dhaka, Bangladesh. The studio operates globally, combining Dhaka-based AI systems engineering with international distribution channels across South Asia and USD SaaS markets.',
+    aEn: 'Future Builders Venture Studio (FBVS) was founded by Abdullah Al Hadi in Dhaka, Bangladesh. The studio operates globally, combining Dhaka-based AI systems engineering with international distribution channels across South Asia and USD SaaS markets.',
     aBn: 'ফিউচার বিল্ডার্স ভেঞ্চার ঢাকায় আব্দুল্লাহ আল হাদী কর্তৃক প্রতিষ্ঠিত। স্টুডিওটি বাংলাদেশ থেকে বৈশ্বিকভাবে পরিচালিত হয়, যেখানে ঢাকার এআই সিস্টেমস ইঞ্জিনিয়ারিং এবং আন্তর্জাতিক সাস ডিস্ট্রিবিউশন চ্যানেল একসাথে কাজ করে।',
   },
   {
     id: 'anti-agency',
     qEn: 'How does the Anti-Agency Model differ from a traditional software agency?',
     qBn: 'আমাদের অ্যান্টি-এজেন্সি মডেল প্রচলিত সফটওয়্যার এজেন্সি থেকে কীভাবে আলাদা?',
-    aEn: 'Agencies bill hourly to build custom one-off projects for clients. Future Builders Venture builds and owns repeatable AI software products—starting with free utility tools to capture verified pain data, then converting high-signal workflows into lean B2B MVPs and independent Micro-SaaS companies.',
+    aEn: 'Agencies bill hourly to build custom one-off projects for clients. Future Builders Venture Studio (FBVS) builds and owns repeatable AI software products—starting with free utility tools to capture verified pain data, then converting high-signal workflows into lean B2B MVPs and independent Micro-SaaS companies.',
     aBn: 'প্রচলিত এজেন্সিগুলো ঘণ্টা বা প্রজেক্ট চুক্তিতে ক্লায়েন্টের জন্য ওয়ান-অফ কাজ করে। বিপরীতে ফিউচার বিল্ডার্স ভেঞ্চার নিজস্ব এআই প্রোডাক্ট নির্মাণ ও পরিচালনা করে—প্রথমে ফ্রি ইউটিলিটি টুল দিয়ে বাস্তব পেইন ডেটা সংগ্রহ করা হয় এবং তা থেকে লিন বিটুবি এমভিপি ও স্বতন্ত্র মাইক্রো-সাস কোম্পানি তৈরি হয়।',
   },
   {
@@ -66,7 +66,7 @@ export function StudioFAQ() {
             }`}
           >
             {t(
-              'Clear facts on how Future Builders Venture is structured, led, and partnered with.',
+              'Clear facts on how Future Builders Venture Studio (FBVS) is structured, led, and partnered with.',
               'ফিউচার বিল্ডার্স ভেঞ্চারের গঠন, নেতৃত্ব এবং পার্টনারশিপ প্রক্রিয়া সম্পর্কে সুনির্দিষ্ট তথ্য।'
             )}
           </p>

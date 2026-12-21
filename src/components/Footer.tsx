@@ -52,7 +52,7 @@ export function Footer() {
             <Link to="/" className="inline-flex items-center gap-2.5">
               <BrandMark size={30} />
               <span className="font-display text-base font-semibold tracking-tight text-[#F5F5F7]">
-                {t(settings.studio_name_en, settings.studio_name_bn)}
+                Future Builders Venture Studio (FBVS)
               </span>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-zinc-400">
@@ -61,6 +61,18 @@ export function Footer() {
             <p className="mt-3 font-mono text-xs text-zinc-500">
               {t(settings.location_en, settings.location_bn)}
             </p>
+            <p className="mt-3 text-sm text-zinc-400">
+              <a href="mailto:fbventure.contact@gmail.com" className="hover:text-[#C6FF00]">
+                fbventure.contact@gmail.com
+              </a>
+            </p>
+            <nav aria-label="FBVS pages" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-400">
+              <Link to="/about" className="hover:text-[#C6FF00]">About FBVS</Link>
+              <Link to="/founder/abdullah-al-hadi" className="hover:text-[#C6FF00]">Abdullah Al Hadi, Founder</Link>
+              <Link to="/team" className="hover:text-[#C6FF00]">Team</Link>
+              <Link to="/join" className="hover:text-[#C6FF00]">Join FBVS</Link>
+              <Link to="/bn" className="hover:text-[#C6FF00]">বাংলা</Link>
+            </nav>
           </div>
 
           {/* Official Studio Social Icons & High-Status B2B Pilot Link */}
@@ -79,7 +91,7 @@ export function Footer() {
                         href={social.url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Future Builders Venture on ${social.label}`}
+                        aria-label={`Future Builders Venture Studio (FBVS) on ${social.label}`}
                         className="glass-icon-box"
                       >
                         <Icon className="h-4 w-4" strokeWidth={1.5} />
@@ -110,7 +122,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/[0.06] pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} {t(settings.studio_name_en, settings.studio_name_bn)}.{' '}
+            © {new Date().getFullYear()} Future Builders Venture Studio (FBVS).{' '}
             {t('All rights reserved.', 'সর্বস্বত্ব সংরক্ষিত।')}
           </p>
           <a

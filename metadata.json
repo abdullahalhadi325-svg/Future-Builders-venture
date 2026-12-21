@@ -1,6 +1,8 @@
 {
-  "name": "Future Builders Venture",
-  "description": "Distribution-First AI Venture Studio & Startup Factory founded by Abdullah Al Hadi in Bangladesh.",
+  "name": "Future Builders Venture Studio (FBVS)",
+  "description": "Day-0, audience-first AI venture studio in Bangladesh founded by Abdullah Al Hadi. Not an agency.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

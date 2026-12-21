@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
-const CANONICAL_ORIGIN = 'https://future-builders-venture.vercel.app';
+import { SITE_ORIGIN } from '../seo/routes';
+
+const CANONICAL_ORIGIN = SITE_ORIGIN;
 
 interface SEOOptions {
   path?: string;
@@ -42,6 +44,7 @@ export function useSEO(title: string, description: string, options?: SEOOptions)
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('property', 'og:site_name', 'Future Builders Venture Studio (FBVS)');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
     upsertCanonical(canonicalUrl);

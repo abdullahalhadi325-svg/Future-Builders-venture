@@ -44,12 +44,12 @@ export function HomePage() {
 
   useSEO(
     t(
-      'Future Builders Venture — Distribution-First AI Venture Studio',
-      'ফিউচার বিল্ডার্স ভেঞ্চার — ডিস্ট্রিবিউশন-ফার্স্ট এআই ভেঞ্চার স্টুডিও'
+      'Future Builders Venture Studio (FBVS) | AI Venture Studio in Bangladesh',
+      'Future Builders Venture Studio (FBVS) | বাংলাদেশের AI Venture Studio'
     ),
     t(
-      'We build free tools to capture real demand first, fund growth with 14-day B2B MVPs, and launch AI Micro-SaaS with zero ad spend.',
-      'আমরা আগে ফ্রি টুল দিয়ে বাস্তব চাহিদা যাচাই করি, ১৪ দিনের B2B MVP দিয়ে গ্রোথ ফান্ড করি এবং শূন্য বিজ্ঞাপন খরচে AI Micro-SaaS লঞ্চ করি।'
+      'FBVS is a Day-0, audience-first AI venture studio in Bangladesh founded by Abdullah Al Hadi. Not an agency — building the founding team, then free utility to MVP.',
+      'FBVS বাংলাদেশের Day-0, audience-first AI venture studio, প্রতিষ্ঠাতা Abdullah Al Hadi। Agency নয় — আগে founding team, তারপর free utility থেকে MVP।'
     ),
     { path: '/', ogImage: settings.hero_image_url }
   );
@@ -189,6 +189,11 @@ export function HomePage() {
               >
                 {t(settings.hero_subheadline_en, settings.hero_subheadline_bn)}
               </p>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
+                Future Builders Venture Studio (FBVS) is a Day-0, audience-first AI venture
+                studio in Bangladesh, founded by Abdullah Al Hadi — building its founding team
+                first. Not an agency.
+              </p>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 pt-2">
@@ -224,8 +229,8 @@ export function HomePage() {
               <div className="relative flex-1 overflow-hidden rounded-xl">
                 <ResilientImage
                   src={settings.hero_image_url}
-                  alt="Future Builders Venture Obsidian Studio Headquarters"
-                  fallbackTitle="Future Builders Venture · Cohort 01"
+                  alt="Future Builders Venture Studio (FBVS) in Bangladesh, founded by Abdullah Al Hadi"
+                  fallbackTitle="Future Builders Venture Studio (FBVS)"
                   className="aspect-[16/10] w-full lg:h-full lg:aspect-auto"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-[#050505]/25 to-transparent" />

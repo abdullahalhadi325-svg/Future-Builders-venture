@@ -30,10 +30,10 @@ const MILESTONES = [
   },
   {
     year: 'Foundation',
-    titleEn: 'Founded Future Builders Venture in Dhaka',
+    titleEn: 'Founded Future Builders Venture Studio (FBVS) in Dhaka',
     titleBn: 'ঢাকায় ফিউচার বিল্ডার্স ভেঞ্চার প্রতিষ্ঠা',
     bodyEn:
-      'Established Future Builders Venture to unite Bangladesh’s sharpest AI builders with global organic distribution and equity-aligned product ownership.',
+      'Established Future Builders Venture Studio (FBVS) to unite Bangladesh’s sharpest AI builders with global organic distribution and equity-aligned product ownership.',
     bodyBn:
       'বাংলাদেশের দক্ষ এআই নির্মাতাদের সাথে বৈশ্বিক অর্গানিক ডিস্ট্রিবিউশন এবং ইক্যুইটি-ভিত্তিক প্রোডাক্ট মালিকানা যুক্ত করতে ফিউচার বিল্ডার্স ভেঞ্চার প্রতিষ্ঠা।',
   },
@@ -82,12 +82,12 @@ export function FounderPage() {
 
   useSEO(
     t(
-      'Abdullah Al Hadi — Founder & CEO of Future Builders Venture',
-      'আব্দুল্লাহ আল হাদী — প্রতিষ্ঠাতা ও সিইও, ফিউচার বিল্ডার্স ভেঞ্চার'
+      'Abdullah Al Hadi | Founder, Future Builders Venture Studio (FBVS)',
+      'Abdullah Al Hadi | প্রতিষ্ঠাতা, Future Builders Venture Studio (FBVS)'
     ),
     t(
-      'Official founder dossier of Abdullah Al Hadi (Abdullah Al Hady, আব্দুল্লাহ আল হাদী), Founder & CEO of Future Builders Venture, a Distribution-First AI Venture Studio in Bangladesh.',
-      'বাংলাদেশের ডিস্ট্রিবিউশন-ফার্স্ট এআই ভেঞ্চার স্টুডিও ফিউচার বিল্ডার্স ভেঞ্চারের প্রতিষ্ঠাতা ও প্রধান নির্বাহী আব্দুল্লাহ আল হাদীর (Abdullah Al Hadi) পূর্ণাঙ্গ পরিচিতি।'
+      'Abdullah Al Hadi is the founder of Future Builders Venture Studio (FBVS), a Day-0 audience-first AI venture studio in Bangladesh building its founding team first.',
+      'Abdullah Al Hadi হলেন Future Builders Venture Studio (FBVS)-এর প্রতিষ্ঠাতা — বাংলাদেশের Day-0, audience-first AI venture studio।'
     ),
     { path: '/founder/abdullah-al-hadi', ogImage: portraitUrl }
   );
@@ -115,7 +115,7 @@ export function FounderPage() {
             <div className="relative h-full overflow-hidden rounded-xl">
               <ResilientImage
                 src={portraitUrl}
-                alt="Abdullah Al Hadi — Founder & CEO of Future Builders Venture"
+                alt="Abdullah Al Hadi, founder of Future Builders Venture Studio (FBVS)"
                 fallbackTitle="Abdullah Al Hadi"
                 className="aspect-[3/4] w-full lg:h-full lg:aspect-auto"
               />
@@ -138,7 +138,7 @@ export function FounderPage() {
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="h-px w-4 shrink-0 bg-[#C6FF00]" />
                 <span className="font-mono text-xs tracking-[0.2em] text-white/60 uppercase">
-                  {t('Founder Dossier · Future Builders Venture', 'প্রতিষ্ঠাতা পরিচিতি · ফিউচার বিল্ডার্স ভেঞ্চার')}
+                  {t('Founder Dossier · Future Builders Venture Studio (FBVS)', 'প্রতিষ্ঠাতা পরিচিতি · ফিউচার বিল্ডার্স ভেঞ্চার')}
                 </span>
               </div>
 
@@ -148,7 +148,7 @@ export function FounderPage() {
 
               <p className="mt-2 font-mono text-xs text-zinc-400">
                 {t(
-                  'Founder & CEO, Future Builders Venture (also known as Abdullah Al Hady)',
+                  'Founder & CEO, Future Builders Venture Studio (FBVS) (also known as Abdullah Al Hady)',
                   'প্রতিষ্ঠাতা ও সিইও, ফিউচার বিল্ডার্স ভেঞ্চার (Abdullah Al Hadi)'
                 )}
               </p>
@@ -160,7 +160,7 @@ export function FounderPage() {
               >
                 {t(
                   founder?.bio_en ??
-                    'Abdullah Al Hadi is the Founder & CEO of Future Builders Venture, a Distribution-First AI Venture Studio & Startup Factory in Bangladesh.',
+                    'Abdullah Al Hadi is the Founder & CEO of Future Builders Venture Studio (FBVS), a Distribution-First AI Venture Studio & Startup Factory in Bangladesh.',
                   founder?.bio_bn ??
                     'আব্দুল্লাহ আল হাদী বাংলাদেশের ডিস্ট্রিবিউশন-ফার্স্ট এআই ভেঞ্চার স্টুডিও এবং স্টার্টআপ ফ্যাক্টরি ফিউচার বিল্ডার্স ভেঞ্চারের প্রতিষ্ঠাতা ও সিইও।'
                 )}

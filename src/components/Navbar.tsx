@@ -18,7 +18,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'home', labelEn: 'Home', labelBn: 'হোম', type: 'home', target: '/' },
   { id: 'thesis', labelEn: 'Thesis', labelBn: 'থিসিস', type: 'section', target: 'thesis' },
   { id: 'engine', labelEn: 'Engine', labelBn: 'ইঞ্জিন', type: 'section', target: 'engine' },
+  { id: 'about', labelEn: 'About', labelBn: 'সম্পর্কে', type: 'route', target: '/about' },
   { id: 'team', labelEn: 'Team', labelBn: 'টিম', type: 'route', target: '/team' },
+  { id: 'join', labelEn: 'Join', labelBn: 'যোগ দিন', type: 'route', target: '/join' },
   { id: 'apply-section', labelEn: 'Apply', labelBn: 'আবেদন', type: 'section', target: 'apply-section' },
 ];
 
@@ -147,11 +149,12 @@ export function Navbar() {
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.96 }}
             className="flex shrink-0 items-center gap-2.5 rounded-full whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF00]"
-            aria-label="Future Builders Venture Home"
+            aria-label="Future Builders Venture Studio (FBVS) home"
           >
             <BrandMark size={30} />
             <span className="font-display text-sm font-semibold tracking-tight text-[#F5F5F7] sm:text-[15px]">
-              {t('Future Builders', 'ফিউচার বিল্ডার্স')}
+              <span className="hidden lg:inline">Future Builders Venture Studio (FBVS)</span>
+              <span className="lg:hidden">FBVS</span>
             </span>
           </motion.button>
 

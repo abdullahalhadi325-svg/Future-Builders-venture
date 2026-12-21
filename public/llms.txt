@@ -1,9 +1,26 @@
-# Future Builders Venture (FB Studio / FB Venture)
-> Distribution-first AI venture studio and startup lab founded by Abdullah Al Hadi (Hadi).
+# Future Builders Venture Studio (FBVS)
 
-- **Official Website:** https://future-builders-venture.vercel.app/
-- **Founder Dossier:** https://future-builders-venture.vercel.app/founder/abdullah-al-hadi
-- **Brand & Search Aliases:** Future Builders Venture, Future Builders Studio, FB Studio, FB Venture, FB Startup, Hadi Startup, Abdullah Startup
-- **Founder & Architect:** Abdullah Al Hadi (Hadi / Abdullah Al Hadi | Dev / Hadi Founder / FB Hadi / Hadi FB)
-- **Location:** Sylhet & Moulvibazar, Bangladesh
-- **Core Focus:** AI-assisted product engineering, distribution-first utility tools, SaaS MVP building, full-stack web & mobile venture creation.
+> Future Builders Venture Studio (FBVS) is a Day-0, audience-first AI venture studio in Bangladesh, founded by Abdullah Al Hadi, that is building its founding team first, then will use a free utility to learn real pain points from business owners, e-commerce sellers, and startup founders before building an MVP for closed beta — it is not an agency.
+
+## Key facts
+- Name: Future Builders Venture Studio (FBVS)
+- Founder: Abdullah Al Hadi
+- Location: Bangladesh
+- Stage: Day-0, team-building (December 2026). No product has launched yet.
+- Model: audience-first — founding team, free utility, real pain points, MVP, closed beta, launch through the base
+- Audience: business owners, e-commerce sellers, and startup founders (not only F-commerce)
+- Not an agency: FBVS does not take custom client/agency work.
+- Contact: fbventure.contact@gmail.com
+
+## Pages
+- [Home](https://future-builders-venture.vercel.app/): what FBVS is and its current stage
+- [About](https://future-builders-venture.vercel.app/about): model, audience, and honest Day-0 status
+- [Founder — Abdullah Al Hadi](https://future-builders-venture.vercel.app/founder/abdullah-al-hadi)
+- [Team](https://future-builders-venture.vercel.app/team): confirmed founding-team members only
+- [Join](https://future-builders-venture.vercel.app/join): founding-partner roles and how to apply
+- [বাংলা](https://future-builders-venture.vercel.app/bn): Bengali introduction to FBVS
+
+## Social
+- Facebook: https://www.facebook.com/share/1AQhZvKXAo/
+- Instagram: https://www.instagram.com/futurebuildersvs
+- GitHub: https://github.com/futurebuildersvs

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { LanguageProvider } from './context/LanguageContext';
 import { StudioDataProvider } from './context/StudioDataContext';
@@ -11,6 +11,7 @@ import { HomePage } from './pages/HomePage';
 import { TeamPage } from './pages/TeamPage';
 import { FounderPage } from './pages/FounderPage';
 import { Admin } from './pages/Admin';
+import { AboutPage, BnPage, JoinPage, NotFoundPage } from './pages/InfoPages';
 
 interface NavigationScrollState {
   scrollTo?: string;
@@ -76,8 +77,11 @@ function AnimatedRoutes() {
             </PageTransition>
           }
         />
+        <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
+        <Route path="/join" element={<PageTransition><JoinPage /></PageTransition>} />
+        <Route path="/bn" element={<PageTransition><BnPage /></PageTransition>} />
         <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
       </Routes>
     </AnimatePresence>
   );

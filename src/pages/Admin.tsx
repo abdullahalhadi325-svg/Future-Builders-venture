@@ -35,7 +35,7 @@ interface PendingConfirm {
 }
 
 export function Admin() {
-  useSEO('Studio CMS — Future Builders Venture', 'Protected studio operations CMS.', {
+  useSEO('Studio CMS — Future Builders Venture Studio (FBVS)', 'Protected studio operations CMS.', {
     path: '/admin',
     noIndex: true,
   });
@@ -302,7 +302,7 @@ export function Admin() {
       <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-400">
-            <span>Future Builders Venture</span>
+            <span>Future Builders Venture Studio (FBVS)</span>
             <span>·</span>
             <span className={sourceMode === 'supabase' ? 'text-[#C6FF00]' : 'text-zinc-300'}>
               {sourceMode === 'supabase'
