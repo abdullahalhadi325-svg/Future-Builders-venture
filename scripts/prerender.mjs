@@ -20,7 +20,7 @@ const orgGraph = [
     alternateName: 'FBVS',
     url: `${ORIGIN}/`,
     logo: `${ORIGIN}/icon-512.png`,
-    image: `${ORIGIN}/og-share-20261221.png`,
+    image: `${ORIGIN}/og-share-v3-20261221.png`,
     description: DEFINITION,
     email: 'fbventure.contact@gmail.com',
     founder: { '@id': `${ORIGIN}/founder/abdullah-al-hadi#person` },
@@ -124,6 +124,16 @@ const routes = [
       ${nav}</main>`,
   },
   {
+    path: '/share',
+    title: 'Join FBVS | Future Builders Venture Studio (FBVS)',
+    description:
+      '513+ users, 18 team members and 6 chiefs are already building with Future Builders Venture Studio (FBVS) in Bangladesh. Join the base — your real problems decide what we build.',
+    ogType: 'website',
+    lang: 'en',
+    extraGraph: [breadcrumb('Join FBVS', '/share')],
+    body: `<header><h1>Join Future Builders Venture Studio (FBVS)</h1><p>513+ users building what's next in Bangladesh.</p></header><main><p>${DEFINITION}</p><p><a href="/join">Join FBVS</a></p>${nav}</main>`,
+  },
+  {
     path: '/bn',
     title: 'Future Builders Venture Studio (FBVS) | বাংলাদেশের Venture Studio',
     description:
@@ -185,11 +195,11 @@ function render(route) {
   }
   html = html.replace(
     /<meta property="og:image" content="[^"]*" \/>/,
-    () => `<meta property="og:image" content="${ORIGIN}/og-share-20261221.png" />`
+    () => `<meta property="og:image" content="${ORIGIN}/og-share-v3-20261221.png" />`
   );
   html = html.replace(
     /<meta name="twitter:image" content="[^"]*" \/>/,
-    () => `<meta name="twitter:image" content="${ORIGIN}/og-share-20261221.png" />`
+    () => `<meta name="twitter:image" content="${ORIGIN}/og-share-v3-20261221.png" />`
   );
   html = html.replace(
     /<meta property="og:type" content="[^"]*" \/>/,
@@ -257,7 +267,7 @@ function render(route) {
     `<meta property="og:type" content="${route.ogType}" />`,
     `<meta property="og:title" content="${esc(route.title)}" />`,
     `<meta property="og:description" content="${esc(route.description)}" />`,
-    `<meta property="og:image" content="${ORIGIN}/og-share-20261221.png" />`,
+    `<meta property="og:image" content="${ORIGIN}/og-share-v3-20261221.png" />`,
     `<meta name="twitter:title" content="${esc(route.title)}" />`,
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     '<!--SEO_JSONLD_START-->',

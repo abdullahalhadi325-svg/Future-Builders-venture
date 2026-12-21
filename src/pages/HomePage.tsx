@@ -728,14 +728,12 @@ export function HomePage() {
     ? parseYouTubeId(settings.hero_video_url)
     : null;
   const heroVideoTitle = t(
-    settings.hero_video_title_en?.trim() || settings.hero_video_title_bn?.trim() || '',
-    settings.hero_video_title_bn?.trim() || settings.hero_video_title_en?.trim() || ''
+    plainText(settings.hero_video_title_en, plainText(settings.hero_video_title_bn, '')),
+    plainText(settings.hero_video_title_bn, plainText(settings.hero_video_title_en, ''))
   ).trim();
   const heroVideoCaption = t(
-    settings.hero_video_caption_en?.trim() || 'Inside FBVS',
-    settings.hero_video_caption_bn?.trim() ||
-      settings.hero_video_caption_en?.trim() ||
-      'FBVS-এর ভেতরে'
+    plainText(settings.hero_video_caption_en, 'Inside FBVS'),
+    plainText(settings.hero_video_caption_bn, 'FBVS-এর ভেতরে')
   ).trim();
   const heroRatio = heroVideoRatio(settings.hero_video_ratio);
 
@@ -867,7 +865,7 @@ export function HomePage() {
                   {t('Where we are', 'আমরা এখন যেখানে আছি')}
                 </p>
                 <p className="mt-3 font-display text-5xl font-semibold tracking-tight text-[#F5F5F7] sm:text-6xl">
-                  Day <span className="text-[#C6FF00]">0</span>
+                  513<span className="text-[#C6FF00]">+</span>
                 </p>
                 <p
                   className={`mt-3 max-w-md text-sm text-zinc-400 ${

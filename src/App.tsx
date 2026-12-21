@@ -186,6 +186,7 @@ function AnimatedRoutes() {
           }
         />
         <Route path="/member" element={<Navigate to="/team" replace />} />
+        <Route path="/share" element={<Navigate to="/" replace />} />
         <Route
           path="/venture"
           element={<Navigate to="/" replace state={{ scrollTo: 'ventures' }} />}

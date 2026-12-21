@@ -23,6 +23,14 @@
   ],
   "rewrites": [
     {
+      "source": "/share",
+      "destination": "/share/index.html"
+    },
+    {
+      "source": "/share/",
+      "destination": "/share/index.html"
+    },
+    {
       "source": "/team",
       "has": [
         {

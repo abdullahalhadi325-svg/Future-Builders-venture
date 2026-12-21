@@ -163,8 +163,26 @@ function isLegacyAssetUrl(value: unknown): boolean {
   );
 }
 
+/** Strip retired Day-0 wording from any CMS string (e.g. an old hero
+ * video caption "FBVS at Day 0") so it can never render live again. */
+function scrubDayZero<T extends Record<string, unknown>>(row: T): T {
+  const next: Record<string, unknown> = { ...row };
+  for (const key of Object.keys(next)) {
+    const v = next[key];
+    if (typeof v === 'string' && /day[-\s]?0|day zero/i.test(v)) {
+      next[key] = v
+        .replace(/\s*\bat\s+day[-\s]?0\b/gi, '')
+        .replace(/\bday[-\s]?0\b[,\s]*/gi, '')
+        .replace(/\bday zero\b[,\s]*/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+  }
+  return next as T;
+}
+
 function sanitizeSettings(settings: SiteSettings): SiteSettings {
-  const raw = stripLegacyKeys(settings as unknown as Record<string, unknown>);
+  const raw = scrubDayZero(stripLegacyKeys(settings as unknown as Record<string, unknown>));
   // DB nulls must not override seed defaults (e.g. hero_video_enabled
   // null from a freshly added column, null captions). Explicit empty
   // strings / false are kept — those are real CMS choices.
@@ -204,20 +222,20 @@ function normalizeNulls<T extends Record<string, unknown>>(row: T): T {
 
 function sanitizeBlocks(blocks: StudioBlock[]): StudioBlock[] {
   return blocks.map((b) =>
-    normalizeNulls(stripLegacyKeys(b as unknown as Record<string, unknown>)) as unknown as StudioBlock,
+    normalizeNulls(scrubDayZero(stripLegacyKeys(b as unknown as Record<string, unknown>))) as unknown as StudioBlock,
   );
 }
 
 function sanitizePanels(panels: TeamPanel[]): TeamPanel[] {
   return panels.map((panel) =>
-    normalizeNulls(stripLegacyKeys(panel as unknown as Record<string, unknown>)) as unknown as TeamPanel,
+    normalizeNulls(scrubDayZero(stripLegacyKeys(panel as unknown as Record<string, unknown>))) as unknown as TeamPanel,
   );
 }
 
 function sanitizeMembers(members: TeamMember[]): TeamMember[] {
   return members.map((m) => {
     const clean = normalizeNulls(
-      stripLegacyKeys(m as unknown as Record<string, unknown>),
+      scrubDayZero(stripLegacyKeys(m as unknown as Record<string, unknown>)),
     ) as unknown as TeamMember;
     return {
       ...clean,
@@ -232,7 +250,7 @@ function sanitizeMembers(members: TeamMember[]): TeamMember[] {
 function sanitizeVentures(ventures: Venture[]): Venture[] {
   return ventures.map((v) => {
     const clean = normalizeNulls(
-      stripLegacyKeys(v as unknown as Record<string, unknown>),
+      scrubDayZero(stripLegacyKeys(v as unknown as Record<string, unknown>)),
     ) as unknown as Venture;
     return isLegacyAssetUrl(clean.image_url) ? { ...clean, image_url: '' } : clean;
   });
