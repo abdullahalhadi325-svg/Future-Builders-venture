@@ -13,6 +13,13 @@ function trim(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** CMS boolean may arrive as boolean/'true'/1/null. Video shows
+ * unless explicitly disabled (false/'false'/0). */
+function videoEnabled(value: unknown): boolean {
+  return !(value === false || value === 0 || value === '0' ||
+    (typeof value === 'string' && value.trim().toLowerCase() === 'false'));
+}
+
 interface AdminSiteTabProps {
   settings: SiteSettings;
   onSave: (next: SiteSettings) => Promise<void>;
@@ -34,7 +41,9 @@ type TextKey =
   | 'apps_script_form_endpoint'
   | 'base_form_url' | 'client_form_url' | 'partner_form_url'
   | 'facebook_url' | 'instagram_url' | 'github_url'
-  | 'hero_video_url' | 'ai_chat_greeting_bn' | 'ai_chat_greeting_en';
+  | 'hero_video_url' | 'hero_video_title_bn' | 'hero_video_title_en'
+  | 'hero_video_caption_bn' | 'hero_video_caption_en'
+  | 'ai_chat_greeting_bn' | 'ai_chat_greeting_en';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
@@ -67,7 +76,16 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
 
   const set = (key: TextKey, value: string) => {
     markDirty();
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+      // Pasting a video link turns the video on (admin can still
+      // untick enable afterwards) — link added but video hidden was
+      // the reported bug.
+      ...(key === 'hero_video_url' && value.trim()
+        ? { hero_video_enabled: true }
+        : {}),
+    }));
   };
 
   const resetEdits = () => {
@@ -202,7 +220,11 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
       external_form_url: trim(form.external_form_url),
       hero_video_url: trim(form.hero_video_url),
       hero_video_ratio: ['16:9','9:16','1:1','4:5'].includes(String(form.hero_video_ratio)) ? String(form.hero_video_ratio) : '16:9',
-      hero_video_enabled: form.hero_video_enabled === true,
+      hero_video_enabled: videoEnabled(form.hero_video_enabled),
+      hero_video_title_bn: trim(form.hero_video_title_bn),
+      hero_video_title_en: trim(form.hero_video_title_en),
+      hero_video_caption_bn: trim(form.hero_video_caption_bn),
+      hero_video_caption_en: trim(form.hero_video_caption_en),
       ai_chat_enabled: form.ai_chat_enabled !== false,
       ai_chat_greeting_bn: trim(form.ai_chat_greeting_bn),
       ai_chat_greeting_en: trim(form.ai_chat_greeting_en),
@@ -426,12 +448,26 @@ export function AdminSiteTab({ settings, onSave, onNotify }: AdminSiteTabProps) 
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-zinc-200">
             <input
               type="checkbox"
-              checked={form.hero_video_enabled === true}
+              checked={videoEnabled(form.hero_video_enabled)}
               onChange={(e) => { markDirty(); setForm((prev) => ({ ...prev, hero_video_enabled: e.target.checked })); }}
               className="h-5 w-5 accent-[#C6FF00]"
             />
             Hero video চালু রাখো (enable)
           </label>
+          {field('Video-র উপরের লেখা (BN)', 'hero_video_title_bn', {
+            bn: true, placeholder: 'খালি রাখলে দেখাবে না',
+            help: 'Video-র উপরে দেখাবে, video-র উপরে overlay না।',
+          })}
+          {field('Video title above (EN)', 'hero_video_title_en', {
+            placeholder: 'Empty = hidden',
+          })}
+          {field('Video-র নিচের লেখা (BN)', 'hero_video_caption_bn', {
+            bn: true, placeholder: 'Day 0-তে FBVS',
+            help: 'Video-র নিচে দেখাবে। খালি রাখলে লেখা দেখাবে না।',
+          })}
+          {field('Video caption below (EN)', 'hero_video_caption_en', {
+            placeholder: 'FBVS at Day 0',
+          })}
         </div>
       </section>
 

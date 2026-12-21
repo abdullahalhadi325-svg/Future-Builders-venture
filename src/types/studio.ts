@@ -30,7 +30,11 @@ export interface SiteSettings {
   hero_card_sub_bn?: string;
   hero_video_url?: string;
   hero_video_ratio?: string;
-  hero_video_enabled?: boolean;
+  hero_video_enabled?: boolean | string | number | null;
+  hero_video_title_bn?: string;
+  hero_video_title_en?: string;
+  hero_video_caption_bn?: string;
+  hero_video_caption_en?: string;
   contact_email: string;
   location_en: string;
   location_bn: string;

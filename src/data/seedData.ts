@@ -67,7 +67,12 @@ export const SEED_STUDIO_DATA: StudioDataset = {
     footer_b2b_label_bn: "কাজ দিতে চান? FBVS-এর সাথে কথা বলুন",
     hero_video_url: "",
     hero_video_ratio: "16:9",
-    hero_video_enabled: false,
+    // hero_video_enabled intentionally unset: a valid CMS URL shows
+    // the video unless the CMS explicitly disables it.
+    hero_video_title_bn: "",
+    hero_video_title_en: "",
+    hero_video_caption_bn: "Day 0-তে FBVS",
+    hero_video_caption_en: "FBVS at Day 0",
     ai_chat_enabled: true,
     ai_chat_greeting_bn: "",
     ai_chat_greeting_en: "",

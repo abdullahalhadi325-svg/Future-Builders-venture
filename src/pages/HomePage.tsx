@@ -185,14 +185,20 @@ const CARD_GRADIENTS = [
 ];
 
 
-/** Safely pull an 11-char video ID out of watch/shorts/youtu.be/embed/live URLs. */
+/** Safely pull an 11-char video ID out of any YouTube URL shape:
+ * watch (any param order), shorts, live, embed, /v/, youtu.be,
+ * music./m./www. subdomains, youtube-nocookie, protocol-less or
+ * pasted-inside-text links, and bare IDs. */
 function parseYouTubeId(raw: string | undefined | null): string | null {
-  const value = (raw ?? '').trim();
+  let value = (raw ?? '').trim();
   if (!value) return null;
   if (/^[A-Za-z0-9_-]{11}$/.test(value)) return value;
+  // Link pasted inside surrounding text: pull the URL token out.
+  const embedded = value.match(/(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s"'<>]+/i);
+  if (embedded) value = embedded[0].replace(/[).,]+$/, '');
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(value.startsWith('//') ? `https:${value}` : value);
   } catch {
     try {
       url = new URL(`https://${value}`);
@@ -200,21 +206,31 @@ function parseYouTubeId(raw: string | undefined | null): string | null {
       return null;
     }
   }
-  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
-  let candidate: string | null = null;
-  if (host === 'youtu.be') {
-    candidate = url.pathname.split('/').filter(Boolean)[0] ?? null;
-  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-    if (url.pathname === '/watch') {
-      candidate = url.searchParams.get('v');
-    } else {
-      const parts = url.pathname.split('/').filter(Boolean);
-      if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
-        candidate = parts[1] ?? null;
-      }
+  const host = url.hostname.toLowerCase();
+  const isYouTube =
+    host === 'youtu.be' ||
+    host === 'youtube.com' ||
+    host.endsWith('.youtube.com') ||
+    host === 'youtube-nocookie.com' ||
+    host.endsWith('.youtube-nocookie.com');
+  if (!isYouTube) return null;
+  let candidate: string | null = url.searchParams.get('v');
+  if (!candidate) {
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (host === 'youtu.be') {
+      candidate = parts[0] ?? null;
+    } else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
+      candidate = parts[1] ?? null;
     }
   }
   return candidate && /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+}
+
+/** CMS boolean that may arrive as boolean, 'true'/'false', 1/0, or null.
+ * A valid video URL shows unless explicitly disabled. */
+function heroVideoEnabled(raw: unknown): boolean {
+  return !(raw === false || raw === 0 || raw === '0' ||
+    (typeof raw === 'string' && raw.trim().toLowerCase() === 'false'));
 }
 
 type HeroVideoRatio = '16:9' | '9:16' | '1:1' | '4:5';
@@ -248,10 +264,14 @@ const YT_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 function HeroVideo({
   videoId,
   ratio,
+  title,
+  caption,
   t,
 }: {
   videoId: string;
   ratio: HeroVideoRatio;
+  title: string;
+  caption: string;
   t: (en: string, bn: string) => string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -399,6 +419,9 @@ function HeroVideo({
 
   return (
     <div className="obsidian-glass obsidian-glass-rim mx-auto w-full rounded-2xl p-2.5" style={{ width: HERO_VIDEO_BOX[ratio].width, maxWidth: '100%' }}>
+      {title && (
+        <p className="px-1.5 pt-1.5 pb-2.5 text-sm font-semibold text-zinc-100">{title}</p>
+      )}
       <div
         ref={boxRef}
         className="relative overflow-hidden rounded-xl bg-black"
@@ -473,9 +496,11 @@ function HeroVideo({
       </div>
 
       <div className="flex items-baseline justify-between gap-3 px-1.5 pt-3 pb-1">
-        <p className="text-[13px] font-medium text-zinc-200">
-          {t('FBVS at Day 0', 'Day 0-তে FBVS')}
-        </p>
+        {caption ? (
+          <p className="text-[13px] font-medium text-zinc-200">{caption}</p>
+        ) : (
+          <span />
+        )}
         <p className="shrink-0 text-[11px] text-zinc-500">
           {muted
             ? t('Tap for sound', 'শব্দের জন্য tap করুন')
@@ -635,8 +660,17 @@ export function HomePage() {
   );
 
 
-  const heroVideoId =
-    settings.hero_video_enabled === true ? parseYouTubeId(settings.hero_video_url) : null;
+  const heroVideoId = heroVideoEnabled(settings.hero_video_enabled)
+    ? parseYouTubeId(settings.hero_video_url)
+    : null;
+  const heroVideoTitle = t(
+    settings.hero_video_title_en ?? '',
+    settings.hero_video_title_bn ?? ''
+  ).trim();
+  const heroVideoCaption = t(
+    settings.hero_video_caption_en ?? 'FBVS at Day 0',
+    settings.hero_video_caption_bn ?? 'Day 0-তে FBVS'
+  ).trim();
   const heroRatio = heroVideoRatio(settings.hero_video_ratio);
 
   const renderHeroHeadline = () => {
@@ -757,7 +791,7 @@ export function HomePage() {
 
           <Reveal delay={0.08} className="flex items-center lg:col-span-6">
             {heroVideoId ? (
-              <HeroVideo videoId={heroVideoId} ratio={heroRatio} t={t} />
+              <HeroVideo videoId={heroVideoId} ratio={heroRatio} title={heroVideoTitle} caption={heroVideoCaption} t={t} />
             ) : (
               <div className="obsidian-glass obsidian-glass-rim flex h-full w-full flex-col rounded-2xl p-6 sm:p-7">
                 <p className="font-mono text-xs text-[#C6FF00]">

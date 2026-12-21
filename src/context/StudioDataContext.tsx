@@ -75,7 +75,9 @@ const TABLE_COLUMNS: Record<ContentTable, readonly string[]> = {
     'enable_internal_form', 'external_form_url', 'base_form_url',
     'client_form_url', 'partner_form_url', 'apps_script_form_endpoint', 'footer_b2b_label_en',
     'footer_b2b_label_bn', 'footer_b2b_url', 'hero_video_url', 'hero_video_ratio',
-    'hero_video_enabled', 'ai_chat_enabled', 'ai_chat_greeting_bn', 'ai_chat_greeting_en',
+    'hero_video_enabled', 'hero_video_title_bn', 'hero_video_title_en',
+    'hero_video_caption_bn', 'hero_video_caption_en',
+    'ai_chat_enabled', 'ai_chat_greeting_bn', 'ai_chat_greeting_en',
   ],
   studio_blocks: [
     'id', 'section', 'step_number', 'kicker_en', 'kicker_bn', 'title_en',
@@ -158,9 +160,14 @@ function isLegacyAssetUrl(value: unknown): boolean {
 }
 
 function sanitizeSettings(settings: SiteSettings): SiteSettings {
-  const clean = stripLegacyKeys(
-    settings as unknown as Record<string, unknown>,
-  ) as unknown as SiteSettings;
+  const raw = stripLegacyKeys(settings as unknown as Record<string, unknown>);
+  // DB nulls must not override seed defaults (e.g. hero_video_enabled
+  // null from a freshly added column, null captions). Explicit empty
+  // strings / false are kept — those are real CMS choices.
+  for (const key of Object.keys(raw)) {
+    if (raw[key] === null || raw[key] === undefined) delete raw[key];
+  }
+  const clean = raw as unknown as SiteSettings;
   return isLegacyAssetUrl(clean.hero_image_url)
     ? { ...clean, hero_image_url: FOUNDER_PHOTO_URL }
     : clean;
@@ -264,10 +271,10 @@ function loadLocalDataset(): StudioDataset {
     if (!raw) return SEED_STUDIO_DATA;
     const parsed = JSON.parse(raw) as Partial<StudioDataset>;
     return {
-      site_settings: sanitizeSettings({
+      site_settings: {
         ...SEED_STUDIO_DATA.site_settings,
-        ...(parsed.site_settings ?? {}),
-      }),
+        ...sanitizeSettings(parsed.site_settings ?? ({} as SiteSettings)),
+      },
       studio_blocks: Array.isArray(parsed.studio_blocks)
         ? parsed.studio_blocks
         : SEED_STUDIO_DATA.studio_blocks,
@@ -394,10 +401,10 @@ export function StudioDataProvider({ children }: { children: React.ReactNode }) 
       const hydrated: StudioDataset = {
         site_settings:
           !settingsRes.error && settingsRes.data && settingsRes.data.length > 0
-            ? sanitizeSettings({
+            ? {
                 ...SEED_STUDIO_DATA.site_settings,
-                ...(settingsRes.data[0] as SiteSettings),
-              })
+                ...sanitizeSettings(settingsRes.data[0] as SiteSettings),
+              }
             : SEED_STUDIO_DATA.site_settings,
         studio_blocks:
           !blocksRes.error && Array.isArray(blocksRes.data)

@@ -204,6 +204,16 @@ alter table public.site_settings add column if not exists apps_script_form_endpo
 alter table public.site_settings add column if not exists footer_b2b_label_en text;
 alter table public.site_settings add column if not exists footer_b2b_label_bn text;
 alter table public.site_settings add column if not exists footer_b2b_url text;
+alter table public.site_settings add column if not exists hero_video_url text;
+alter table public.site_settings add column if not exists hero_video_ratio text default '16:9';
+alter table public.site_settings add column if not exists hero_video_enabled boolean;
+alter table public.site_settings add column if not exists hero_video_title_bn text;
+alter table public.site_settings add column if not exists hero_video_title_en text;
+alter table public.site_settings add column if not exists hero_video_caption_bn text;
+alter table public.site_settings add column if not exists hero_video_caption_en text;
+alter table public.site_settings add column if not exists ai_chat_enabled boolean default true;
+alter table public.site_settings add column if not exists ai_chat_greeting_bn text;
+alter table public.site_settings add column if not exists ai_chat_greeting_en text;
 alter table public.studio_blocks add column if not exists is_active boolean default true;
 alter table public.team_panels add column if not exists hierarchy_tier integer default 3;
 
